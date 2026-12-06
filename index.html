@@ -72,10 +72,6 @@
 
       <div class="header-actions">
         <span class="campus-note">SRMIST · KTR</span>
-        <button class="install-button" id="installButton" type="button" aria-label="Install the GTDC club app" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v10.2M12 13.7l-4-4M12 13.7l4-4M4.5 17.5v1.6a2.4 2.4 0 0 0 2.4 2.4h10.2a2.4 2.4 0 0 0 2.4-2.4v-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Install app</span>
-        </button>
         <button class="members-button" id="membersButton" type="button">Members</button>
         <a class="cta cta-small" href="#join">Join the club</a>
         <button class="menu-button" id="menuButton" type="button" aria-expanded="false" aria-controls="mobileMenu">
@@ -501,56 +497,66 @@
             <button class="filter-button" type="button" data-shelf-filter="club">Club</button>
           </div>
           <div class="download-grid" id="downloadGrid">
-            <button class="download-item" type="button" data-download="testlog" data-group="testcell">
+            <div class="download-item" data-download="testlog" data-group="testcell">
               <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
               <span class="dl-copy"><strong>Run-log template</strong><small>CSV · test cell data sheet</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
               <span class="dl-lock">MEMBERS</span>
-            </button>
-            <button class="download-item" type="button" data-download="sensormap" data-group="testcell">
+            </div>
+            <div class="download-item" data-download="sensormap" data-group="testcell">
               <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
               <span class="dl-copy"><strong>Instrumentation map</strong><small>CSV · sensors, DAQ channels, ranges</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
               <span class="dl-lock">MEMBERS</span>
-            </button>
-            <button class="download-item" type="button" data-download="telemetry" data-group="testcell">
+            </div>
+            <div class="download-item" data-download="telemetry" data-group="testcell">
               <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
               <span class="dl-copy"><strong>Sample run telemetry</strong><small>MD · reference static-fire data</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
               <span class="dl-lock">MEMBERS</span>
-            </button>
-            <button class="download-item" type="button" data-download="boundaries" data-group="analysis">
+            </div>
+            <div class="download-item" data-download="boundaries" data-group="analysis">
               <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
               <span class="dl-copy"><strong>Combustor CFD boundary conditions</strong><small>MD · baseline case setup</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
               <span class="dl-lock">MEMBERS</span>
-            </button>
-            <button class="download-item" type="button" data-download="campbell" data-group="analysis">
+            </div>
+            <div class="download-item" data-download="campbell" data-group="analysis">
               <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
               <span class="dl-copy"><strong>Rotor dynamics data</strong><small>CSV · Campbell table &amp; critical speeds</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
               <span class="dl-lock">MEMBERS</span>
-            </button>
-            <button class="download-item" type="button" data-download="checklist" data-group="manufacturing">
+            </div>
+            <div class="download-item" data-download="checklist" data-group="manufacturing">
               <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
               <span class="dl-copy"><strong>Machining &amp; inspection checklist</strong><small>MD · impeller + liner QC</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
               <span class="dl-lock">MEMBERS</span>
-            </button>
-            <button class="download-item" type="button" data-download="materials" data-group="manufacturing">
+            </div>
+            <div class="download-item" data-download="materials" data-group="manufacturing">
               <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
               <span class="dl-copy"><strong>Bill of materials</strong><small>CSV · MK-I long-lead items</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
               <span class="dl-lock">MEMBERS</span>
-            </button>
-            <button class="download-item" type="button" data-download="fadec" data-group="electronics">
+            </div>
+            <div class="download-item" data-download="fadec" data-group="electronics">
               <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
               <span class="dl-copy"><strong>FADEC board bring-up notes</strong><small>MD · Rev-B pinout &amp; firmware plan</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
               <span class="dl-lock">MEMBERS</span>
-            </button>
-            <button class="download-item" type="button" data-download="hotfire" data-group="club">
+            </div>
+            <div class="download-item" data-download="hotfire" data-group="club">
               <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
               <span class="dl-copy"><strong>Hot-fire safety protocol</strong><small>MD · read before test day</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
               <span class="dl-lock">MEMBERS</span>
-            </button>
-            <button class="download-item" type="button" data-download="handbook" data-group="club">
+            </div>
+            <div class="download-item" data-download="handbook" data-group="club">
               <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
               <span class="dl-copy"><strong>Member handbook</strong><small>MD · how the club runs</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
               <span class="dl-lock">MEMBERS</span>
-            </button>
+            </div>
           </div>
         </div>
       </div>
@@ -681,6 +687,18 @@
     </div>
   </div>
 
+  <div class="install-banner" id="installBanner" role="region" aria-label="Install the GTDC club app" hidden>
+    <img src="assets/icon-192.png" alt="" class="install-banner-icon" width="40" height="40">
+    <div class="install-banner-copy">
+      <strong>Install GTDC</strong>
+      <small id="installBannerHint">One tap from your home screen — works offline.</small>
+    </div>
+    <button class="install-banner-btn" id="installBannerBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v10.2M12 13.7l-4-4M12 13.7l4-4M4.5 17.5v1.6a2.4 2.4 0 0 0 2.4 2.4h10.2a2.4 2.4 0 0 0 2.4-2.4v-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Install
+    </button>
+    <button class="install-banner-close" id="installBannerClose" type="button" aria-label="Dismiss install suggestion">×</button>
+  </div>
   <button class="back-to-top" id="backToTop" type="button" aria-label="Back to top" hidden>↑</button>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <script src="app.js" defer></script>

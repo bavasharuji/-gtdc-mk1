@@ -35,28 +35,66 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  /* PWA — installable app: service worker + install prompt */
+  /* PWA — installable app: service worker + dismissible install banner */
   let deferredInstall = null;
 
   function initPWA() {
-    const installButton = $('#installButton');
+    const banner = $('#installBanner');
+    const bannerBtn = $('#installBannerBtn');
+    const bannerClose = $('#installBannerClose');
+    const hint = $('#installBannerHint');
+    if (!banner) {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
+      }
+      return;
+    }
+
+    const dismissed = () => { try { return sessionStorage.getItem('gtdc-install-dismissed') === '1'; } catch (error) { return false; } };
+    const dismiss = () => {
+      banner.hidden = true;
+      try { sessionStorage.setItem('gtdc-install-dismissed', '1'); } catch (error) { /* storage unavailable */ }
+    };
+    const show = () => { if (!dismissed()) banner.hidden = false; };
+
     window.addEventListener('beforeinstallprompt', event => {
       event.preventDefault();
       deferredInstall = event;
-      if (installButton) installButton.hidden = false;
+      show();
     });
-    installButton?.addEventListener('click', async () => {
+
+    bannerBtn?.addEventListener('click', async () => {
       if (!deferredInstall) return;
-      deferredInstall.prompt();
-      const choice = await deferredInstall.userChoice;
-      if (choice && choice.outcome === 'accepted') showToast('GTDC installed — find it on your home screen.');
+      try {
+        const choice = await Promise.resolve()
+          .then(() => deferredInstall.prompt())
+          .then(() => deferredInstall.userChoice)
+          .catch(error => { throw error; });
+        if (choice && choice.outcome === 'accepted') showToast('GTDC installed — find it on your home screen.');
+      } catch (error) { /* prompt unavailable without a user gesture */ }
       deferredInstall = null;
-      installButton.hidden = true;
+      dismiss();
     });
+
+    bannerClose?.addEventListener('click', dismiss);
+
     window.addEventListener('appinstalled', () => {
-      if (installButton) installButton.hidden = true;
+      banner.hidden = true;
       showToast('GTDC installed — find it on your home screen.');
     });
+
+    // iOS Safari never fires beforeinstallprompt — show manual instructions instead
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS && !window.matchMedia('(display-mode: standalone)').matches) {
+      setTimeout(() => {
+        if (!deferredInstall) {
+          hint.textContent = 'In Safari: tap Share, then “Add to Home Screen”.';
+          bannerBtn.hidden = true;
+          show();
+        }
+      }, 1500);
+    }
+
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
     }
@@ -479,18 +517,21 @@
     const items = $$('.download-item');
     if (!items.length) return;
     const updateLocks = () => items.forEach(item => item.classList.toggle('is-unlocked', !!currentMember()));
-    items.forEach(item => item.addEventListener('click', () => {
-      const member = currentMember();
-      if (!member) {
-        openMembersModal();
-        showToast('Members only — sign in to open the document shelf.');
-        return;
-      }
-      const def = DOWNLOAD_FILES[item.dataset.download];
-      if (!def) return;
-      downloadBlob(def.file, def.build(member), def.mime);
-      showToast(`${def.file} downloaded.`);
-    }));
+    $$('.dl-btn').forEach(button => {
+      button.addEventListener('click', () => {
+        const item = button.closest('.download-item');
+        const member = currentMember();
+        if (!member) {
+          openMembersModal();
+          showToast('Members only — sign in to open the document shelf.');
+          return;
+        }
+        const def = DOWNLOAD_FILES[item.dataset.download];
+        if (!def) return;
+        downloadBlob(def.file, def.build(member), def.mime);
+        showToast(`${def.file} downloaded.`);
+      });
+    });
     $$('#shelfFilters .filter-button').forEach(button => {
       button.addEventListener('click', () => {
         const filter = button.dataset.shelfFilter;

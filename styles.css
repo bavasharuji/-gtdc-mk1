@@ -237,15 +237,39 @@ h3 { font-size: clamp(22px, 2vw, 30px); line-height: 1.12; letter-spacing: -.035
   transition: background .25s, border-color .25s, color .25s;
 }
 .members-button:hover { background: rgba(255, 255, 255, .08); }
-.install-button {
-  min-height: 40px; padding: 9px 14px; border: 1px solid rgba(255, 91, 53, .45); border-radius: 999px;
-  background: rgba(255, 91, 53, .1); color: var(--orange-2); font-size: 13px; font-weight: 700; white-space: nowrap;
-  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-  transition: background .25s, border-color .25s, color .25s;
+
+/* Install banner — floating, appears only when the browser allows installation */
+.install-banner {
+  position: fixed; left: 22px; bottom: 22px; z-index: 890;
+  display: flex; align-items: center; gap: 13px; max-width: min(400px, calc(100vw - 44px));
+  padding: 13px 15px; border: 1px solid var(--line); border-radius: 16px;
+  background: rgba(14, 17, 18, .96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .5);
+  animation: bannerIn .4s var(--ease);
 }
-.install-button svg { width: 15px; height: 15px; display: block; }
-.install-button:hover { background: rgba(255, 91, 53, .2); border-color: var(--orange); }
-@media (max-width: 900px) { .install-button span { display: none; } .install-button { padding: 9px 11px; } }
+@keyframes bannerIn { from { opacity: 0; transform: translateY(14px); } }
+.install-banner[hidden] { display: none; }
+.install-banner-icon { width: 40px; height: 40px; border-radius: 11px; flex: 0 0 auto; border: 1px solid var(--line); }
+.install-banner-copy { min-width: 0; display: grid; gap: 3px; }
+.install-banner-copy strong { font-size: 13.5px; letter-spacing: -.01em; }
+.install-banner-copy small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.install-banner-btn {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid rgba(255, 91, 53, .5); background: rgba(255, 91, 53, .14); color: var(--orange-2);
+  border-radius: 99px; font: inherit; font-size: 12.5px; font-weight: 750; padding: 8px 15px; cursor: pointer;
+  transition: background .2s, border-color .2s, color .2s;
+}
+.install-banner-btn svg { width: 13px; height: 13px; display: block; }
+.install-banner-btn:hover { background: var(--orange); border-color: var(--orange); color: #fff; }
+.install-banner-btn[hidden] { display: none; }
+.install-banner-close {
+  flex: 0 0 auto; width: 28px; height: 28px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer;
+}
+.install-banner-close:hover { color: var(--ink); background: rgba(255, 255, 255, .07); }
+@media (max-width: 640px) {
+  .install-banner { left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: none; }
+}
 .members-button.is-authed { border-color: var(--orange); color: var(--orange-2); }
 .campus-note {
   font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .1em; white-space: nowrap;
@@ -927,16 +951,25 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
 .download-item {
   display: flex; align-items: center; gap: 14px; text-align: left; padding: 16px;
   border: 1px solid var(--dark-line); border-radius: 14px; background: #fff; color: var(--ink-dark);
-  cursor: pointer; font: inherit; transition: border-color .25s, transform .25s, box-shadow .25s;
+  font: inherit; transition: border-color .25s, transform .25s, box-shadow .25s;
 }
-.download-item:hover { border-color: var(--orange); transform: translateY(-2px); box-shadow: 0 14px 34px rgba(64, 30, 12, .1); }
+.download-item.is-unlocked:hover { border-color: var(--orange); transform: translateY(-2px); box-shadow: 0 14px 34px rgba(64, 30, 12, .1); }
 .download-item .dl-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 91, 53, .12); color: var(--orange); flex: 0 0 auto; }
 .download-item .dl-icon svg { width: 20px; height: 20px; }
 .download-item .dl-copy { min-width: 0; }
 .download-item strong { display: block; font-size: 14px; letter-spacing: -.01em; }
 .download-item small { color: var(--muted-dark); font-size: 11px; font-family: var(--mono); letter-spacing: .04em; }
-.download-item .dl-lock { margin-left: auto; font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; color: var(--muted-dark); border: 1px solid var(--dark-line); border-radius: 99px; padding: 5px 9px; flex: 0 0 auto; transition: opacity .25s; }
-.download-item.is-unlocked .dl-lock { opacity: 0; }
+.dl-btn {
+  margin-left: auto; flex: 0 0 auto; display: none; align-items: center; gap: 7px;
+  border: 1px solid rgba(255, 91, 53, .45); background: rgba(255, 91, 53, .1); color: var(--orange);
+  border-radius: 99px; font-size: 12px; font-weight: 750; padding: 8px 14px; cursor: pointer; font-family: inherit;
+  transition: background .2s, border-color .2s, color .2s;
+}
+.dl-btn svg { width: 14px; height: 14px; display: block; }
+.dl-btn:hover { background: var(--orange); color: #fff; border-color: var(--orange); }
+.dl-lock { margin-left: auto; font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; color: var(--muted-dark); border: 1px solid var(--dark-line); border-radius: 99px; padding: 5px 9px; flex: 0 0 auto; }
+.download-item.is-unlocked .dl-btn { display: inline-flex; }
+.download-item.is-unlocked .dl-lock { display: none; }
 
 .rsvp-count { font-family: var(--mono); font-size: 11px; letter-spacing: .05em; color: var(--muted-dark); }
 
