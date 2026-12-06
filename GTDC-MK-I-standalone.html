@@ -607,6 +607,29 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
 
 /* Divisions */
 .divisions { border-top: 1px solid var(--dark-line); }
+
+/* Faculty mentors */
+.mentors { border-top: 1px solid var(--dark-line); }
+.mentors-eyebrow { display: block; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--orange); margin-bottom: 12px; }
+.mentor-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.mentor-card {
+  display: grid; gap: 9px; justify-items: start; align-content: start;
+  border: 1px solid var(--dark-line); border-radius: var(--radius-lg); background: #fff;
+  padding: clamp(24px, 2.6vw, 34px);
+  transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s;
+}
+.mentor-card:hover { transform: translateY(-4px); border-color: rgba(255, 91, 53, .4); box-shadow: 0 18px 44px rgba(64, 30, 12, .09); }
+.mentor-tag { font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--orange); border: 1px solid rgba(255, 91, 53, .35); border-radius: 99px; padding: 5px 10px; }
+.mentor-avatar {
+  width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; margin-top: 10px;
+  background: color-mix(in srgb, var(--avatar-c, #ff5b35) 15%, transparent);
+  color: var(--avatar-c, var(--orange));
+  border: 1px solid color-mix(in srgb, var(--avatar-c, #ff5b35) 38%, transparent);
+  font-weight: 800; font-size: 20px; letter-spacing: .02em;
+}
+.mentor-card h3 { margin: 6px 0 0; font-size: clamp(19px, 1.8vw, 23px); letter-spacing: -.02em; }
+.mentor-card p { margin: 0; color: var(--muted-dark); font-size: 14px; line-height: 1.55; }
+@media (max-width: 940px) { .mentor-grid { grid-template-columns: 1fr; } }
 .filter-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 26px; }
 .filter-button {
   min-height: 42px; padding: 9px 16px; border: 1px solid var(--dark-line); border-radius: 99px;
@@ -1450,12 +1473,46 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
       </div>
     </section>
 
+    <!-- FACULTY MENTORS -->
+    <section class="section light mentors" id="mentors" aria-labelledby="mentors-title">
+      <div class="container">
+        <div class="section-intro two-col reveal">
+          <div>
+            <p class="section-number">06 — Academic &amp; Propulsion Advisory</p>
+            <h2 id="mentors-title">Guided by propulsion faculty.</h2>
+          </div>
+          <p class="lead"><span class="mono mentors-eyebrow">GAS TURBINE &amp; PROPULSION RESEARCH GUIDANCE</span>Faculty mentors steer the MK-I program's research direction — from cycle analysis and aerothermal design to test-cell practice and publication.</p>
+        </div>
+
+        <div class="mentor-grid">
+          <article class="mentor-card reveal">
+            <span class="mentor-tag mono">Faculty Mentor</span>
+            <span class="mentor-avatar" style="--avatar-c: #ff5b35" aria-hidden="true">SS</span>
+            <h3>Dr. Suresh Sampath</h3>
+            <p>Gas Turbine Propulsion &amp; Performance Advisory</p>
+          </article>
+          <article class="mentor-card reveal" data-delay="1">
+            <span class="mentor-tag mono">Faculty Mentor</span>
+            <span class="mentor-avatar" style="--avatar-c: #1e848a" aria-hidden="true">TN</span>
+            <h3>Dr. Theoklis Nikolaidis</h3>
+            <p>Gas Turbine Systems &amp; Aerothermal Advisory</p>
+          </article>
+          <article class="mentor-card reveal" data-delay="2">
+            <span class="mentor-tag mono">Faculty Mentor</span>
+            <span class="mentor-avatar" style="--avatar-c: #b3541e" aria-hidden="true">AD</span>
+            <h3>Mr. Akhil Dinesh</h3>
+            <p>Propulsion Engineering &amp; Design Advisory</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- SPECS -->
     <section class="section dark specs" id="specifications" aria-labelledby="specs-title">
       <div class="container">
         <div class="section-intro two-col reveal">
           <div>
-            <p class="section-number">06 — Technical baseline</p>
+            <p class="section-number">07 — Technical baseline</p>
             <h2 id="specs-title">Tech specs — ICD-500N-v0.1</h2>
           </div>
           <div class="spec-actions">
@@ -1490,7 +1547,7 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
       <div class="container">
         <div class="section-intro two-col reveal">
           <div>
-            <p class="section-number">07 — Campus schedule</p>
+            <p class="section-number">08 — Campus schedule</p>
             <h2 id="schedule-title">Recurring lab sessions.</h2>
           </div>
           <p class="lead">Sessions repeat weekly during term. RSVPs are stored only in your browser, and calendar files use Asia/Kolkata time.</p>
@@ -1523,7 +1580,7 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
       <div class="container">
         <div class="section-intro two-col reveal">
           <div>
-            <p class="section-number">08 — Member lounge</p>
+            <p class="section-number">09 — Member lounge</p>
             <h2 id="lounge-title">The members' hangar.</h2>
           </div>
           <p class="lead">The test-cell document shelf — working files from the MK-I program. Sign in with the Members button and the shelf unlocks itself.</p>
@@ -1610,7 +1667,7 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
     <section class="section join" id="join" aria-labelledby="join-title">
       <div class="container join-grid">
         <div class="join-copy reveal">
-          <p class="section-number">09 — Student intake</p>
+          <p class="section-number">10 — Student intake</p>
           <h2 id="join-title">Join GTDC.</h2>
           <p>Open to SRMIST undergraduate engineering students interested in turbomachinery, CFD/FEA, control electronics, materials or hands-on manufacturing.</p>
           <dl class="join-details">
