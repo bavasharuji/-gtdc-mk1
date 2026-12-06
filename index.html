@@ -117,10 +117,216 @@
 
         <figure class="hero-visual reveal" data-delay="1">
           <div class="drawing-frame">
-            <div class="drawing-header" aria-hidden="true"><span>MK-I / CUTAWAY</span><span>SECTION A—A</span></div>
-            <img src="assets/engine-cutaway.svg" alt="Detailed MK-I micro-turbojet cutaway showing intake, centrifugal compressor, annular combustor, axial turbine and exhaust nozzle." width="1200" height="640" decoding="async" fetchpriority="high">
-            <div class="drawing-footer" aria-hidden="true"><span>7075-T6 / INCONEL 718</span><span>SCALE —</span></div>
-          </div>
+            <div class="drawing-header">
+              <span class="frame-tabs">
+                <button class="frame-tab is-active" data-view="svg" type="button">MK-I / Cutaway</button>
+                <button class="frame-tab" data-view="3d" type="button">Interactive 3D</button>
+              </span>
+              <button class="frame-cut" id="cutawayToggle" type="button" aria-pressed="true" hidden>Cutaway: on</button>
+            </div>
+            <img id="cutawayImage" src="assets/engine-cutaway.svg" alt="Detailed MK-I micro-turbojet cutaway showing intake, centrifugal compressor, annular combustor, axial turbine and exhaust nozzle." width="1200" height="640" decoding="async" fetchpriority="high">
+            <div class="engine3d-wrap" id="engine3dWrap" hidden>
+              <span class="engine3d-status mono">Loading 3D engine…</span>
+            </div>
+            <div class="drawing-footer"><span>7075-T6 / INCONEL 718</span><span id="frameHint">SCALE —</span></div>
+            <script type="module">
+            // 3D interactive engine — Three.js, procedurally modeled, synced to live simulator RPM
+            import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js';
+
+            const engineConfig = {
+              rpm: parseFloat(document.documentElement.dataset.rpm || '85000'),
+              tit: parseFloat(document.documentElement.dataset.tit || '1580'),
+              compressorStages: 3,
+              combustorCanCount: 1,
+              turbineStages: 2
+            };
+
+            let scene, camera, renderer, controls;
+            let compressor, combustor, turbine, exhaust;
+            let isCutaway = false;
+
+            function init3D() {
+              const wrap = document.getElementById('engine3dWrap');
+              scene = new THREE.Scene();
+              scene.background = new THREE.Color(0x080a0b);
+
+              camera = new THREE.PerspectiveCamera(50, wrap.clientWidth / wrap.clientHeight, 0.1, 1000);
+              camera.position.set(8, 6, 12);
+
+              renderer = new THREE.WebGLRenderer({ antialias: true });
+              renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+              renderer.setPixelRatio(window.devicePixelRatio);
+              wrap.appendChild(renderer.domElement);
+
+              controls = new THREE.OrbitControls(camera, renderer.domElement);
+              controls.enableDamping = true;
+              controls.dampingFactor = 0.08;
+              controls.minDistance = 5;
+              controls.maxDistance = 25;
+
+              buildEngine();
+              window.addEventListener('resize', onWindowResize);
+            }
+
+            function buildEngine() {
+              // Clear previous
+              scene.traverse(o => o.isMesh && o !== ground && scene.remove(o));
+
+              // Ground
+              ground = new THREE.Mesh(
+                new THREE.PlaneGeometry(20, 20),
+                new THREE.MeshStandardMaterial({ color: 0x0f1314 })
+              );
+              ground.rotation.x = -Math.PI / 2;
+              scene.add(ground);
+
+              // Compressor (centrifugal)
+              const compRadius = 1.5;
+              const compGeometry = new THREE.ConeGeometry(compRadius, 2.5, 32);
+              const compMaterial = new THREE.MeshStandardMaterial({
+                color: isCutaway ? 0x8b4513 : 0x1a1a2e,
+                metalness: 0.8, roughness: 0.4
+              });
+              compressor = new THREE.Mesh(compGeometry, compMaterial);
+              compressor.position.x = -2.5;
+              compressor.rotation.z = Math.PI / 2;
+              scene.add(compressor);
+
+              // Compressor cover
+              const compCover = new THREE.Mesh(
+                new THREE.ConeGeometry(compRadius + 0.2, 0.3, 32),
+                new THREE.MeshStandardMaterial({ color: 0x2a2e3a, metalness: 0.5, roughness: 0.7 })
+              );
+              compCover.position.x = -2.5;
+              compCover.rotation.z = Math.PI / 2;
+              scene.add(compCover);
+
+              // Combustor (annular)
+              const combustorGeometry = new THREE.RingGeometry(1.8, 2.8, 64);
+              const combustorMaterial = new THREE.MeshStandardMaterial({
+                color: isCutaway ? 0xff4500 : 0xff6b35,
+                metalness: 0.3, roughness: 0.6
+              });
+              combustor = new THREE.Mesh(combustorGeometry, combustorMaterial);
+              combustor.rotation.x = Math.PI / 2;
+              combustor.position.x = 0;
+              scene.add(combustor);
+
+              // Turbine stages
+              for (let i = 0; i < engineConfig.turbineStages; i++) {
+                const turbineGeometry = new THREE.ConeGeometry(0.8, 1.6, 32);
+                const turbineMaterial = new THREE.MeshStandardMaterial({
+                  color: isCutaway ? 0x4169e1 : 0x3a5a7c,
+                  metalness: 0.7, roughness: 0.5
+                });
+                const turbine = new THREE.Mesh(turbineGeometry, turbineMaterial);
+                turbine.position.x = 2 + i * 1.5;
+                turbine.rotation.z = Math.PI / 2;
+                scene.add(turbine);
+              }
+
+              // Exhaust cone
+              const exhaustGeometry = new THREE.ConeGeometry(1.2, 2.5, 32);
+              const exhaustMaterial = new THREE.MeshStandardMaterial({
+                color: isCutaway ? 0x5d4037 : 0x2c3e50,
+                metalness: 0.6, roughness: 0.5
+              });
+              exhaust = new THREE.Mesh(exhaustGeometry, exhaustMaterial);
+              exhaust.position.x = 5.5;
+              exhaust.rotation.z = Math.PI / 2;
+              scene.add(exhaust);
+            }
+
+            function onWindowResize() {
+              if (camera && renderer) {
+                camera.aspect = wrap.clientWidth / wrap.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+              }
+            }
+
+            // Animate — spin the compressor, pulse the combustor
+            const clock = new THREE.Clock();
+
+            function animate() {
+              requestAnimationFrame(animate);
+
+              const delta = clock.getDelta();
+              const thrustFraction = Math.sin(clock.getElapsedTime() * 2) * 0.3 + 0.7;
+
+              if (compressor) {
+                compressor.rotation.y += engineConfig.rpm * 0.001 * delta;
+              }
+              if (combustor) {
+                combustor.material.color.set(
+                  isCutaway ? 0xff4500 : lerpColor(0xff6b35, 0xffd700, thrustFraction)
+                );
+              }
+              if (turbine) {
+                turbine.forEach(t => {
+                  t.rotation.y += engineConfig.rpm * 0.0008 * delta;
+                });
+              }
+              if (exhaust) {
+                exhaust.material.opacity = 0.3 + 0.1 * Math.sin(clock.getElapsedTime() * 3);
+              }
+
+              controls.update();
+              renderer.render(scene, camera);
+            }
+
+            // Helper: lerp two hex colors
+            function lerpColor(c1, c2, t) {
+              const toArray = (c) => {
+                const num = parseInt(c.slice(1), 16);
+                return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+              };
+              const from = toArray(c1), to = toArray(c2);
+              const r = Math.round(from[0] + (to[0] - from[0]) * t);
+              const g = Math.round(from[1] + (to[1] - from[1]) * t);
+              const b = Math.round(from[2] + (to[2] - from[2]) * t);
+              return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
+            }
+
+            // Tab switching
+            document.querySelectorAll('.frame-tab').forEach(tab => {
+              tab.addEventListener('click', () => {
+                document.querySelectorAll('.frame-tab').forEach(t => t.classList.remove('is-active'));
+                tab.classList.add('is-active');
+                if (tab.dataset.view === '3d') {
+                  document.getElementById('engine3dWrap').hidden = false;
+                  document.getElementById('cutawayImage').hidden = true;
+                  if (!scene) init3D();
+                } else {
+                  document.getElementById('engine3dWrap').hidden = true;
+                  document.getElementById('cutawayImage').hidden = false;
+                }
+              });
+            });
+
+            // Cutaway toggle
+            const cutawayToggle = document.getElementById('cutawayToggle');
+            if (cutawayToggle) {
+              cutawayToggle.addEventListener('click', () => {
+                isCutaway = !isCutaway;
+                cutawayToggle.setAttribute('aria-pressed', isCutaway);
+                cutawayToggle.textContent = isCutaway ? 'Cutaway: off' : 'Cutaway: on';
+                // Rebuild with cutaway colors
+                buildEngine();
+              });
+            }
+
+            // Initialize on load
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+              navigator.serviceWorker.register('sw.js').catch(() => {});
+            }
+            if (document.readyState === 'loading') {
+              document.addEventListener('DOMContentLoaded', init3D);
+            } else {
+              init3D();
+            }
+            animate();
+            </script>
           <figcaption class="visually-hidden">A technical cutaway of the MK-I micro-turbojet.</figcaption>
         </figure>
       </div>
