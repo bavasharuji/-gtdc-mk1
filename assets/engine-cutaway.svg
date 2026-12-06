@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
+  <title id="title">MK-I micro-turbojet engineering cutaway</title>
+  <desc id="desc">A detailed longitudinal technical illustration showing the intake, centrifugal compressor, annular combustor, axial turbine, and exhaust nozzle.</desc>
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2f4f2"/>
+      <stop offset=".16" stop-color="#8b9395"/>
+      <stop offset=".38" stop-color="#303638"/>
+      <stop offset=".58" stop-color="#111516"/>
+      <stop offset=".82" stop-color="#6e7779"/>
+      <stop offset="1" stop-color="#c5cbca"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f4f6f4"/>
+      <stop offset=".35" stop-color="#657073"/>
+      <stop offset=".7" stop-color="#202628"/>
+      <stop offset="1" stop-color="#a6b0b1"/>
+    </linearGradient>
+    <linearGradient id="shaft" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#dce4e3"/>
+      <stop offset=".42" stop-color="#707b7d"/>
+      <stop offset=".5" stop-color="#ecf0ef"/>
+      <stop offset=".58" stop-color="#333a3c"/>
+      <stop offset="1" stop-color="#111516"/>
+    </linearGradient>
+    <linearGradient id="hot" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#ffbf78" stop-opacity=".15"/>
+      <stop offset=".35" stop-color="#ff6a3d" stop-opacity=".95"/>
+      <stop offset=".7" stop-color="#ffb55e" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#ff5b35" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="air" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#8ce9ef" stop-opacity="0"/>
+      <stop offset=".2" stop-color="#8ce9ef" stop-opacity=".75"/>
+      <stop offset=".45" stop-color="#d8fcf7" stop-opacity=".85"/>
+      <stop offset=".64" stop-color="#ffbb72" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#ff6840" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="combustionGlow">
+      <stop stop-color="#ffcb87" stop-opacity=".8"/>
+      <stop offset=".35" stop-color="#ff643b" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ff643b" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="microGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#b8d0cf" stroke-opacity=".055" stroke-width="1"/>
+    </pattern>
+    <filter id="blur28" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+    <filter id="blur12" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="shadow" x="-30%" y="-50%" width="160%" height="200%">
+      <feDropShadow dx="0" dy="22" stdDeviation="22" flood-color="#000" flood-opacity=".8"/>
+    </filter>
+    <style>
+      .station { font: 500 12px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 2px; fill: #7f9091; }
+      .station-name { font: 500 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 1.3px; fill: #576364; }
+      .dimension { font: 500 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 1.5px; fill: #667576; }
+      .flow { stroke-dasharray: 8 20; animation: flow 1.8s linear infinite; }
+      .pulse { animation: heat 2.8s ease-in-out infinite; transform-origin: center; }
+      @keyframes flow { to { stroke-dashoffset: -56; } }
+      @keyframes heat { 50% { opacity: .6; } }
+      @media (prefers-reduced-motion: reduce) { .flow, .pulse { animation: none; } }
+    </style>
+  </defs>
+
+  <rect width="1200" height="640" fill="url(#microGrid)" opacity=".6"/>
+  <ellipse cx="605" cy="465" rx="410" ry="38" fill="#000" opacity=".45" filter="url(#blur28)"/>
+  <ellipse class="pulse" cx="626" cy="316" rx="225" ry="175" fill="url(#combustionGlow)" opacity=".55" filter="url(#blur28)"/>
+
+  <!-- station reference system -->
+  <g fill="none" stroke="#a7b8b8" stroke-opacity=".15" stroke-width="1" stroke-dasharray="3 8">
+    <path d="M190 118V494M378 118V494M585 118V494M793 118V494M1000 118V494"/>
+  </g>
+  <g text-anchor="middle">
+    <text class="station" x="190" y="91">02</text>
+    <text class="station-name" x="190" y="109">INTAKE</text>
+    <text class="station" x="378" y="91">03</text>
+    <text class="station-name" x="378" y="109">COMPRESSOR</text>
+    <text class="station" x="585" y="91">04</text>
+    <text class="station-name" x="585" y="109">COMBUSTOR</text>
+    <text class="station" x="793" y="91">05</text>
+    <text class="station-name" x="793" y="109">TURBINE</text>
+    <text class="station" x="1000" y="91">08</text>
+    <text class="station-name" x="1000" y="109">NOZZLE</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <!-- rear exhaust aura -->
+    <path d="M971 273C1055 260 1118 278 1170 319C1118 360 1055 378 971 365Z" fill="url(#hot)" opacity=".2" filter="url(#blur12)"/>
+    <path class="flow" d="M971 297C1043 283 1104 295 1167 319C1104 343 1043 355 971 341" fill="none" stroke="url(#hot)" stroke-width="3" opacity=".65"/>
+
+    <!-- nacelle rear outer surfaces -->
+    <path d="M174 267Q206 209 324 203L443 153H750L855 195L977 264L1000 286L946 269L834 224L738 190H456L337 235Q236 232 201 279Z" fill="url(#metal)" stroke="#c9d0cf" stroke-opacity=".5"/>
+    <path d="M174 369Q206 427 324 433L443 483H750L855 441L977 372L1000 350L946 367L834 412L738 446H456L337 401Q236 404 201 357Z" fill="url(#metal)" stroke="#c9d0cf" stroke-opacity=".45"/>
+
+    <!-- casing seams and fasteners -->
+    <g fill="none" stroke="#111718" stroke-opacity=".65">
+      <path d="M324 203L337 235M443 153L456 190M750 153L738 190M855 195L834 224M324 433L337 401M443 483L456 446M750 483L738 446M855 441L834 412"/>
+    </g>
+    <g fill="#cad2d1" opacity=".65">
+      <circle cx="327" cy="216" r="3"/><circle cx="450" cy="169" r="3"/><circle cx="743" cy="169" r="3"/><circle cx="843" cy="209" r="3"/>
+      <circle cx="327" cy="420" r="3"/><circle cx="450" cy="467" r="3"/><circle cx="743" cy="467" r="3"/><circle cx="843" cy="427" r="3"/>
+    </g>
+
+    <!-- dark cutaway cavity -->
+    <path d="M202 280Q242 244 338 247L458 202H735L828 236L945 281V355L828 400L735 434H458L338 389Q242 392 202 356Z" fill="#0b0f10" stroke="#738083" stroke-opacity=".45"/>
+    <path d="M456 202H735L828 236L945 281H201Q242 244 338 247Z" fill="#a6d5d3" opacity=".025"/>
+
+    <!-- center shaft -->
+    <rect x="228" y="308" width="728" height="21" rx="7" fill="url(#shaft)" stroke="#d5dddc" stroke-opacity=".35"/>
+    <path d="M231 318H951" stroke="#ecf3f1" stroke-opacity=".22" stroke-dasharray="16 7"/>
+
+    <!-- nose spinner -->
+    <path d="M137 318Q177 271 246 268L280 285V351L246 368Q177 365 137 318Z" fill="url(#edge)" stroke="#d4dddb" stroke-opacity=".6"/>
+    <path d="M151 318Q193 297 260 295M151 318Q193 339 260 341" fill="none" stroke="#eff5f2" stroke-opacity=".32"/>
+    <path d="M173 299Q214 315 255 304" fill="none" stroke="#8ce9ef" stroke-opacity=".7" stroke-width="2"/>
+
+    <!-- intake lip -->
+    <path d="M174 267Q138 280 137 318Q138 356 174 369L201 356Q178 339 178 318Q178 297 201 279Z" fill="url(#metal)" stroke="#d2dad8" stroke-opacity=".5"/>
+    <ellipse cx="169" cy="318" rx="18" ry="42" fill="#050708" stroke="#a8b5b5" stroke-opacity=".5"/>
+
+    <!-- centrifugal compressor hub -->
+    <path d="M275 285Q323 279 356 224L397 209V306H275Z" fill="url(#edge)" stroke="#c9d1d0" stroke-opacity=".45"/>
+    <path d="M275 351Q323 357 356 412L397 427V330H275Z" fill="url(#edge)" stroke="#c9d1d0" stroke-opacity=".45"/>
+    <path d="M295 290Q338 275 371 228M315 291Q350 277 385 227M335 292Q362 279 394 240" fill="none" stroke="#dce5e3" stroke-opacity=".75" stroke-width="3"/>
+    <path d="M295 346Q338 361 371 408M315 345Q350 359 385 409M335 344Q362 357 394 396" fill="none" stroke="#dce5e3" stroke-opacity=".65" stroke-width="3"/>
+    <rect x="398" y="207" width="30" height="68" rx="5" fill="url(#metal)" stroke="#aeb9b9" stroke-opacity=".4"/>
+    <rect x="398" y="361" width="30" height="68" rx="5" fill="url(#metal)" stroke="#aeb9b9" stroke-opacity=".4"/>
+    <g stroke="#14191a" stroke-width="3" opacity=".7">
+      <path d="M404 218L423 238M404 237L423 257M404 372L423 392M404 391L423 411"/>
+    </g>
+
+    <!-- bearing carriers -->
+    <g fill="url(#metal)" stroke="#a8b5b5" stroke-opacity=".45">
+      <rect x="433" y="292" width="28" height="52" rx="5"/>
+      <rect x="751" y="292" width="28" height="52" rx="5"/>
+    </g>
+    <g fill="#0a0d0e">
+      <circle cx="447" cy="302" r="5"/><circle cx="447" cy="334" r="5"/>
+      <circle cx="765" cy="302" r="5"/><circle cx="765" cy="334" r="5"/>
+    </g>
+
+    <!-- annular reverse-flow combustor -->
+    <path d="M472 218Q476 198 501 196H692Q721 201 728 226L714 272H489L472 242Z" fill="#171b1c" stroke="#8c9899" stroke-width="2"/>
+    <path d="M472 418Q476 438 501 440H692Q721 435 728 410L714 364H489L472 394Z" fill="#171b1c" stroke="#8c9899" stroke-width="2"/>
+    <path class="pulse" d="M496 240Q522 208 577 218H681L700 245L681 259H516Z" fill="url(#hot)" opacity=".85" filter="url(#blur12)"/>
+    <path class="pulse" d="M496 396Q522 428 577 418H681L700 391L681 377H516Z" fill="url(#hot)" opacity=".75" filter="url(#blur12)"/>
+    <path d="M495 246Q550 215 610 238T699 240" fill="none" stroke="#ffc78b" stroke-width="3" opacity=".8"/>
+    <path d="M495 390Q550 421 610 398T699 396" fill="none" stroke="#ff7847" stroke-width="3" opacity=".75"/>
+    <g stroke="#9da9aa" stroke-width="4">
+      <path d="M463 243H507M463 393H507"/>
+    </g>
+    <g fill="#ffbc79">
+      <circle cx="507" cy="243" r="4"/><circle cx="507" cy="393" r="4"/>
+    </g>
+
+    <!-- turbine stator and rotor -->
+    <path d="M721 230L747 240V278L721 270Z" fill="url(#metal)" stroke="#c1cbca" stroke-opacity=".5"/>
+    <path d="M721 406L747 396V358L721 366Z" fill="url(#metal)" stroke="#c1cbca" stroke-opacity=".5"/>
+    <rect x="786" y="276" width="31" height="84" rx="6" fill="url(#edge)" stroke="#e0e5e3" stroke-opacity=".5"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M791 279L813 222M798 280L827 235M808 283L839 254M791 357L813 414M798 356L827 401M808 353L839 382" stroke="#ff9b66" stroke-width="7"/>
+      <path d="M790 278L812 222M797 279L826 235M807 282L838 254M790 358L812 414M797 357L826 401M807 354L838 382" stroke="#f2ddd0" stroke-opacity=".75" stroke-width="2"/>
+    </g>
+
+    <!-- exhaust cone and nozzle -->
+    <path d="M819 296L958 311V325L819 340Z" fill="url(#shaft)" stroke="#c4cecc" stroke-opacity=".4"/>
+    <path d="M839 254L973 286V302L824 278Z" fill="url(#metal)" stroke="#bbc6c5" stroke-opacity=".45"/>
+    <path d="M839 382L973 350V334L824 358Z" fill="url(#metal)" stroke="#bbc6c5" stroke-opacity=".45"/>
+    <path d="M973 286L1006 298V338L973 350Z" fill="url(#edge)" stroke="#c7d0cf" stroke-opacity=".5"/>
+    <path d="M1005 301V335" stroke="#ff9a64" stroke-opacity=".75" stroke-width="3"/>
+
+    <!-- airflow paths -->
+    <g fill="none" stroke="url(#air)" stroke-linecap="round">
+      <path class="flow" d="M78 289C159 288 221 286 282 292C358 300 390 257 471 246C563 233 655 250 725 265C825 286 915 292 1118 299" stroke-width="2"/>
+      <path class="flow" d="M67 318H249C366 318 406 319 483 318H957C1028 318 1084 318 1151 318" stroke-width="1.5" opacity=".4"/>
+      <path class="flow" d="M78 347C159 348 221 350 282 344C358 336 390 379 471 390C563 403 655 386 725 371C825 350 915 344 1118 337" stroke-width="2"/>
+    </g>
+
+    <!-- service lines -->
+    <path d="M454 196V163Q454 146 471 146H649" fill="none" stroke="#889697" stroke-width="3"/>
+    <circle cx="654" cy="146" r="6" fill="#202728" stroke="#a7b5b5"/>
+    <path d="M697 434V467Q697 482 680 482H564" fill="none" stroke="#596667" stroke-width="3"/>
+  </g>
+
+  <!-- dimensions -->
+  <g fill="none" stroke="#829192" stroke-opacity=".4">
+    <path d="M137 524V548M1006 524V548M137 539H1006"/>
+    <path d="M137 539L149 534V544ZM1006 539L994 534V544Z" fill="#829192" stroke="none"/>
+    <path d="M84 267H54V369H84"/>
+  </g>
+  <text class="dimension" x="571" y="563" text-anchor="middle">MK-I · SINGLE-SPOOL MICRO-TURBOJET · CONCEPT CUTAWAY</text>
+  <text class="dimension" x="38" y="323" text-anchor="middle" transform="rotate(-90 38 323)">SECTION A—A</text>
+</svg>

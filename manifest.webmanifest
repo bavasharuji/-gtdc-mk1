@@ -1,0 +1,16 @@
+{
+  "name": "GTDC MK-I — Gas Turbine Design Club",
+  "short_name": "GTDC",
+  "description": "SRMIST's undergraduate micro-turbojet program — engine simulator, document shelf, club RSVPs and announcements.",
+  "id": "gtdc-mk1",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0c0d",
+  "theme_color": "#0a0c0d",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
