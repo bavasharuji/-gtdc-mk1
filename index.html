@@ -1,3 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GTDC MK-I 500N — Gas Turbine Design Club · SRMIST Kattankulathur</title>
+  <meta name="description" content="GTDC MK-I is SRMIST's undergraduate micro-turbojet program: a 500 N single-spool core, twelve engineering divisions, CFD and FEA analysis, CNC manufacturing, and instrumented static testing.">
+  <meta name="author" content="Gas Turbine Design Club, SRMIST Kattankulathur">
+  <meta name="theme-color" content="#0a0c0d">
+  <link rel="canonical" href="https://gtdc-srmist.edu.example/mk-i/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="GTDC MK-I 500N — Gas Turbine Design Club · SRMIST">
+  <meta property="og:description" content="A 500 N micro-turbojet designed, simulated, machined, and static-tested by SRMIST undergraduate engineers.">
+  <meta property="og:image" content="assets/engine-cutaway.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GTDC">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+  <script>
+    /* Cloud configuration — paste your Supabase project URL + anon key to enable
+       real accounts (sync across devices), club-wide leaderboard, RSVP capacity
+       and officer announcements. Leave blank to run fully local in this browser. */
+    window.GTDC_CONFIG = {
+      supabaseUrl: 'https://axwcaffeeskkheuziidi.supabase.co',
+      supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF4d2NhZmZlZXNra2hldXppaWRpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDE0MjAsImV4cCI6MjExMjA3NzQyMH0.MBYgchmjqWrpAZk9CL69KAeASFNxw7He20sbbJNbC2I'
+    };
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Gas Turbine Design Club",
+    "alternateName": "GTDC MK-I 500N",
+    "email": "gtdc@srmist.edu.in",
+    "description": "Undergraduate gas-turbine propulsion design club at SRMIST, Kattankulathur.",
+    "location": { "@type": "Place", "name": "SRM Institute of Science and Technology, Kattankulathur" }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="scroll-progress" aria-hidden="true"><span id="scrollProgress"></span></div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container header-layout">
+      <a class="brand" href="#home" aria-label="GTDC home">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="3"/>
+          <circle cx="32" cy="32" r="5" fill="currentColor"/>
+          <path d="M32 11c8 7 9 13 3 18M53 32c-7 8-13 9-18 3M32 53c-8-7-9-13-3-18M11 32c7-8 13-9 18-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-copy"><strong>GTDC</strong><small>Gas Turbine Design Club</small></span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary">
+        <a href="#engineering">Engineering</a>
+        <a href="#simulator">Engine</a>
+        <a href="#programs">Programs</a>
+        <a href="#divisions">Divisions</a>
+        <a href="#specifications">Specs</a>
+        <a href="#schedule">Schedule</a>
+        <a href="#lounge">Lounge</a>
+      </nav>
+
+      <div class="header-actions">
+        <span class="campus-note">SRMIST · KTR</span>
+        <a class="members-button" id="membersButton" href="portal.html">Members</a>
+        <a class="cta cta-small" href="#join">Join the club</a>
+        <button class="menu-button" id="menuButton" type="button" aria-expanded="false" aria-controls="mobileMenu">
+          <span class="menu-label">Menu</span>
+          <span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-menu" id="mobileMenu" hidden>
+      <nav class="container" aria-label="Mobile">
+        <a href="#engineering">Engineering</a>
+        <a href="#simulator">Engine simulator</a>
+        <a href="#programs">Programs</a>
+        <a href="#divisions">Divisions</a>
+        <a href="#specifications">Specifications</a>
+        <a href="#schedule">Schedule</a>
+        <a href="#lounge">Member lounge</a>
+        <a class="members-button" id="membersButtonMobile" href="portal.html">Member login</a>
+        <a class="cta" href="#join">Join GTDC</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero section" id="home" aria-labelledby="hero-title">
+      <div class="hero-backdrop" aria-hidden="true"></div>
+      <div class="container hero-layout">
+        <div class="hero-copy reveal">
+          <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Design baseline 01 · ICD-500N-v0.1</p>
+          <h1 id="hero-title">
+            <span>500 newtons.</span>
+            <span class="accent">Zero shortcuts.</span>
+          </h1>
+          <p class="hero-intro">GTDC builds a single-spool micro-turbojet at SRMIST Kattankulathur — from Brayton cycle modeling and 5-axis machining to an instrumented static test cell.</p>
+          <div class="button-row">
+            <a class="cta cta-primary" href="#simulator">Run the engine model</a>
+            <a class="link-arrow" href="#engineering">Explore the machine<span aria-hidden="true">→</span></a>
+          </div>
+          <p class="hero-disclaimer">Educational hardware project. Design targets, not certified engine data.</p>
+        </div>
+
+        <figure class="hero-visual reveal" data-delay="1">
+          <div class="drawing-frame">
+            <div class="drawing-header">
+              <span class="frame-tabs">
+                <button class="frame-tab is-active" data-view="svg" type="button">MK-I / Cutaway</button>
+                <button class="frame-tab" data-view="3d" type="button">Interactive 3D</button>
+              </span>
+              <button class="frame-cut" id="cutawayToggle" type="button" aria-pressed="false" hidden>Cutaway: off</button>
+            </div>
+            <img id="cutawayImage" src="assets/engine-cutaway.svg" alt="Detailed MK-I micro-turbojet cutaway showing intake, centrifugal compressor, annular combustor, axial turbine and exhaust nozzle." width="1200" height="640" decoding="async" fetchpriority="high">
+            <div class="engine3d-wrap" id="engine3dWrap" hidden>
+              <span class="engine3d-status mono" id="engine3dStatus">Loading 3D engine…</span>
+            </div>
+            <div class="drawing-footer"><span>7075-T6 / INCONEL 718</span><span id="frameHint">SCALE —</span></div>
+          </div>
           <script type="module">
           // 3D interactive engine — Three.js, procedurally modeled, synced to live simulator RPM
           import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js';
@@ -237,3 +370,569 @@
             });
           }
           </script>
+          <figcaption class="visually-hidden">A technical cutaway of the MK-I micro-turbojet.</figcaption>
+        </figure>
+      </div>
+
+      <div class="container">
+        <dl class="hero-specs reveal" aria-label="MK-I target performance">
+          <div><dt>Static thrust</dt><dd><span data-static-count="500">500</span><small>N</small></dd><p>Sea-level target</p></div>
+          <div><dt>Shaft speed</dt><dd><span data-static-count="85000">85,000</span><small>RPM</small></dd><p>Single-spool design</p></div>
+          <div><dt>Pressure ratio</dt><dd>3.8<small>:1</small></dd><p>Centrifugal OPR</p></div>
+          <div><dt>Air mass flow</dt><dd>0.82<small>kg/s</small></dd><p>Design-point flow</p></div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="capability-rail" aria-label="Engineering capabilities">
+      <div class="container">
+        <span>Aerothermodynamics</span><i aria-hidden="true">✦</i><span>CFD &amp; CHT</span><i aria-hidden="true">✦</i><span>Rotordynamics</span><i aria-hidden="true">✦</i><span>Structural FEA</span><i aria-hidden="true">✦</i><span>FADEC Electronics</span><i aria-hidden="true">✦</i><span>CNC Fabrication</span><i aria-hidden="true">✦</i><span>Static Testing</span><i aria-hidden="true">✦</i><span>Materials</span>
+      </div>
+    </div>
+
+    <!-- PHILOSOPHY / PROCESS -->
+    <section class="section light" id="engineering" aria-labelledby="engineering-title">
+      <div class="container">
+        <div class="section-intro two-col reveal">
+          <div>
+            <p class="section-number">01 — Engineering approach</p>
+            <h2 id="engineering-title">Designed as a system. Built as a team.</h2>
+          </div>
+          <div>
+            <p class="lead">We do not start with a shell and hope for thrust. Every part of the MK-I is tied back to cycle physics, stress margin, manufacturing capability and measurable test-cell evidence.</p>
+            <p class="muted">Open to SRMIST undergraduate engineering students who want real hardware experience — not just simulation assignments.</p>
+          </div>
+        </div>
+
+        <div class="phase-tabs reveal">
+          <div class="phase-list" role="tablist" aria-label="Hardware development process">
+            <button id="phase-tab-1" class="phase-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="phase-panel-1" data-phase="1"><span>01</span>Model</button>
+            <button id="phase-tab-2" class="phase-tab" type="button" role="tab" aria-selected="false" aria-controls="phase-panel-2" data-phase="2" tabindex="-1"><span>02</span>Simulate</button>
+            <button id="phase-tab-3" class="phase-tab" type="button" role="tab" aria-selected="false" aria-controls="phase-panel-3" data-phase="3" tabindex="-1"><span>03</span>Manufacture</button>
+            <button id="phase-tab-4" class="phase-tab" type="button" role="tab" aria-selected="false" aria-controls="phase-panel-4" data-phase="4" tabindex="-1"><span>04</span>Validate</button>
+          </div>
+
+          <div class="phase-panel reveal" id="phase-panel-1" role="tabpanel" aria-labelledby="phase-tab-1" tabindex="0" data-phase-panel="1">
+            <h3>0D/1D cycle architecture</h3>
+            <p>The performance division defines station pressures and temperatures, pressure ratio, mass flow, TIT, and thrust targets before CAD becomes a commitment.</p>
+            <dl><div><dt>Output</dt><dd>ICD-500N-v0.1 station baseline</dd></div><div><dt>Discipline</dt><dd>Brayton-cycle &amp; station matching</dd></div></dl>
+          </div>
+          <div class="phase-panel" id="phase-panel-2" role="tabpanel" aria-labelledby="phase-tab-2" tabindex="0" data-phase-panel="2" hidden>
+            <h3>Flow, heat and stress confidence</h3>
+            <p>CFD, conjugate heat transfer, modal FEA and rotordynamic margin studies stress the impeller, combustor liner and turbine disc before material is cut.</p>
+            <dl><div><dt>Output</dt><dd>Verified geometry &amp; safety margins</dd></div><div><dt>Discipline</dt><dd>CFD / CHT · FEA · Rotordynamics</dd></div></dl>
+          </div>
+          <div class="phase-panel" id="phase-panel-3" role="tabpanel" aria-labelledby="phase-tab-3" tabindex="0" data-phase-panel="3" hidden>
+            <h3>Finite parts, controlled tolerances</h3>
+            <p>Machinists, materials and CAD owners turn verified geometry into CNC operations, inspection steps and assembly interfaces with traceable tolerances.</p>
+            <dl><div><dt>Output</dt><dd>Build-ready parts and assemblies</dd></div><div><dt>Discipline</dt><dd>CAD · CNC · Metrology</dd></div></dl>
+          </div>
+          <div class="phase-panel" id="phase-panel-4" role="tabpanel" aria-labelledby="phase-tab-4" tabindex="0" data-phase-panel="4" hidden>
+            <h3>Evidence over optimism</h3>
+            <p>Load cells, thermocouple rakes, optical RPM and FADEC cutoff protect the hardware while producing repeatable static test data.</p>
+            <dl><div><dt>Output</dt><dd>Test-cell performance reports</dd></div><div><dt>Discipline</dt><dd>DAQ · Controls · Safety</dd></div></dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIMULATOR -->
+    <section class="section simulator" id="simulator" aria-labelledby="simulator-title">
+      <div class="container">
+        <div class="section-intro two-col reveal">
+          <div>
+            <p class="section-number">02 — Digital core</p>
+            <h2 id="simulator-title">Take control of the core.</h2>
+          </div>
+          <div>
+            <p class="lead">Move the throttle, select an operating preset or inspect a station. The model spools like a simplified engine startup sequence.</p>
+            <p class="micro-note">Simplified educational model · values are visualizations, not live engine telemetry.</p>
+          </div>
+        </div>
+
+        <div class="simulator-grid reveal">
+          <div class="engine-console">
+            <div class="console-status">
+              <div class="status-main"><span class="status-led" id="statusLed" aria-hidden="true"></span><span id="statusText">Design point · 500 N</span></div>
+              <div class="status-right mono" id="runState">Running</div>
+            </div>
+
+            <div class="engine-view" id="engineView">
+              <img src="assets/engine-cutaway.svg" alt="Interactive simplified cutaway of the MK-I core with airflow from intake to nozzle." width="1200" height="640" loading="lazy" decoding="async">
+              <canvas class="flow-canvas" id="flowCanvas" aria-hidden="true"></canvas>
+              <div class="station-marker" id="stationMarker" aria-hidden="true"><span class="station-marker-dot"></span></div>
+              <div class="heat-overlay" id="heatOverlay" aria-hidden="true"></div>
+              <div class="speed-lines" id="speedLines" aria-hidden="true"></div>
+              <div class="view-cross" aria-hidden="true"></div>
+            </div>
+
+            <div class="station-strip" role="group" aria-label="Engine station inspection">
+              <button class="station-button is-active" type="button" data-station="2" aria-pressed="true"><span>02</span>Intake</button>
+              <button class="station-button" type="button" data-station="3" aria-pressed="false"><span>03</span>Compressor</button>
+              <button class="station-button" type="button" data-station="4" aria-pressed="false"><span>04</span>Combustor</button>
+              <button class="station-button" type="button" data-station="5" aria-pressed="false"><span>05</span>Turbine</button>
+              <button class="station-button" type="button" data-station="8" aria-pressed="false"><span>08</span>Nozzle</button>
+            </div>
+
+            <div class="station-readout" aria-live="polite">
+              <div><small id="stationCode">STN 02</small><strong id="stationName">Bellmouth intake</strong></div>
+              <div><small>Temperature</small><strong class="mono" id="stationTemp">298 K</strong></div>
+              <div><small>Pressure</small><strong class="mono" id="stationPressure">101 kPa</strong></div>
+            </div>
+          </div>
+
+          <aside class="control-panel" aria-label="Engine controls and telemetry">
+            <div class="telemetry-grid">
+              <article><span>Thrust</span><strong class="mono"><output id="thrustValue">500</output><small>N</small></strong><div class="meter"><i id="thrustBar" style="--fill:.926"></i></div></article>
+              <article><span>Rotor speed</span><strong class="mono"><output id="rpmValue">85,000</output><small>RPM</small></strong><div class="meter"><i id="rpmBar" style="--fill:.944"></i></div></article>
+              <article><span>Pressure ratio</span><strong class="mono"><output id="prValue">3.80</output><small>:1</small></strong><div class="meter"><i id="prBar" style="--fill:.903"></i></div></article>
+              <article><span>Turbine inlet</span><strong class="mono"><output id="titValue">1,115</output><small>K</small></strong><div class="meter"><i id="titBar" style="--fill:.887"></i></div></article>
+            </div>
+
+            <div class="control-block">
+              <div class="control-title-row"><label for="throttle">Throttle</label><output id="throttleOutput" class="mono">88%</output></div>
+              <input id="throttle" type="range" min="0" max="100" value="88" aria-describedby="throttleHelp">
+              <p id="throttleHelp" class="micro-note">0% fuel cut · 100% maximum thermal preset</p>
+            </div>
+
+            <div class="preset-grid" role="group" aria-label="Operating presets">
+              <button type="button" data-preset="idle">Idle<span>32k</span></button>
+              <button type="button" data-preset="cruise">Cruise<span>68k</span></button>
+              <button type="button" data-preset="design" class="is-active">500 N<span>85k</span></button>
+              <button type="button" data-preset="max">Max thermal<span>90k</span></button>
+            </div>
+
+            <button class="cta cta-primary power-button" id="powerButton" type="button" aria-pressed="true">Shut down engine</button>
+            <button class="cta cta-ghost reset-button" id="resetButton" type="button">Reset to design point</button>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- CORE ARCHITECTURE -->
+    <section class="section" id="architecture" aria-labelledby="architecture-title">
+      <div class="container">
+        <div class="section-intro reveal">
+          <p class="section-number">03 — Core architecture</p>
+          <h2 id="architecture-title">Two rotors. One disciplined shaft.</h2>
+          <p class="lead max-width">A precision-machined 7075-T6 impeller and investment-cast Inconel 718 turbine remain synchronized on a single spool.</p>
+        </div>
+
+        <div class="rotor-grid">
+          <article class="rotor-card reveal">
+            <div class="rotor-visual cold" aria-hidden="true">
+              <svg viewBox="0 0 320 320">
+                <circle cx="160" cy="160" r="151" fill="none" stroke="#3f4a4b" stroke-width="2"/>
+                <circle cx="160" cy="160" r="140" fill="#111516"/>
+                <circle cx="160" cy="160" r="105" fill="none" stroke="#59676a" stroke-dasharray="5 9"/>
+                <g id="compressorBlades" stroke="url(#bladeSteel)" stroke-linecap="round" fill="none"></g>
+                <circle cx="160" cy="160" r="27" fill="url(#hubMetal)" stroke="#e6ebea" stroke-opacity=".55"/>
+                <circle cx="160" cy="160" r="7" fill="#0c0f10"/>
+                <defs>
+                  <linearGradient id="bladeSteel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f1f4f3"/><stop offset=".5" stop-color="#8a9698"/><stop offset="1" stop-color="#2f3638"/></linearGradient>
+                  <radialGradient id="hubMetal"><stop stop-color="#7e8a8c"/><stop offset=".7" stop-color="#262c2d"/><stop offset="1" stop-color="#161a1b"/></radialGradient>
+                </defs>
+              </svg>
+            </div>
+            <div class="rotor-copy">
+              <div class="rotor-label"><span>Cold section</span><em>Station 03</em></div>
+              <h3>Centrifugal compressor impeller</h3>
+              <p>Backswept main and splitter blades compress 0.82 kg/s of ambient air toward a 3.8:1 pressure ratio while managing compressor discharge temperature.</p>
+              <ul class="chip-list"><li>10 + 10 blades</li><li>7075-T6 billet</li><li>0.30 mm nominal tip gap</li></ul>
+            </div>
+          </article>
+
+          <article class="rotor-card reveal" data-delay="1">
+            <div class="rotor-visual hot" aria-hidden="true">
+              <svg viewBox="0 0 320 320">
+                <circle cx="160" cy="160" r="145" fill="none" stroke="#68422d" stroke-width="2"/>
+                <circle cx="160" cy="160" r="132" fill="#131011"/>
+                <g id="turbineBlades" stroke="url(#bladeHot)" stroke-linecap="round" fill="none"></g>
+                <circle cx="160" cy="160" r="49" fill="url(#turbHub)" stroke="#f0d2bd" stroke-opacity=".45"/>
+                <circle cx="160" cy="160" r="7" fill="#0d0b0b"/>
+                <defs>
+                  <linearGradient id="bladeHot" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd3ad"/><stop offset=".45" stop-color="#ff7147"/><stop offset="1" stop-color="#763522"/></linearGradient>
+                  <radialGradient id="turbHub"><stop stop-color="#846153"/><stop offset=".7" stop-color="#2a201d"/><stop offset="1" stop-color="#181213"/></radialGradient>
+                </defs>
+              </svg>
+            </div>
+            <div class="rotor-copy">
+              <div class="rotor-label hot-label"><span>Hot section</span><em>Station 05</em></div>
+              <h3>Axial Inconel 718 turbine disc</h3>
+              <p>Contoured impulse-reaction airfoils extract shaft power from combustor efflux with internal bleed and film cooling near the disc rim.</p>
+              <ul class="chip-list"><li>23 airfoils</li><li>Inconel 718</li><li>1,150 K TIT limit</li></ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROGRAMS -->
+    <section class="section light" id="programs" aria-labelledby="programs-title">
+      <div class="container">
+        <div class="section-intro two-col reveal">
+          <div>
+            <p class="section-number">04 — Build cycle</p>
+            <h2 id="programs-title">Active hardware programs.</h2>
+          </div>
+          <p class="lead">Each program has clear owners, interfaces and test evidence. Open a row to see its scope.</p>
+        </div>
+
+        <div class="program-list reveal">
+          <details open>
+            <summary>
+              <span class="program-index">P—01</span>
+              <span class="program-heading"><small>In build · core engine</small><strong>MK-I 500 N core engine</strong></span>
+              <span class="program-status" aria-hidden="true"></span>
+            </summary>
+            <div class="program-body">
+              <p>A single-spool centrifugal-axial micro-turbojet engineered for 500 N sea-level static thrust at 85,000 RPM and 0.82 kg/s air mass flow.</p>
+              <ul><li>3.8:1 overall pressure ratio</li><li>Reverse-flow annular combustor</li><li>0.30 mm nominal tip clearance</li><li>Inconel 718 hot-section architecture</li></ul>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span class="program-index">P—02</span>
+              <span class="program-heading"><small>In build · test infrastructure</small><strong>High-speed test cell &amp; DAQ</strong></span>
+              <span class="program-status" aria-hidden="true"></span>
+            </summary>
+            <div class="program-body">
+              <p>An instrumented static thrust stand with S-beam load cells, K-type EGT thermocouple rakes, optical RPM sensing and automated FADEC cutoff.</p>
+              <ul><li>10 kHz telemetry logging</li><li>Redline cutoff logic</li><li>Repeatable sea-level static runs</li><li>Safety perimeter and remote operation</li></ul>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span class="program-index">P—03</span>
+              <span class="program-heading"><small>In build · thermal systems</small><strong>Thermal barrier &amp; film cooling</strong></span>
+              <span class="program-status" aria-hidden="true"></span>
+            </summary>
+            <div class="program-body">
+              <p>Reverse-flow combustor dilution zoning and turbine rim cooling bleed management support continuous operation within the 1,150 K hot-section limit.</p>
+              <ul><li>Conjugate heat-transfer simulation</li><li>Ceramic thermal-barrier coatings</li><li>Dilution-hole zoning</li><li>Turbine rim bleed management</li></ul>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- DIVISIONS -->
+    <section class="section light divisions" id="divisions" aria-labelledby="divisions-title">
+      <div class="container">
+        <div class="section-intro two-col reveal">
+          <div>
+            <p class="section-number">05 — People</p>
+            <h2 id="divisions-title">Twelve specialized divisions.</h2>
+          </div>
+          <div>
+            <p class="lead">Find where your skills fit. Every division owns a real interface on the engine.</p>
+            <div class="filter-row" role="group" aria-label="Filter divisions">
+              <button class="filter-button is-active" type="button" data-filter="all" aria-pressed="true">All <span class="count">12</span></button>
+              <button class="filter-button" type="button" data-filter="aero" aria-pressed="false">Aerodynamics <span class="count">4</span></button>
+              <button class="filter-button" type="button" data-filter="analysis" aria-pressed="false">Analysis <span class="count">3</span></button>
+              <button class="filter-button" type="button" data-filter="hardware" aria-pressed="false">Hardware <span class="count">3</span></button>
+              <button class="filter-button" type="button" data-filter="systems" aria-pressed="false">Systems <span class="count">2</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="division-grid" id="divisionGrid">
+          <article class="division-card" data-category="aero"><span class="division-no">01</span><h3>Aerothermodynamics &amp; Cycle</h3><p>0D/1D Brayton-cycle modeling, station matching and thrust-specific fuel-consumption optimization.</p><a href="#join" data-division="1">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="aero"><span class="division-no">02</span><h3>Compressor Aerodynamics</h3><p>Backswept centrifugal impeller profiling, radial vaned diffuser sizing and surge-margin control.</p><a href="#join" data-division="2">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="aero"><span class="division-no">03</span><h3>Combustion &amp; Fuel Systems</h3><p>Reverse-flow annular liner aerodynamics, primary-zone flame stabilization and fuel atomization.</p><a href="#join" data-division="3">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="aero"><span class="division-no">04</span><h3>Axial Turbine Design</h3><p>Nozzle-guide-vane and axial-rotor velocity triangles for compressor shaft power extraction.</p><a href="#join" data-division="4">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="hardware"><span class="division-no">05</span><h3>Rotordynamics &amp; Bearings</h3><p>High-speed shaft critical-speed mapping, dynamic balancing and ceramic angular-contact bearings.</p><a href="#join" data-division="5">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="hardware"><span class="division-no">06</span><h3>CAD &amp; Mechanical Packaging</h3><p>Parametric 3D assembly architecture, tolerance stack-up and modular casing interfaces.</p><a href="#join" data-division="6">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="analysis"><span class="division-no">07</span><h3>CFD &amp; Conjugate Heat Transfer</h3><p>3D RANS internal flow simulation, tip-clearance leakage modeling and thermal-wall prediction.</p><a href="#join" data-division="7">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="analysis"><span class="division-no">08</span><h3>Structural FEA &amp; Vibration</h3><p>Centrifugal burst-margin verification, modal frequency separation and thermal-structural stress.</p><a href="#join" data-division="8">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="analysis"><span class="division-no">09</span><h3>Materials &amp; Thermal Management</h3><p>Superalloy selection, thermal-barrier coatings and internal cooling-bleed distribution.</p><a href="#join" data-division="9">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="systems"><span class="division-no">10</span><h3>Control Electronics &amp; FADEC</h3><p>Closed-loop shaft-speed governing, high-energy spark ignition sequencing and redline protection.</p><a href="#join" data-division="10">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="systems"><span class="division-no">11</span><h3>Test Cell &amp; Data Acquisition</h3><p>Static thrust load cells, multi-channel K-type thermocouple rakes and 10 kHz telemetry logging.</p><a href="#join" data-division="11">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="hardware"><span class="division-no">12</span><h3>Manufacturing &amp; CNC Fabrication</h3><p>5-axis CNC impeller machining, precision sheet-metal forming and metrological inspection.</p><a href="#join" data-division="12">Find your place<span aria-hidden="true">→</span></a></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FACULTY MENTORS -->
+    <section class="section light mentors" id="mentors" aria-labelledby="mentors-title">
+      <div class="container">
+        <div class="section-intro two-col reveal">
+          <div>
+            <p class="section-number">06 — Academic &amp; Propulsion Advisory</p>
+            <h2 id="mentors-title">Guided by propulsion faculty.</h2>
+          </div>
+          <p class="lead"><span class="mono mentors-eyebrow">GAS TURBINE &amp; PROPULSION RESEARCH GUIDANCE</span>Faculty mentors steer the MK-I program's research direction — from cycle analysis and aerothermal design to test-cell practice and publication.</p>
+        </div>
+
+        <div class="mentor-grid">
+          <article class="mentor-card reveal">
+            <span class="mentor-tag mono">Faculty Mentor</span>
+            <span class="mentor-avatar" style="--avatar-c: #ff5b35" aria-hidden="true">SS</span>
+            <h3>Dr. Suresh Sampath</h3>
+            <p>Gas Turbine Propulsion &amp; Performance Advisory</p>
+          </article>
+          <article class="mentor-card reveal" data-delay="1">
+            <span class="mentor-tag mono">Faculty Mentor</span>
+            <span class="mentor-avatar" style="--avatar-c: #1e848a" aria-hidden="true">TN</span>
+            <h3>Dr. Theoklis Nikolaidis</h3>
+            <p>Gas Turbine Systems &amp; Aerothermal Advisory</p>
+          </article>
+          <article class="mentor-card reveal" data-delay="2">
+            <span class="mentor-tag mono">Faculty Mentor</span>
+            <span class="mentor-avatar" style="--avatar-c: #b3541e" aria-hidden="true">AD</span>
+            <h3>Mr. Akhil Dinesh</h3>
+            <p>Propulsion Engineering &amp; Design Advisory</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPECS -->
+    <section class="section dark specs" id="specifications" aria-labelledby="specs-title">
+      <div class="container">
+        <div class="section-intro two-col reveal">
+          <div>
+            <p class="section-number">07 — Technical baseline</p>
+            <h2 id="specs-title">Tech specs — ICD-500N-v0.1</h2>
+          </div>
+          <div class="spec-actions">
+            <button class="cta cta-ghost" id="copySpecs" type="button">Copy specs</button>
+            <a class="cta cta-primary" href="#" download="ICD-500N-v0.1-spec-sheet.md" id="downloadSpecs">Download .md</a>
+          </div>
+        </div>
+
+        <div class="spec-layout">
+          <dl class="spec-table reveal" id="specTable">
+            <div><dt>Static thrust</dt><dd>500 N <span>Sea-level static design point</span></dd></div>
+            <div><dt>Design shaft speed</dt><dd>85,000 RPM</dd></div>
+            <div><dt>Overall pressure ratio</dt><dd>3.8 : 1</dd></div>
+            <div><dt>Air mass flow</dt><dd>0.82 kg/s</dd></div>
+            <div><dt>Compressor exit limit</dt><dd>500 K <span>475–500 K operating band</span></dd></div>
+            <div><dt>Turbine inlet temperature</dt><dd>1,150 K <span>1,050–1,150 K operating band</span></dd></div>
+            <div><dt>Radial tip clearance</dt><dd>0.30 mm <span>0.25–0.35 mm tolerance</span></dd></div>
+            <div><dt>Primary rotor alloys</dt><dd>Inconel 718 <span>hot section</span> / 7075-T6 <span>impeller</span></dd></div>
+          </dl>
+
+          <aside class="spec-note reveal" data-delay="1">
+            <h3>Why this document matters</h3>
+            <p>ICD-500N-v0.1 is the club's shared engineering contract. Divisions design, machine and test against these limits so changes are visible before hardware is committed.</p>
+            <ul><li><span>Document</span><strong>ICD-500N-v0.1</strong></li><li><span>Scope</span><strong>MK-I concept baseline</strong></li><li><span>Status</span><strong>Educational project · not certified flight hardware</strong></li></ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCHEDULE -->
+    <section class="section light" id="schedule" aria-labelledby="schedule-title">
+      <div class="container">
+        <div class="section-intro two-col reveal">
+          <div>
+            <p class="section-number">08 — Campus schedule</p>
+            <h2 id="schedule-title">Recurring lab sessions.</h2>
+          </div>
+          <p class="lead">Sessions repeat weekly during term. RSVPs are stored only in your browser, and calendar files use Asia/Kolkata time.</p>
+        </div>
+
+        <div class="event-list" id="eventList">
+          <article class="event reveal" data-id="lab-01" data-weekday="3" data-weeks="0" data-capacity="24">
+            <div class="event-date"><strong data-event-day>—</strong><span data-event-month>—</span></div>
+            <div class="event-copy"><p class="event-time mono">Every Wednesday · 16:30 IST</p><h3>MK-I architecture &amp; division onboarding</h3><p>Propulsion &amp; Turbomachinery Bay · SRMIST Kattankulathur</p></div>
+            <div class="event-actions"><span class="rsvp-count mono" data-rsvp-count aria-live="polite"></span><button class="cta cta-ghost rsvp-button" type="button" aria-pressed="false">RSVP</button><a class="link-arrow add-calendar" href="#" data-calendar>Calendar<span aria-hidden="true">↓</span></a></div>
+          </article>
+
+          <article class="event reveal" data-id="lab-02" data-weekday="6" data-weeks="0" data-capacity="16">
+            <div class="event-date"><strong data-event-day>—</strong><span data-event-month>—</span></div>
+            <div class="event-copy"><p class="event-time mono">Every Saturday · 16:30 IST</p><h3>Impeller &amp; axial turbine CAD review</h3><p>Aerospace Engineering Block · SRMIST Kattankulathur</p></div>
+            <div class="event-actions"><span class="rsvp-count mono" data-rsvp-count aria-live="polite"></span><button class="cta cta-ghost rsvp-button" type="button" aria-pressed="false">RSVP</button><a class="link-arrow add-calendar" href="#" data-calendar>Calendar<span aria-hidden="true">↓</span></a></div>
+          </article>
+
+          <article class="event reveal" data-id="lab-03" data-weekday="3" data-weeks="1" data-capacity="24">
+            <div class="event-date"><strong data-event-day>—</strong><span data-event-month>—</span></div>
+            <div class="event-copy"><p class="event-time mono">Every Wednesday · 16:30 IST</p><h3>Hot-section thermal &amp; test-cell readiness</h3><p>Propulsion &amp; Turbomachinery Bay · SRMIST Kattankulathur</p></div>
+            <div class="event-actions"><span class="rsvp-count mono" data-rsvp-count aria-live="polite"></span><button class="cta cta-ghost rsvp-button" type="button" aria-pressed="false">RSVP</button><a class="link-arrow add-calendar" href="#" data-calendar>Calendar<span aria-hidden="true">↓</span></a></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEMBER LOUNGE -->
+    <section class="section light lounge" id="lounge" aria-labelledby="lounge-title">
+      <div class="container">
+        <div class="section-intro two-col reveal">
+          <div>
+            <p class="section-number">09 — Member lounge</p>
+            <h2 id="lounge-title">The members' hangar.</h2>
+          </div>
+          <p class="lead">The test-cell document shelf — working files from the MK-I program. Sign in with the Members button and the shelf unlocks itself.</p>
+        </div>
+
+        <div class="lounge-panel reveal">
+          <h3 class="lounge-heading">Document shelf</h3>
+          <p class="lounge-sub">Working files from the MK-I program — members only.</p>
+          <div class="filter-row shelf-filters" id="shelfFilters">
+            <button class="filter-button is-active" type="button" data-shelf-filter="all">All files</button>
+            <button class="filter-button" type="button" data-shelf-filter="testcell">Test cell</button>
+            <button class="filter-button" type="button" data-shelf-filter="analysis">Analysis</button>
+            <button class="filter-button" type="button" data-shelf-filter="manufacturing">Manufacturing</button>
+            <button class="filter-button" type="button" data-shelf-filter="electronics">Electronics</button>
+            <button class="filter-button" type="button" data-shelf-filter="club">Club</button>
+          </div>
+          <div class="download-grid" id="downloadGrid">
+            <div class="download-item" data-download="testlog" data-group="testcell">
+              <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="dl-copy"><strong>Run-log template</strong><small>CSV · test cell data sheet</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+              <span class="dl-lock">MEMBERS</span>
+            </div>
+            <div class="download-item" data-download="sensormap" data-group="testcell">
+              <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="dl-copy"><strong>Instrumentation map</strong><small>CSV · sensors, DAQ channels, ranges</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+              <span class="dl-lock">MEMBERS</span>
+            </div>
+            <div class="download-item" data-download="telemetry" data-group="testcell">
+              <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="dl-copy"><strong>Sample run telemetry</strong><small>MD · reference static-fire data</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+              <span class="dl-lock">MEMBERS</span>
+            </div>
+            <div class="download-item" data-download="boundaries" data-group="analysis">
+              <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="dl-copy"><strong>Combustor CFD boundary conditions</strong><small>MD · baseline case setup</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+              <span class="dl-lock">MEMBERS</span>
+            </div>
+            <div class="download-item" data-download="campbell" data-group="analysis">
+              <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="dl-copy"><strong>Rotor dynamics data</strong><small>CSV · Campbell table &amp; critical speeds</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+              <span class="dl-lock">MEMBERS</span>
+            </div>
+            <div class="download-item" data-download="checklist" data-group="manufacturing">
+              <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="dl-copy"><strong>Machining &amp; inspection checklist</strong><small>MD · impeller + liner QC</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+              <span class="dl-lock">MEMBERS</span>
+            </div>
+            <div class="download-item" data-download="materials" data-group="manufacturing">
+              <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="dl-copy"><strong>Bill of materials</strong><small>CSV · MK-I long-lead items</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+              <span class="dl-lock">MEMBERS</span>
+            </div>
+            <div class="download-item" data-download="fadec" data-group="electronics">
+              <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="dl-copy"><strong>FADEC board bring-up notes</strong><small>MD · Rev-B pinout &amp; firmware plan</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+              <span class="dl-lock">MEMBERS</span>
+            </div>
+            <div class="download-item" data-download="hotfire" data-group="club">
+              <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="dl-copy"><strong>Hot-fire safety protocol</strong><small>MD · read before test day</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+              <span class="dl-lock">MEMBERS</span>
+            </div>
+            <div class="download-item" data-download="handbook" data-group="club">
+              <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="dl-copy"><strong>Member handbook</strong><small>MD · how the club runs</small></span>
+              <button class="dl-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M12 14.5l-3.8-3.8M12 14.5l3.8-3.8M5.2 17.8h13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+              <span class="dl-lock">MEMBERS</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- JOIN -->
+    <section class="section join" id="join" aria-labelledby="join-title">
+      <div class="container join-grid">
+        <div class="join-copy reveal">
+          <p class="section-number">10 — Student intake</p>
+          <h2 id="join-title">Join GTDC.</h2>
+          <p>Open to SRMIST undergraduate engineering students interested in turbomachinery, CFD/FEA, control electronics, materials or hands-on manufacturing.</p>
+          <dl class="join-details">
+            <div><dt>Lab cadence</dt><dd>Wednesdays &amp; Saturdays · 16:30 IST</dd></div>
+            <div><dt>Location</dt><dd>Propulsion &amp; Turbomachinery Bay, SRMIST Kattankulathur</dd></div>
+            <div><dt>Official desk</dt><dd><a href="mailto:gtdc@srmist.edu.in">gtdc@srmist.edu.in</a></dd></div>
+          </dl>
+          <p class="privacy-note">The form does not send personal data anywhere from this page. It prepares a transparent email draft on your own device.</p>
+        </div>
+
+        <form class="join-form reveal" id="joinForm" novalidate>
+          <div class="field-grid">
+            <label><span>Full name</span><input name="name" autocomplete="name" required maxlength="80" placeholder="Your name"></label>
+            <label><span>Registration no.</span><input name="registration" autocomplete="off" required pattern="[A-Za-z0-9\-]{6,}" placeholder="RA2411003010XXX"></label>
+            <label><span>SRMIST email</span><input name="email" type="email" autocomplete="email" required placeholder="ab1234@srmist.edu.in"></label>
+            <label><span>Year &amp; department</span><input name="department" required maxlength="90" placeholder="2nd year · Aerospace Engineering"></label>
+          </div>
+
+          <label class="wide"><span>Preferred division</span>
+            <select name="division" id="divisionSelect">
+              <option value="1">01 · Aerothermodynamics &amp; Cycle</option>
+              <option value="2">02 · Compressor Aerodynamics</option>
+              <option value="3">03 · Combustion &amp; Fuel Systems</option>
+              <option value="4">04 · Axial Turbine Design</option>
+              <option value="5">05 · Rotordynamics &amp; Bearings</option>
+              <option value="6">06 · CAD &amp; Mechanical Packaging</option>
+              <option value="7">07 · CFD &amp; Conjugate Heat Transfer</option>
+              <option value="8">08 · Structural FEA &amp; Vibration</option>
+              <option value="9">09 · Materials &amp; Thermal Management</option>
+              <option value="10">10 · Control Electronics &amp; FADEC</option>
+              <option value="11">11 · Test Cell &amp; Data Acquisition</option>
+              <option value="12">12 · Manufacturing &amp; CNC Fabrication</option>
+            </select>
+          </label>
+
+          <label class="wide"><span>What do you want to build? <em>(optional)</em></span><textarea name="interest" maxlength="500" rows="4" placeholder="Tell the division lead about relevant projects, coursework or tools you have used."></textarea></label>
+
+          <div class="submit-row">
+            <button class="cta cta-primary cta-large" type="submit">Prepare application</button>
+            <button class="cta cta-ghost" id="copyApplication" type="button" hidden>Copy application</button>
+          </div>
+          <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#home" aria-label="GTDC home">
+          <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="32" r="5"/><path d="M32 11c8 7 9 13 3 18M53 32c-7 8-13 9-18 3M32 53c-8-7-9-13-3-18M11 32c7-8 13-9 18-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+          <span class="brand-copy"><strong>GTDC</strong><small>Gas Turbine Design Club</small></span>
+        </a>
+        <p>MK-I 500 N micro-turbojet program · SRMIST, Kattankulathur.</p>
+      </div>
+      <nav aria-label="Footer">
+        <h3>Explore</h3><a href="#engineering">Engineering</a><a href="#simulator">Engine model</a><a href="#divisions">Divisions</a><a href="#specifications">Specifications</a>
+      </nav>
+      <div>
+        <h3>Contact</h3><a href="mailto:gtdc@srmist.edu.in">gtdc@srmist.edu.in</a><a href="https://www.srmist.edu.in/" rel="noopener noreferrer" target="_blank">SRMIST website</a><a href="#join">Student intake</a>
+      </div>
+      <div class="footer-note">
+        <p>Performance values are student project design targets, not certified engine data. Website content © <span id="year">2026</span> GTDC.</p>
+        <a class="link-arrow" href="#home">Back to top<span aria-hidden="true">↑</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="install-banner" id="installBanner" role="region" aria-label="Install the GTDC club app" hidden>
+    <img src="assets/icon-192.png" alt="" class="install-banner-icon" width="40" height="40">
+    <div class="install-banner-copy">
+      <strong>Install GTDC</strong>
+      <small id="installBannerHint">One tap from your home screen — works offline.</small>
+    </div>
+    <button class="install-banner-btn" id="installBannerBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v10.2M12 13.7l-4-4M12 13.7l4-4M4.5 17.5v1.6a2.4 2.4 0 0 0 2.4 2.4h10.2a2.4 2.4 0 0 0 2.4-2.4v-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Install
+    </button>
+    <button class="install-banner-close" id="installBannerClose" type="button" aria-label="Dismiss install suggestion">×</button>
+  </div>
+  <button class="back-to-top" id="backToTop" type="button" aria-label="Back to top" hidden>↑</button>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="app.js" defer></script>
+</body>
+</html>
