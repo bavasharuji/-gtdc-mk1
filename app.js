@@ -101,7 +101,7 @@
   }
 
   /* Cloud layer — optional Supabase backend. Everything degrades to local mode. */
-  const cloud = { client: null, ready: false, failed: false, member: null };
+  const cloud = { client: null, ready: false, failed: false, member: null, rsvpMap: null, rsvpPromise: null };
 
   function initCloud() {
     const config = window.GTDC_CONFIG || {};
@@ -109,17 +109,24 @@
     return new Promise(resolve => {
       const script = document.createElement('script');
       script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-      script.onload = () => {
+      script.onload = async () => {
         try {
           cloud.client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
           cloud.ready = true;
-          cloud.client.auth.getSession().then(({ data }) => {
-            if (data && data.session) refreshCloudMember().finally(notifyMemberChanged);
-          });
           cloud.client.auth.onAuthStateChange((event, session) => {
-            if (!session) { cloud.member = null; notifyMemberChanged(); }
-            else refreshCloudMember().then(() => notifyMemberChanged());
+            if (event === 'INITIAL_SESSION') return;
+            if (!session) {
+              cloud.member = null;
+              notifyMemberChanged();
+            } else {
+              refreshCloudMember().then(() => notifyMemberChanged());
+            }
           });
+          const { data } = await cloud.client.auth.getSession();
+          if (data && data.session) {
+            await refreshCloudMember();
+            notifyMemberChanged();
+          }
           resolve(true);
         } catch (error) {
           cloud.failed = true;
@@ -153,9 +160,13 @@
     }
   }
 
-  /* Member access — shared across features (RSVPs, downloads, announcements) */
+  /* Member access — shared across features (header badge, RSVPs, document shelf) */
   const memberUiRefreshers = [];
-  let openMembersModal = () => {};
+  const openMembersPortal = () => {
+    setTimeout(() => {
+      window.location.href = 'portal.html';
+    }, 450);
+  };
 
   function notifyMemberChanged() {
     memberUiRefreshers.forEach(fn => { try { fn(); } catch (error) { /* keep others running */ } });
@@ -171,259 +182,20 @@
     return cloud.ready && !!cloud.member;
   }
 
-  /* Announcements — sample posts locally, live posts from Supabase when connected */
-  const SAMPLE_ANNOUNCEMENTS = [
-    { title: 'Impeller CAM pass complete', body: 'Five-axis roughing on the centrifugal impeller finished at 92% stock removal. The finishing pass is scheduled for the Saturday session.', daysAgo: 2 },
-    { title: 'Static test cell — calibration week', body: 'Thrust-frame load cell calibration is booked with the instrumentation lab. Observer spots at hot fires are open for members.', daysAgo: 6 }
-  ];
-
-  function announcementRow(item, isSample) {
-    const when = item.created_at || (item.daysAgo != null ? new Date(Date.now() - item.daysAgo * 86400000).toISOString() : new Date().toISOString());
-    const date = new Date(when);
-    const label = Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short' }).format(date);
-    return `
-      <article class="announcement${isSample ? ' is-sample' : ''}">
-        <header><strong>${escapeHtml(item.title)}</strong>${label ? `<time datetime="${when}">${label}</time>` : ''}</header>
-        <p>${escapeHtml(item.body)}</p>
-      </article>`;
-  }
-
-  function renderAnnouncements(container) {
-    if (!container) return Promise.resolve();
-    if (cloud.ready) {
-      return cloud.client.from('announcements').select('title,body,created_at').order('created_at', { ascending: false }).limit(10).then(({ data, error }) => {
-        const items = (!error && data) ? data : [];
-        container.innerHTML = (items.length ? items.map(item => announcementRow(item, false)).join('') : '<p class="ann-empty">No announcements yet.</p>') +
-          (cloud.member && cloud.member.isAdmin ? adminAnnouncementForm() : '');
-        bindAdminForm(container);
+  function initMemberLinks() {
+    const buttons = $$('.members-button');
+    if (!buttons.length) return;
+    const syncButtons = () => {
+      const member = currentMember();
+      buttons.forEach(button => {
+        button.classList.toggle('is-authed', !!member);
+        button.textContent = member
+          ? member.userid
+          : button.id === 'membersButtonMobile' ? 'Member login' : 'Members';
       });
-    }
-    container.innerHTML = SAMPLE_ANNOUNCEMENTS.map(item => announcementRow(item, true)).join('') +
-      '<p class="ann-empty">Sample posts — connect the club portal (Supabase) for live announcements.</p>';
-    return Promise.resolve();
-  }
-
-  function adminAnnouncementForm() {
-    return `
-      <form class="ann-form" id="annForm">
-        <input name="title" maxlength="90" required placeholder="Announcement title">
-        <textarea name="body" maxlength="600" required placeholder="What should the club know?"></textarea>
-        <button class="cta cta-ghost" type="submit">Post announcement</button>
-      </form>`;
-  }
-
-  function bindAdminForm(container) {
-    const form = $('#annForm', container);
-    if (!form || !cloud.ready || !cloud.member || !cloud.member.isAdmin) return;
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      const data = Object.fromEntries(new FormData(form).entries());
-      try {
-        const { error } = await cloud.client.from('announcements').insert({ title: (data.title || '').trim(), body: (data.body || '').trim(), author: cloud.member.id });
-        if (error) throw error;
-        showToast('Announcement posted.');
-        renderDashboard(cloud.member);
-      } catch (error) {
-        showToast('Could not post — check table permissions.');
-      }
-    });
-  }
-
-  /* Shared uploads — build logs & photos. Local: this device only. Cloud: club-wide via Supabase Storage. */
-  const sharedKey = 'gtdc-shared-v1';
-  const SHARED_MAX_BYTES = 2 * 1024 * 1024;
-  const SHARED_MAX_ITEMS = 8;
-  let sharedCache = [];
-
-  function readShared() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(sharedKey));
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (error) { return []; }
-  }
-
-  function saveShared(list) {
-    try { localStorage.setItem(sharedKey, JSON.stringify(list)); }
-    catch (error) { showToast('Device storage is full — delete an old file first.'); return false; }
-    return true;
-  }
-
-  function formatBytes(bytes) {
-    if (bytes >= 1048576) return `${(bytes / 1048576).toFixed(1)} MB`;
-    if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
-    return `${bytes} B`;
-  }
-
-  function shortDate(value) {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short' }).format(date);
-  }
-
-  function sharedItemHtml(item) {
-    const isImage = (item.mime || '').startsWith('image/');
-    const src = item.url || item.dataUrl;
-    const thumb = isImage && src
-      ? `<img class="shared-thumb" src="${src}" alt="" loading="lazy">`
-      : `<span class="shared-thumb" aria-hidden="true">📄</span>`;
-    const me = currentMember();
-    const mine = me && item.userid === me.userid;
-    return `
-      <article class="shared-item">
-        ${thumb}
-        <span class="shared-meta"><strong>${escapeHtml(item.title || item.name)}</strong>
-        <small>${escapeHtml(item.uploader || '')} · ${shortDate(item.when)} · ${formatBytes(item.size || 0)}</small></span>
-        <span class="shared-actions">
-          <button class="shared-dl" type="button" data-shared-dl="${escapeHtml(item.id)}">Get</button>
-          ${mine ? `<button class="shared-del" type="button" data-shared-del="${escapeHtml(item.id)}" aria-label="Delete this file">×</button>` : ''}
-        </span>
-      </article>`;
-  }
-
-  function sharedUploadForm() {
-    const usingCloud = cloud.ready && isCloud();
-    return `
-      <div class="upload-row">
-        <input type="file" id="sharedFileInput" hidden>
-        <span class="upload-controls">
-          <button class="cta cta-ghost" id="sharedPick" type="button">Add a file — PDF, photo, CAD, log…</button>
-          <input class="shared-caption" id="sharedCaption" maxlength="80" placeholder="Caption (optional)">
-        </span>
-        <small class="upload-note">${usingCloud ? 'Any file type, shared club-wide · max 25 MB.' : 'Any file type, stored on this device only · max 2 MB, 8 files · portal accounts share club-wide.'}</small>
-      </div>`;
-  }
-
-  function renderSharedFiles(container) {
-    if (!container) return Promise.resolve();
-    const member = currentMember();
-    if (!member) { container.innerHTML = ''; return Promise.resolve(); }
-    if (cloud.ready && isCloud()) {
-      return cloud.client.from('shared_files').select('id,name,mime,size,title,path,created_at,profiles:uploader(name,userid)')
-        .order('created_at', { ascending: false }).limit(30).then(({ data, error }) => {
-          const items = (!error && data) ? data.map(row => ({
-            id: row.id, name: row.name, mime: row.mime, size: row.size, title: row.title, path: row.path,
-            when: row.created_at, userid: (row.profiles && row.profiles.userid) || '',
-            uploader: (row.profiles && row.profiles.name) || 'Member',
-            url: cloud.client.storage.from('shared').getPublicUrl(row.path).data ? cloud.client.storage.from('shared').getPublicUrl(row.path).data.publicUrl : ''
-          })) : [];
-          sharedCache = items;
-          container.innerHTML = sharedUploadForm() + (items.length
-            ? items.map(sharedItemHtml).join('')
-            : '<p class="ann-empty">Nothing shared yet — add the first build log or photo.</p>');
-          bindSharedControls(container);
-        });
-    }
-    const items = readShared();
-    sharedCache = items;
-    container.innerHTML = sharedUploadForm() + (items.length
-      ? items.map(sharedItemHtml).join('')
-      : '<p class="ann-empty">Nothing shared yet — add the first build log or photo.</p>');
-    bindSharedControls(container);
-    return Promise.resolve();
-  }
-
-  function bindSharedControls(container) {
-    const pick = $('#sharedPick', container);
-    const input = $('#sharedFileInput', container);
-    const caption = $('#sharedCaption', container);
-    pick?.addEventListener('click', () => input?.click());
-    input?.addEventListener('change', () => {
-      const file = input.files && input.files[0];
-      handleSharedUpload(file, caption ? caption.value.trim() : '', container);
-      input.value = '';
-    });
-    $$('[data-shared-dl]', container).forEach(button => {
-      button.addEventListener('click', () => {
-        const item = sharedCache.find(entry => entry.id === button.dataset.sharedDl);
-        if (!item) return;
-        if (item.url) {
-          const link = document.createElement('a');
-          link.href = item.url;
-          link.download = item.name;
-          link.target = '_blank';
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          showToast(`${item.name} opened.`);
-        } else if (item.dataUrl) {
-          const [meta, b64] = item.dataUrl.split(',');
-          const mime = (meta.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
-          const bin = atob(b64);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-          downloadBlob(item.name, bytes, mime);
-          showToast(`${item.name} downloaded.`);
-        }
-      });
-    });
-    $$('[data-shared-del]', container).forEach(button => {
-      button.addEventListener('click', async () => {
-        const item = sharedCache.find(entry => entry.id === button.dataset.sharedDel);
-        if (!item) return;
-        if (cloud.ready) {
-          try {
-            if (item.path) await cloud.client.storage.from('shared').remove([item.path]);
-            await cloud.client.from('shared_files').delete().eq('id', item.id);
-          } catch (error) { showToast('Could not delete — try again.'); return; }
-        } else {
-          saveShared(readShared().filter(entry => entry.id !== item.id));
-        }
-        showToast('File removed.');
-        renderSharedFiles(container);
-      });
-    });
-  }
-
-  async function handleSharedUpload(file, title, container) {
-    const member = currentMember();
-    if (!file || !member) return;
-    const usingCloud = cloud.ready && isCloud();
-    const max = usingCloud ? 25 * 1024 * 1024 : SHARED_MAX_BYTES;
-    if (file.size > max) {
-      showToast(`Too large — ${usingCloud ? '25 MB' : '2 MB'} max in this mode.`);
-      return;
-    }
-    if (usingCloud) {
-      try {
-        const safeName = file.name.replace(/[^\w.-]+/g, '_');
-        const path = `${member.id}/${Date.now()}-${safeName}`;
-        const { error: upErr } = await cloud.client.storage.from('shared').upload(path, file);
-        if (upErr) throw upErr;
-        const { error: dbErr } = await cloud.client.from('shared_files').insert({
-          path, name: file.name, mime: file.type || 'application/octet-stream', size: file.size,
-          title: title || file.name, uploader: member.id
-        });
-        if (dbErr) throw dbErr;
-        showToast('Shared with the club.');
-        renderSharedFiles(container);
-      } catch (error) {
-        showToast('Upload failed — check the bucket policies in README-SUPABASE.');
-      }
-      return;
-    }
-    const items = readShared();
-    if (items.length >= SHARED_MAX_ITEMS) {
-      showToast(`Local shelf is full (${SHARED_MAX_ITEMS} files) — delete one first.`);
-      return;
-    }
-    try {
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(file);
-      });
-      items.unshift({
-        id: `loc-${Date.now()}`, name: file.name, mime: file.type || 'application/octet-stream',
-        size: file.size, title: title || file.name, dataUrl,
-        userid: member.userid, uploader: member.name, when: new Date().toISOString()
-      });
-      if (saveShared(items)) {
-        showToast('Saved on this device.');
-        renderSharedFiles(container);
-      }
-    } catch (error) {
-      showToast('Could not read that file.');
-    }
+    };
+    syncButtons();
+    memberUiRefreshers.push(syncButtons);
   }
 
   /* Member-only document shelf */
@@ -522,8 +294,8 @@
         const item = button.closest('.download-item');
         const member = currentMember();
         if (!member) {
-          openMembersModal();
-          showToast('Members only — sign in to open the document shelf.');
+          showToast('Members only — opening member portal…');
+          openMembersPortal();
           return;
         }
         const def = DOWNLOAD_FILES[item.dataset.download];
@@ -727,6 +499,9 @@
     const pr = engine.pressureRatio.toFixed(2);
     const tit = Math.round(engine.tit);
 
+    document.documentElement.dataset.rpm = String(rpm);
+    document.documentElement.dataset.tit = String(tit);
+
     if (sim.thrustValue) sim.thrustValue.textContent = thrust.toLocaleString('en-US');
     if (sim.rpmValue) sim.rpmValue.textContent = rpm.toLocaleString('en-US');
     if (sim.prValue) sim.prValue.textContent = pr;
@@ -790,9 +565,11 @@
     }
   }
 
+  let lastFrame = 0;
   let lastSync = 0;
   function frame(now) {
-    const dt = Math.min(0.05, (now - lastSync || performance.now() - now) / 1000);
+    const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0.016;
+    lastFrame = now;
     stepEngine(dt);
     if (now - lastSync >= 70) {
       lastSync = now;
@@ -849,7 +626,14 @@
 
     if (prefersReducedMotion) {
       setInterval(() => {
+        if (document.hidden) return;
+        if (!engine.isRunning && engine.phase === 'OFF' && engine.rpm === 0 && engine.tit <= 298.1) return;
         stepEngine(0.15);
+        if (!engine.isRunning && engine.rpm < 1) {
+          engine.rpm = 0;
+          engine.tit = 298;
+          engine.phase = 'OFF';
+        }
         syncTelemetry();
       }, 150);
     } else {
@@ -1080,7 +864,7 @@
 
   /* Division filters and preselection */
   function initDivisions() {
-    const filterButtons = $$('.filter-button');
+    const filterButtons = $$('#divisions .filter-button');
     const cards = $$('.division-card');
     const counts = { all: cards.length };
     cards.forEach(card => {
@@ -1158,9 +942,9 @@
         area.value = specMarkdown;
         document.body.appendChild(area);
         area.select();
-        document.execCommand('copy');
+        const copied = document.execCommand('copy');
         area.remove();
-        showToast('Technical baseline copied.');
+        showToast(copied ? 'Technical baseline copied.' : 'Copy is unavailable in this browser.');
       }
     });
     downloadButton?.addEventListener('click', event => {
@@ -1186,14 +970,23 @@
 
   function refreshCloudRsvps() {
     if (!cloud.ready) return Promise.resolve();
-    return cloud.client.from('rsvps').select('event_id,member_id').then(({ data, error }) => {
-      if (!error && data) {
-        cloud.rsvpMap = {};
-        data.forEach(row => {
-          (cloud.rsvpMap[row.event_id] = cloud.rsvpMap[row.event_id] || []).push(row.member_id);
-        });
-      }
-    });
+    if (cloud.rsvpPromise) return cloud.rsvpPromise;
+    cloud.rsvpPromise = cloud.client
+      .from('rsvps')
+      .select('event_id,member_id')
+      .then(({ data, error }) => {
+        if (!error && data) {
+          const nextMap = {};
+          data.forEach(row => {
+            (nextMap[row.event_id] = nextMap[row.event_id] || []).push(row.member_id);
+          });
+          cloud.rsvpMap = nextMap;
+        }
+      })
+      .finally(() => {
+        cloud.rsvpPromise = null;
+      });
+    return cloud.rsvpPromise;
   }
 
   function rsvpCountFor(eventId, capacity) {
@@ -1205,7 +998,7 @@
   function myRsvpIds() {
     const member = currentMember();
     if (!member) return [];
-    if (cloud.ready && cloud.rsvpMap) {
+    if (isCloud() && cloud.rsvpMap) {
       return Object.keys(cloud.rsvpMap).filter(id => cloud.rsvpMap[id].includes(member.id));
     }
     const map = readRsvpMap();
@@ -1283,6 +1076,7 @@
       const calendarLink = $('[data-calendar]', event);
 
       const setRsvpUI = () => {
+        if (!rsvpButton) return;
         const id = event.dataset.id;
         const capacity = Number(event.dataset.capacity || 24);
         const { count } = rsvpCountFor(id, capacity);
@@ -1299,16 +1093,21 @@
         const id = event.dataset.id;
         const member = currentMember();
         if (!member) {
-          openMembersModal();
-          showToast('Members only — sign in to RSVP.');
+          showToast('Members only — opening member portal…');
+          openMembersPortal();
           return;
         }
         const going = myRsvpIds().includes(id);
-        if (cloud.ready) {
+        if (isCloud()) {
           rsvpButton.disabled = true;
           try {
-            if (going) await cloud.client.from('rsvps').delete().eq('event_id', id).eq('member_id', member.id);
-            else await cloud.client.from('rsvps').insert({ event_id: id, member_id: member.id });
+            if (going) {
+              const { error } = await cloud.client.from('rsvps').delete().eq('event_id', id).eq('member_id', member.id);
+              if (error) throw error;
+            } else {
+              const { error } = await cloud.client.from('rsvps').insert({ event_id: id, member_id: member.id });
+              if (error) throw error;
+            }
             await refreshCloudRsvps();
             showToast(going ? 'RSVP removed.' : 'RSVP saved — see you in the bay.');
           } catch (error) {
@@ -1341,7 +1140,6 @@
     });
 
     memberUiRefreshers.push(() => rsvpRefreshers.forEach(refresh => refresh()));
-    if (cloud.ready) refreshCloudRsvps().then(() => rsvpRefreshers.forEach(refresh => refresh()));
   }
 
   /* Join application */
@@ -1454,7 +1252,7 @@
     nodes.forEach(el => counter.observe(el));
   }
 
-  /* Subtle pointer tilt on the hero drawing frame (desktop pointers only) */
+  /* Subtle pointer tilt on the hero drawing frame (desktop pointers only, SVG view) */
   function initTilt() {
     if (prefersReducedMotion || isTouchLike) return;
     const frame = $('.drawing-frame');
@@ -1462,6 +1260,11 @@
     if (!frame || !stage) return;
     let rafId = 0;
     stage.addEventListener('pointermove', event => {
+      const wrap3d = $('#engine3dWrap');
+      if (wrap3d && !wrap3d.hidden) {
+        frame.style.transform = '';
+        return;
+      }
       if (rafId) return;
       const rect = frame.getBoundingClientRect();
       const px = (event.clientX - rect.left) / rect.width - 0.5;
@@ -1477,12 +1280,7 @@
     });
   }
 
-  /* Members — local demo accounts (user ID + password, hashed, browser-only) */
-  const DIVISION_SHORT = [
-    'Aerothermodynamics & Cycle', 'Compressor Aerodynamics', 'Combustion & Fuel Systems', 'Axial Turbine Design',
-    'Rotordynamics & Bearings', 'CAD & Mechanical Packaging', 'CFD & Conjugate Heat Transfer', 'Structural FEA & Vibration',
-    'Materials & Thermal Management', 'Control Electronics & FADEC', 'Test Cell & Data Acquisition', 'Manufacturing & CNC Fabrication'
-  ];
+  /* Local member storage & demo account seeding (shared with portal.html) */
   const membersKey = 'gtdc-members-v1';
 
   function readMembers() {
@@ -1539,370 +1337,6 @@
     notifyMemberChanged();
   }
 
-  function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  }
-
-  function initMembers() {
-    const modal = $('#membersModal');
-    const openButtons = $$('.members-button');
-    if (!modal || !openButtons.length) return;
-    const authView = $('#authView');
-    const memberView = $('#memberView');
-    const form = $('#authForm');
-    const status = $('#authStatus');
-    const submit = $('#authSubmit');
-    const tabLogin = $('#tabLogin');
-    const tabRegister = $('#tabRegister');
-    const extra = $('#registerExtra');
-    const title = $('#authTitle');
-    const divisionSelect = $('#authDivision');
-    const passwordInput = $('#authPassword');
-    const pwToggle = $('#pwToggle');
-    const demoFill = $('#demoFill');
-    let registerMode = false;
-    let lastFocus = null;
-
-    DIVISION_SHORT.forEach((name, index) => {
-      const option = document.createElement('option');
-      option.value = String(index + 1);
-      option.textContent = `${String(index + 1).padStart(2, '0')} · ${name}`;
-      divisionSelect.appendChild(option);
-    });
-
-    const setMode = isRegister => {
-      registerMode = isRegister;
-      extra.hidden = !isRegister;
-      title.textContent = isRegister ? 'Create member account' : 'Member access';
-      submit.textContent = isRegister ? 'Create account' : 'Sign in';
-      tabLogin.classList.toggle('is-active', !isRegister);
-      tabRegister.classList.toggle('is-active', !!isRegister);
-      tabLogin.setAttribute('aria-pressed', String(!isRegister));
-      tabRegister.setAttribute('aria-pressed', String(!!isRegister));
-      status.textContent = '';
-      status.classList.remove('is-ok');
-    };
-
-    const emailField = $('#emailField');
-    const emailInput = $('input[name="email"]', form);
-    const forgot = $('#authForgot');
-    const modeNote = $('#authModeNote');
-
-    const setButtons = () => {
-      const member = currentMember();
-      openButtons.forEach(button => {
-        button.classList.toggle('is-authed', !!member);
-        button.textContent = member ? member.userid : button.id === 'membersButtonMobile' ? 'Member login' : 'Members';
-      });
-      return member;
-    };
-
-    const updateAuthModeUI = () => {
-      if (cloud.ready) {
-        emailField.hidden = false;
-        forgot.hidden = false;
-        modeNote.textContent = 'Club portal connected — sign in with email + password, or use the demo: demo_pilot · gtdc2026 (this device).';
-      } else if (cloud.failed) {
-        modeNote.textContent = 'Cloud unreachable right now — accounts work locally in this browser. Your local account is safe.';
-      } else {
-        modeNote.textContent = 'Accounts live only in this browser. No account yet? Use the demo — user ID demo_pilot · password gtdc2026.';
-      }
-    };
-
-    function renderDashboard(member) {
-      const initials = member.name.trim().split(/\s+/).map(word => word[0]).slice(0, 2).join('').toUpperCase();
-      const joined = new Date(member.joined).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-      memberView.innerHTML = `
-        <div class="member-card">
-          <div class="member-top">
-            <span class="member-avatar" style="--avatar-c: ${escapeHtml(member.avatar || '#ff5b35')}" aria-hidden="true">${initials}</span>
-            <span class="member-id"><strong>${escapeHtml(member.name)}</strong><small>@${escapeHtml(member.userid)}</small></span>
-          </div>
-          <dl class="member-facts">
-            <div><dt>Member ID</dt><dd class="mono">${escapeHtml(member.id)}</dd></div>
-            <div><dt>Division</dt><dd>${escapeHtml(DIVISION_SHORT[Number(member.division) - 1] || 'Unassigned')}</dd></div>
-            <div><dt>Lab RSVPs</dt><dd>${myRsvpIds().length} upcoming</dd></div>
-            <div><dt>Joined</dt><dd>${joined}</dd></div>
-          </dl>
-        </div>
-        <div class="dash-section">
-          <h4>Announcements</h4>
-          <div id="dashAnnouncements" class="ann-list"></div>
-        </div>
-        <div class="dash-section">
-          <h4>Shared files — logs, photos, PDFs &amp; CAD</h4>
-          <div id="sharedFiles" class="shared-list"></div>
-        </div>
-        <div class="dash-actions">
-          <button class="cta cta-ghost" id="editProfileButton" type="button">Edit profile</button>
-          <button class="cta cta-ghost" id="logoutButton" type="button">Log out</button>
-        </div>
-        <p class="micro-note">${cloud.ready ? 'Club portal connected — this account syncs across devices.' : 'Account stored only in this browser. Connect the club portal (Supabase) for cross-device accounts.'}</p>`;
-      renderAnnouncements($('#dashAnnouncements'));
-      renderSharedFiles($('#sharedFiles'));
-      $('#logoutButton').addEventListener('click', async () => {
-        if (cloud.ready) {
-          try { await cloud.client.auth.signOut(); } catch (error) { /* ignore */ }
-          cloud.member = null;
-        } else {
-          const db = readMembers();
-          db.session = null;
-          writeMembers(db);
-        }
-        setButtons();
-        registerMode = false;
-        form.reset();
-        showAuth();
-        notifyMemberChanged();
-        showToast('Logged out.');
-      });
-      $('#editProfileButton').addEventListener('click', () => renderProfileEditor(member));
-    }
-
-    function renderProfileEditor(member) {
-      const swatches = ['#ff5b35', '#8ce9ef', '#3fd68b', '#ffd166', '#c792ea', '#f3f4f0'];
-      memberView.innerHTML = `
-        <form class="profile-form" id="profileForm" novalidate>
-          <div class="auth-head">
-            <h3>Edit profile</h3>
-            <p>Update how you appear to the club.</p>
-          </div>
-          <label><span>Full name</span><input name="name" value="${escapeHtml(member.name)}" maxlength="80" required></label>
-          <label><span>Division</span><select name="division">${DIVISION_SHORT.map((name, index) => `<option value="${index + 1}"${String(member.division) === String(index + 1) ? ' selected' : ''}>${String(index + 1).padStart(2, '0')} · ${name}</option>`).join('')}</select></label>
-          <label><span>Avatar colour</span><span class="avatar-swatches">${swatches.map(color => `<label><input type="radio" name="avatar" value="${color}"${(member.avatar || '#ff5b35') === color ? ' checked' : ''}><span class="swatch" style="background:${color}"></span></label>`).join('')}</span></label>
-          <p class="auth-status" id="profileStatus" role="status" aria-live="polite"></p>
-          <div class="dash-actions">
-            <button class="cta cta-primary" type="submit">Save changes</button>
-            <button class="cta cta-ghost" type="button" id="cancelProfile">Cancel</button>
-          </div>
-        </form>`;
-      $('#cancelProfile').addEventListener('click', () => renderDashboard(member));
-      $('#profileForm').addEventListener('submit', async event => {
-        event.preventDefault();
-        const data = Object.fromEntries(new FormData($('#profileForm')).entries());
-        const name = (data.name || '').trim();
-        if (name.length < 2) {
-          $('#profileStatus').textContent = 'Please keep at least 2 characters in your name.';
-          return;
-        }
-        member.name = name;
-        member.division = data.division || member.division;
-        member.avatar = data.avatar || member.avatar;
-        if (isCloud()) {
-          try {
-            await cloud.client.from('profiles').update({ name: member.name, division: member.division, avatar: member.avatar }).eq('id', member.id);
-          } catch (error) {
-            $('#profileStatus').textContent = 'Could not save to the cloud — changes kept locally.';
-          }
-        } else {
-          const db = readMembers();
-          if (db.members[member.userid]) {
-            Object.assign(db.members[member.userid], { name: member.name, division: member.division, avatar: member.avatar });
-            writeMembers(db);
-          }
-        }
-        setButtons();
-        notifyMemberChanged();
-        renderDashboard(member);
-        showToast('Profile updated.');
-      });
-    }
-
-    const card = modal.querySelector('.modal-card');
-
-    function showDashboard(member) {
-      renderDashboard(member);
-      authView.hidden = true;
-      memberView.hidden = false;
-      card.classList.add('is-member');
-    }
-
-    function showAuth() {
-      memberView.hidden = true;
-      authView.hidden = false;
-      card.classList.remove('is-member');
-      setButtons();
-      setMode(registerMode);
-    }
-
-    const open = () => {
-      lastFocus = document.activeElement;
-      modal.hidden = false;
-      document.body.style.overflow = 'hidden';
-      const member = setButtons();
-      if (member) showDashboard(member);
-      else showAuth();
-      const firstInput = modal.querySelector(member ? '.modal-close' : '#authForm input[name="userid"]');
-      if (firstInput) firstInput.focus();
-    };
-
-    const close = () => {
-      modal.hidden = true;
-      document.body.style.overflow = '';
-      if (lastFocus && lastFocus.focus) lastFocus.focus();
-    };
-
-    openButtons.forEach(button => button.addEventListener('click', open));
-    $('#authClose').addEventListener('click', close);
-    modal.addEventListener('click', event => { if (event.target === modal) close(); });
-    window.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !modal.hidden) close();
-    });
-    tabLogin.addEventListener('click', () => setMode(false));
-    tabRegister.addEventListener('click', () => setMode(true));
-    pwToggle?.addEventListener('click', () => {
-      const show = passwordInput.type === 'password';
-      passwordInput.type = show ? 'text' : 'password';
-      pwToggle.classList.toggle('is-on', show);
-      pwToggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-      passwordInput.focus();
-    });
-    demoFill?.addEventListener('click', () => {
-      setMode(false);
-      form.querySelector('input[name=userid]').value = 'demo_pilot';
-      passwordInput.value = 'gtdc2026';
-      status.textContent = '';
-      passwordInput.focus();
-    });
-
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      const data = Object.fromEntries(new FormData(form).entries());
-      const userid = (data.userid || '').trim().toLowerCase();
-      const password = data.password || '';
-      status.classList.remove('is-ok');
-
-      if (!/^[a-z0-9_]{4,20}$/.test(userid)) {
-        status.textContent = 'User ID must be 4–20 letters, numbers or underscores.';
-        return;
-      }
-      if (password.length < 6) {
-        status.textContent = 'Password must be at least 6 characters.';
-        return;
-      }
-
-      const email = (data.email || '').trim().toLowerCase();
-      const hasEmail = !!email;
-      if (cloud.ready && (hasEmail || registerMode)) {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          status.textContent = 'Please add a valid email for your cloud account.';
-          return;
-        }
-        try {
-          submit.disabled = true;
-          if (registerMode) {
-            const name = (data.name || '').trim();
-            if (name.length < 2) {
-              status.textContent = 'Please add your full name.';
-              return;
-            }
-            const { data: signUp, error } = await cloud.client.auth.signUp({
-              email,
-              password,
-              options: { data: { userid, name, division: data.division || '1' } }
-            });
-            if (error) throw error;
-            if (signUp.user) {
-              await cloud.client.from('profiles').upsert({
-                id: signUp.user.id, userid, name, division: data.division || '1', avatar: '#ff5b35'
-              });
-            }
-            await refreshCloudMember();
-            if (!cloud.member) {
-              status.textContent = 'Account created! Check your email inbox and confirm your address, then sign in.';
-              status.classList.add('is-ok');
-              return;
-            }
-            setButtons();
-            showDashboard(cloud.member);
-            notifyMemberChanged();
-            showToast(`Welcome to GTDC, ${(cloud.member.name || userid).split(' ')[0]}!`);
-          } else {
-            const { error } = await cloud.client.auth.signInWithPassword({ email, password });
-            if (error) {
-              status.textContent = 'Wrong email or password.';
-              return;
-            }
-            await refreshCloudMember();
-            setButtons();
-            showDashboard(cloud.member);
-            notifyMemberChanged();
-            showToast(`Signed in as ${(cloud.member.name || userid).split(' ')[0]}.`);
-          }
-        } catch (error) {
-          status.textContent = error && error.message ? error.message : 'Cloud sign-in failed — try again.';
-        } finally {
-          submit.disabled = false;
-        }
-        return;
-      }
-
-      const db = readMembers();
-      if (registerMode) {
-        const name = (data.name || '').trim();
-        if (name.length < 2) {
-          status.textContent = 'Please add your full name.';
-          return;
-        }
-        if (db.members[userid]) {
-          status.textContent = 'That user ID is already taken in this browser.';
-          return;
-        }
-        const salt = makeSalt();
-        db.members[userid] = {
-          userid,
-          name,
-          division: data.division || '1',
-          avatar: '#ff5b35',
-          salt,
-          hash: await hashPassword(password, salt),
-          id: `GTDC-26-${Math.floor(1000 + Math.random() * 9000)}`,
-          joined: new Date().toISOString()
-        };
-        db.session = userid;
-        writeMembers(db);
-        setButtons();
-        showDashboard(db.members[userid]);
-        notifyMemberChanged();
-        showToast(`Welcome to GTDC, ${name.split(' ')[0]}!`);
-      } else {
-        const member = db.members[userid];
-        const hash = await hashPassword(password, member ? member.salt : 'nosalt');
-        if (!member || member.hash !== hash) {
-          status.textContent = 'Wrong user ID or password.';
-          return;
-        }
-        db.session = userid;
-        writeMembers(db);
-        setButtons();
-        showDashboard(member);
-        notifyMemberChanged();
-        showToast(`Signed in as ${member.name.split(' ')[0]}.`);
-      }
-    });
-
-    forgot.addEventListener('click', async () => {
-      if (!cloud.ready) return;
-      const email = (emailInput.value || '').trim();
-      if (!email) {
-        status.textContent = 'Enter your email above first, then tap the reset link.';
-        return;
-      }
-      try {
-        const { error } = await cloud.client.auth.resetPasswordForEmail(email);
-        status.textContent = error ? error.message : 'Reset link sent — check your inbox.';
-        status.classList.toggle('is-ok', !error);
-      } catch (error) {
-        status.textContent = 'Could not send the reset email.';
-      }
-    });
-
-    setButtons();
-    updateAuthModeUI();
-    openMembersModal = open;
-    memberUiRefreshers.push(() => { setButtons(); updateAuthModeUI(); });
-  }
-
   /* Navigation, menu, scroll and reveals */
   function initNavigation() {
     const header = $('#siteHeader');
@@ -1913,6 +1347,7 @@
     let isMenuOpen = false;
 
     const setMenu = open => {
+      if (!menuButton || !mobileMenu) return;
       isMenuOpen = open;
       menuButton.setAttribute('aria-expanded', String(open));
       mobileMenu.hidden = !open;
@@ -1921,11 +1356,13 @@
     };
 
     menuButton?.addEventListener('click', () => setMenu(!isMenuOpen));
-    $$('a', mobileMenu).forEach(link => link.addEventListener('click', () => setMenu(false)));
+    if (mobileMenu) {
+      $$('a', mobileMenu).forEach(link => link.addEventListener('click', () => setMenu(false)));
+    }
     window.addEventListener('keydown', event => {
       if (event.key === 'Escape' && isMenuOpen) {
         setMenu(false);
-        menuButton.focus();
+        menuButton?.focus();
       }
     });
 
@@ -1934,14 +1371,14 @@
       const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       if (progress) progress.style.width = `${max ? (scrollY / max) * 100 : 0}%`;
       header?.classList.toggle('is-scrolled', scrollY > 20);
-      backToTop.hidden = scrollY <= 600;
+      if (backToTop) backToTop.hidden = scrollY <= 600;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
     backToTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' }));
 
-    const navLinks = $$('.primary-nav a, .mobile-menu nav > a:not(.cta)');
+    const navLinks = $$('.primary-nav a, .mobile-menu nav > a:not(.cta):not(.members-button)');
     const sections = $$('main section[id]');
     const navObserver = new IntersectionObserver(entries => {
       entries.forEach(entry => {
@@ -1983,7 +1420,7 @@
     initSpecs();
     initSchedule();
     initJoinForm();
-    initMembers();
+    initMemberLinks();
     initDownloads();
     seedDemoMember();
     initCountUp();
