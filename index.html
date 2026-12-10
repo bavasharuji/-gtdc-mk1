@@ -1,135 +1,239 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GTDC MK-I — 500N Micro-Turbojet Portal</title>
-  <style>
-    :root {
-      --bg: #0b0f17;
-      --panel: #131a26;
-      --border: #253044;
-      --text: #e6edf7;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-    }
+          <script type="module">
+          // 3D interactive engine — Three.js, procedurally modeled, synced to live simulator RPM
+          import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js';
+          import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/controls/OrbitControls.js';
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+          const engineConfig = {
+            compressorStages: 3,
+            combustorCanCount: 1,
+            turbineStages: 2
+          };
 
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
+          let scene, camera, renderer, controls, wrap;
+          let compressor, combustor, exhaust, ground;
+          let turbines = [];
+          let isCutaway = false;
+          let animStarted = false;
 
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 1rem 1.5rem;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-    }
+          function init3D() {
+            wrap = document.getElementById('engine3dWrap');
+            const status = document.getElementById('engine3dStatus');
+            if (!wrap || scene) return;
 
-    .brand {
-      font-weight: 700;
-      letter-spacing: 0.04em;
-    }
+            try {
+              const width = wrap.clientWidth || 600;
+              const height = wrap.clientHeight || 320;
 
-    .btn {
-      display: inline-block;
-      padding: 0.55rem 1rem;
-      border-radius: 6px;
-      background: var(--accent);
-      color: #06101a;
-      font-weight: 600;
-      text-decoration: none;
-      border: none;
-      cursor: pointer;
-    }
+              scene = new THREE.Scene();
+              scene.background = new THREE.Color(0x080a0b);
 
-    main {
-      max-width: 1100px;
-      margin: 2rem auto;
-      padding: 0 1.5rem;
-      display: grid;
-      gap: 1.5rem;
-    }
+              camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000);
+              camera.position.set(8, 6, 12);
 
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem;
-    }
+              renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+              renderer.setSize(width, height);
+              renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+              wrap.appendChild(renderer.domElement);
 
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
+              if (status) status.hidden = true;
 
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
+              const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+              scene.add(ambientLight);
 
-    #viewport {
-      width: 100%;
-      height: 360px;
-      background: #070a10;
-      border: 1px dashed var(--border);
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--muted);
-      margin-top: 1rem;
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="brand">GTDC MK-I • 500N Micro-Turbojet</div>
-    <a href="portal.html" class="btn">Members Portal</a>
-  </header>
+              const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+              keyLight.position.set(8, 12, 10);
+              scene.add(keyLight);
 
-  <main>
-    <section class="card">
-      <h1>Engine Simulator &amp; Telemetry</h1>
-      <p style="color: var(--muted); margin-top: 0.25rem;">
-        Design point: 85,000 RPM • 3.8:1 Pressure Ratio • 0.82 kg/s Mass Flow
-      </p>
+              const rimLight = new THREE.DirectionalLight(0x8ce9ef, 0.8);
+              rimLight.position.set(-10, -4, -8);
+              scene.add(rimLight);
 
-      <div id="viewport">3D Cutaway Viewport</div>
+              controls = new OrbitControls(camera, renderer.domElement);
+              controls.enableDamping = true;
+              controls.dampingFactor = 0.08;
+              controls.minDistance = 5;
+              controls.maxDistance = 25;
 
-      <div class="controls">
-        <label>
-          RPM (<span id="rpm-val">85000</span>)
-          <input id="rpm-slider" type="range" min="25000" max="95000" step="500" value="85000" />
-        </label>
+              buildEngine();
+              window.addEventListener('resize', onWindowResize);
 
-        <label>
-          Turbine Inlet Temp — TIT K (<span id="tit-val">1050</span>)
-          <input id="tit-slider" type="range" min="700" max="1250" step="10" value="1050" />
-        </label>
+              if (!animStarted) {
+                animStarted = true;
+                animate();
+              }
+            } catch (err) {
+              if (status) status.textContent = '3D preview unavailable on this device.';
+            }
+          }
 
-        <div style="display: flex; align-items: flex-end;">
-          <button id="cutaway-toggle" type="button" class="btn">Toggle Cutaway</button>
-        </div>
-      </div>
-    </section>
-  </main>
+          function buildEngine() {
+            if (!scene) return;
 
-  <script src="app.js"></script>
-</body>
-</html>
+            [...scene.children].forEach(obj => {
+              if (obj.isMesh) {
+                obj.geometry?.dispose();
+                if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+                else obj.material?.dispose();
+                scene.remove(obj);
+              }
+            });
+            turbines = [];
+
+            ground = new THREE.Mesh(
+              new THREE.PlaneGeometry(20, 20),
+              new THREE.MeshStandardMaterial({ color: 0x0f1314 })
+            );
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -3.2;
+            scene.add(ground);
+
+            const compRadius = 1.5;
+            const compGeometry = new THREE.ConeGeometry(compRadius, 2.5, 32);
+            const compMaterial = new THREE.MeshStandardMaterial({
+              color: isCutaway ? 0x8b4513 : 0x3b4856,
+              metalness: 0.8,
+              roughness: 0.35
+            });
+            compressor = new THREE.Mesh(compGeometry, compMaterial);
+            compressor.position.x = -2.5;
+            compressor.rotation.z = Math.PI / 2;
+            scene.add(compressor);
+
+            const compCover = new THREE.Mesh(
+              new THREE.ConeGeometry(compRadius + 0.2, 0.3, 32),
+              new THREE.MeshStandardMaterial({
+                color: 0x2a2e3a,
+                metalness: 0.5,
+                roughness: 0.7,
+                transparent: isCutaway,
+                opacity: isCutaway ? 0.35 : 1
+              })
+            );
+            compCover.position.x = -2.5;
+            compCover.rotation.z = Math.PI / 2;
+            scene.add(compCover);
+
+            const combustorGeometry = new THREE.RingGeometry(1.8, 2.8, 64);
+            const combustorMaterial = new THREE.MeshStandardMaterial({
+              color: isCutaway ? 0xff4500 : 0xff6b35,
+              metalness: 0.3,
+              roughness: 0.5,
+              side: THREE.DoubleSide
+            });
+            combustor = new THREE.Mesh(combustorGeometry, combustorMaterial);
+            combustor.rotation.y = Math.PI / 2;
+            combustor.position.x = 0;
+            scene.add(combustor);
+
+            for (let i = 0; i < engineConfig.turbineStages; i++) {
+              const turbineGeometry = new THREE.ConeGeometry(0.8, 1.6, 32);
+              const turbineMaterial = new THREE.MeshStandardMaterial({
+                color: isCutaway ? 0x4169e1 : 0x5c7a9c,
+                metalness: 0.7,
+                roughness: 0.4
+              });
+              const stageMesh = new THREE.Mesh(turbineGeometry, turbineMaterial);
+              stageMesh.position.x = 2 + i * 1.5;
+              stageMesh.rotation.z = Math.PI / 2;
+              scene.add(stageMesh);
+              turbines.push(stageMesh);
+            }
+
+            const exhaustGeometry = new THREE.ConeGeometry(1.2, 2.5, 32);
+            const exhaustMaterial = new THREE.MeshStandardMaterial({
+              color: isCutaway ? 0x5d4037 : 0x3b4d61,
+              metalness: 0.6,
+              roughness: 0.5,
+              transparent: true,
+              opacity: 0.85
+            });
+            exhaust = new THREE.Mesh(exhaustGeometry, exhaustMaterial);
+            exhaust.position.x = 5.5;
+            exhaust.rotation.z = Math.PI / 2;
+            scene.add(exhaust);
+          }
+
+          function onWindowResize() {
+            if (!wrap || !camera || !renderer || wrap.hidden) return;
+            const width = wrap.clientWidth;
+            const height = wrap.clientHeight;
+            if (!width || !height) return;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(width, height);
+          }
+
+          const clock = new THREE.Clock();
+
+          function animate() {
+            requestAnimationFrame(animate);
+            const delta = Math.min(clock.getDelta(), 0.05);
+            if (document.hidden || !renderer || !scene || !camera || !wrap || wrap.hidden) return;
+
+            const liveRpm = parseFloat(document.documentElement.dataset.rpm || '85000');
+            const thrustFraction = Math.sin(clock.getElapsedTime() * 2) * 0.3 + 0.7;
+
+            if (compressor) {
+              compressor.rotation.x += liveRpm * 0.0003 * delta;
+            }
+            if (combustor) {
+              combustor.material.color.set(
+                isCutaway ? 0xff4500 : lerpColor(0xff6b35, 0xffd700, thrustFraction)
+              );
+            }
+            turbines.forEach(t => {
+              t.rotation.x += liveRpm * 0.00025 * delta;
+            });
+            if (exhaust) {
+              exhaust.material.opacity = isCutaway
+                ? 0.45 + 0.15 * Math.sin(clock.getElapsedTime() * 3)
+                : 0.85;
+            }
+
+            if (controls) controls.update();
+            renderer.render(scene, camera);
+          }
+
+          function lerpColor(c1, c2, t) {
+            const toArray = (c) => {
+              const num = parseInt(c.slice(1), 16);
+              return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+            };
+            const from = toArray(c1), to = toArray(c2);
+            const r = Math.round(from[0] + (to[0] - from[0]) * t);
+            const g = Math.round(from[1] + (to[1] - from[1]) * t);
+            const b = Math.round(from[2] + (to[2] - from[2]) * t);
+            return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
+          }
+
+          const cutawayToggle = document.getElementById('cutawayToggle');
+          const frameHint = document.getElementById('frameHint');
+
+          document.querySelectorAll('.frame-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+              document.querySelectorAll('.frame-tab').forEach(t => t.classList.remove('is-active'));
+              tab.classList.add('is-active');
+              const is3D = tab.dataset.view === '3d';
+              const frame = tab.closest('.drawing-frame');
+              if (frame && is3D) frame.style.transform = '';
+              document.getElementById('engine3dWrap').hidden = !is3D;
+              document.getElementById('cutawayImage').hidden = is3D;
+              if (cutawayToggle) cutawayToggle.hidden = !is3D;
+              if (frameHint) frameHint.textContent = is3D ? 'DRAG TO ORBIT · SCROLL TO ZOOM' : 'SCALE —';
+              if (is3D) {
+                if (!scene) init3D();
+                requestAnimationFrame(onWindowResize);
+              }
+            });
+          });
+
+          if (cutawayToggle) {
+            cutawayToggle.addEventListener('click', () => {
+              isCutaway = !isCutaway;
+              cutawayToggle.setAttribute('aria-pressed', String(isCutaway));
+              cutawayToggle.textContent = isCutaway ? 'Cutaway: on' : 'Cutaway: off';
+              buildEngine();
+            });
+          }
+          </script>
