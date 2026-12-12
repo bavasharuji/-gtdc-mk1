@@ -138,7 +138,6 @@
               // 3D interactive engine – High-Graphics GTDC MK-I 500N Micro-Turbojet
               import * as THREE from 'three';
               import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-              import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
               import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
               import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
               import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -146,8 +145,8 @@
 
               let scene, camera, renderer, composer, bloomPass, controls;
               let engineGroup, rotorGroup;
-              let combustorPlasma, combustorInnerRing, combustorLight, turbineGlowMat;
-              let shockDiamonds = [], plumeOuter, plumeCore;
+              let combustorLight, turbineGlowMat;
+              let flameShaders = [];
               let isCutaway = false;
               let animStarted = false;
 
@@ -161,7 +160,32 @@
                 return a >= SOLID_START && a <= (SOLID_START + SOLID_LEN);
               }
 
-              // Procedural brushed metal bump & roughness map
+              // Subtle dark test-cell reflection map (prevents overly shiny chrome glare)
+              function createTestCellEnv(renderer) {
+                const pmrem = new THREE.PMREMGenerator(renderer);
+                const envScene = new THREE.Scene();
+                envScene.background = new THREE.Color(0x090b0e);
+
+                const addSoftPanel = (w, h, color, intensity, pos, rot) => {
+                  const mat = new THREE.MeshBasicMaterial({
+                    color: new THREE.Color(color).multiplyScalar(intensity)
+                  });
+                  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+                  mesh.position.set(...pos);
+                  mesh.rotation.set(...rot);
+                  envScene.add(mesh);
+                };
+
+                addSoftPanel(16, 4, 0xdbe6f2, 0.75, [0, 11, 3], [Math.PI / 2.2, 0, 0]);
+                addSoftPanel(14, 4, 0x6ea8cc, 0.45, [-9, -6, -8], [-Math.PI / 3, 0.4, 0]);
+                addSoftPanel(10, 3, 0xd97448, 0.35, [9, 1, -7], [0, -Math.PI / 2.4, 0]);
+
+                const envRT = pmrem.fromScene(envScene, 0.06);
+                pmrem.dispose();
+                return envRT.texture;
+              }
+
+              // Fine bead-blasted / brushed metal micro-grain map
               function createBrushedMetalMaps() {
                 const c = document.createElement('canvas');
                 c.width = 512;
@@ -170,17 +194,17 @@
                 ctx.fillStyle = '#808080';
                 ctx.fillRect(0, 0, 512, 512);
                 for (let y = 0; y < 512; y++) {
-                  const v = 112 + Math.floor(Math.random() * 34);
+                  const v = 116 + Math.floor(Math.random() * 26);
                   ctx.fillStyle = `rgb(${v},${v},${v})`;
                   ctx.fillRect(0, y, 512, 1);
                 }
                 const bump = new THREE.CanvasTexture(c);
                 bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
-                bump.repeat.set(3, 6);
+                bump.repeat.set(3, 8);
                 return bump;
               }
 
-              // Procedural perforated Inconel 718 combustor liner (diffuse + emissive glow holes)
+              // Perforated Inconel 718 combustor liner (diffuse + internal ember glow)
               function createCombustorMaps() {
                 const diff = document.createElement('canvas');
                 const emis = document.createElement('canvas');
@@ -189,28 +213,27 @@
                 const dCtx = diff.getContext('2d');
                 const eCtx = emis.getContext('2d');
 
-                dCtx.fillStyle = '#6c5c4e';
+                dCtx.fillStyle = '#5c4e42';
                 dCtx.fillRect(0, 0, 512, 256);
                 eCtx.fillStyle = '#000000';
                 eCtx.fillRect(0, 0, 512, 256);
 
-                // Cooling dilution rows
                 for (let row = 0; row < 10; row++) {
                   const y = 18 + row * 24;
                   const isPrimary = row >= 2 && row <= 7;
-                  const radius = isPrimary ? 4.4 : 2.6;
+                  const radius = isPrimary ? 4.2 : 2.5;
                   const step = isPrimary ? 24 : 16;
                   for (let x = 10; x < 512; x += step) {
                     const cx = x + (row % 2) * (step * 0.5);
-                    dCtx.fillStyle = '#120a06';
+                    dCtx.fillStyle = '#100805';
                     dCtx.beginPath();
                     dCtx.arc(cx, y, radius, 0, Math.PI * 2);
                     dCtx.fill();
 
                     if (isPrimary) {
                       const grad = eCtx.createRadialGradient(cx, y, 0.5, cx, y, radius * 1.25);
-                      grad.addColorStop(0, '#ffae42');
-                      grad.addColorStop(0.6, '#ff4500');
+                      grad.addColorStop(0, '#ff9d3b');
+                      grad.addColorStop(0.65, '#e83e00');
                       grad.addColorStop(1, '#000000');
                       eCtx.fillStyle = grad;
                       eCtx.beginPath();
@@ -228,7 +251,182 @@
                 return { map, emissiveMap };
               }
 
-              // Lofted 3D curved centrifugal impeller blade (axial inducer -> radial backswept exducer)
+              // GLSL Shared Noise Library for Organic Turbulent Fire
+              const NOISE_GLSL = `
+                float hash(vec2 p) {
+                  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+                }
+                float noise(vec2 p) {
+                  vec2 i = floor(p);
+                  vec2 f = fract(p);
+                  vec2 u = f * f * (3.0 - 2.0 * f);
+                  return mix(
+                    mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+                    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+                    u.y
+                  );
+                }
+                float fbm(vec2 p) {
+                  float v = 0.0;
+                  float a = 0.5;
+                  mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+                  for (int i = 0; i < 5; i++) {
+                    v += a * noise(p);
+                    p = rot * p * 2.04;
+                    a *= 0.5;
+                  }
+                  return v;
+                }
+              `;
+
+              // Realistic Supersonic Exhaust Plume Shader (Mach diamonds + FBM turbulence + blackbody gradient)
+              function createExhaustPlumeMaterial(isCoreLayer) {
+                const mat = new THREE.ShaderMaterial({
+                  uniforms: {
+                    uTime: { value: 0 },
+                    uRpm: { value: 1.0 },
+                    uIsCore: { value: isCoreLayer ? 1.0 : 0.0 }
+                  },
+                  vertexShader: `
+                    uniform float uTime;
+                    uniform float uRpm;
+                    uniform float uIsCore;
+                    varying vec2 vUv;
+                    varying vec3 vWorldPos;
+                    varying vec3 vWorldNormal;
+                    ${NOISE_GLSL}
+                    void main() {
+                      vUv = uv;
+                      // uv.y = 0 at nozzle exit, uv.y = 1 at downstream plume tail
+                      float turb = fbm(vec2(uv.x * 6.2831, uv.y * 5.0 - uTime * (12.0 * uRpm)));
+                      float amp = mix(0.20, 0.08, uIsCore) * pow(uv.y, 1.15);
+                      vec3 displaced = position + normal * (turb - 0.48) * amp;
+                      vec4 worldPos = modelMatrix * vec4(displaced, 1.0);
+                      vWorldPos = worldPos.xyz;
+                      vWorldNormal = normalize(mat3(modelMatrix) * normal);
+                      gl_Position = projectionMatrix * viewMatrix * worldPos;
+                    }
+                  `,
+                  fragmentShader: `
+                    uniform float uTime;
+                    uniform float uRpm;
+                    uniform float uIsCore;
+                    varying vec2 vUv;
+                    varying vec3 vWorldPos;
+                    varying vec3 vWorldNormal;
+                    ${NOISE_GLSL}
+                    void main() {
+                      float axial = vUv.y;
+                      float speed = 13.5 * uRpm;
+
+                      // Multi-scale turbulent flame streaks advecting downstream
+                      float n1 = fbm(vec2(vUv.x * 9.4247, axial * 4.5 - uTime * speed));
+                      float n2 = fbm(vec2(vUv.x * 18.849 + 3.1, axial * 9.0 - uTime * speed * 1.45));
+                      float turb = n1 * 0.65 + n2 * 0.35;
+
+                      // Standing supersonic Mach shock diamonds (damped along plume length)
+                      float shockWave = pow(max(0.0, cos((axial - 0.04) * 19.5)), 7.0);
+                      float shockNodes = shockWave * exp(-axial * 2.4) * smoothstep(0.0, 0.08, axial);
+
+                      // Smooth entry at nozzle throat & organic ragged dissipation at tail
+                      float entryFade = smoothstep(0.0, 0.07, axial);
+                      float tailCutoff = 1.0 - smoothstep(0.32 + turb * 0.45, 0.98, axial);
+
+                      // Soft silhouette fade so cylinder edges vanish completely from any angle
+                      vec3 viewDir = normalize(cameraPosition - vWorldPos);
+                      float fresnel = pow(abs(dot(normalize(vWorldNormal), viewDir)), mix(1.45, 1.15, uIsCore));
+
+                      float density = entryFade * tailCutoff * fresnel * (0.45 + 0.85 * turb);
+                      density += shockNodes * fresnel * mix(0.35, 0.85, uIsCore) * uRpm;
+                      density *= clamp(uRpm, 0.25, 1.25);
+
+                      // Jet-A1 / Kerosene blackbody temperature ramp
+                      vec3 deepRed   = vec3(0.55, 0.06, 0.01);
+                      vec3 amberFlame = vec3(1.00, 0.38, 0.05);
+                      vec3 hotGold   = vec3(1.00, 0.84, 0.48);
+                      vec3 shockBlue = vec3(0.76, 0.90, 1.00);
+
+                      float heat = clamp((1.0 - axial * 0.85) * 0.6 + turb * 0.45 + shockNodes * 0.75, 0.0, 1.3);
+                      vec3 col = mix(deepRed, amberFlame, smoothstep(0.05, 0.45, heat));
+                      col = mix(col, hotGold, smoothstep(0.45, 0.88, heat));
+                      col = mix(col, shockBlue, clamp(shockNodes * uIsCore * 0.85, 0.0, 0.85));
+
+                      float alpha = clamp(density * mix(0.42, 0.68, uIsCore), 0.0, 0.92);
+                      if (alpha < 0.01) discard;
+                      gl_FragColor = vec4(col * (1.1 + shockNodes * 0.6), alpha);
+                    }
+                  `,
+                  transparent: true,
+                  blending: THREE.AdditiveBlending,
+                  depthWrite: false,
+                  side: THREE.DoubleSide
+                });
+                flameShaders.push(mat);
+                return mat;
+              }
+
+              // Realistic Annular Combustor Swirling Fire Shader
+              function createCombustorFireMaterial() {
+                const mat = new THREE.ShaderMaterial({
+                  uniforms: {
+                    uTime: { value: 0 },
+                    uRpm: { value: 1.0 },
+                    uCutaway: { value: 0.0 }
+                  },
+                  vertexShader: `
+                    varying vec2 vUv;
+                    varying vec3 vWorldPos;
+                    varying vec3 vWorldNormal;
+                    void main() {
+                      vUv = uv;
+                      vec4 worldPos = modelMatrix * vec4(position, 1.0);
+                      vWorldPos = worldPos.xyz;
+                      vWorldNormal = normalize(mat3(modelMatrix) * normal);
+                      gl_Position = projectionMatrix * viewMatrix * worldPos;
+                    }
+                  `,
+                  fragmentShader: `
+                    uniform float uTime;
+                    uniform float uRpm;
+                    uniform float uCutaway;
+                    varying vec2 vUv;
+                    varying vec3 vWorldPos;
+                    varying vec3 vWorldNormal;
+                    ${NOISE_GLSL}
+                    void main() {
+                      // Swirling helical flame cells inside the annular liner
+                      float swirlAngle = vUv.x * 12.0 + vUv.y * 2.5 - uTime * 3.5;
+                      float f1 = fbm(vec2(swirlAngle, vUv.y * 5.0 - uTime * 9.0));
+                      float f2 = fbm(vec2(swirlAngle * 2.1 + 1.7, vUv.y * 9.0 - uTime * 13.0));
+                      float fire = f1 * 0.6 + f2 * 0.4;
+
+                      // 12 fuel injector flame tongues along the primary zone
+                      float injectorJets = pow(0.5 + 0.5 * cos(vUv.x * 6.2831853 * 12.0), 3.0);
+                      float axialMask = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.68, 1.0, vUv.y));
+
+                      vec3 viewDir = normalize(cameraPosition - vWorldPos);
+                      float softEdge = pow(abs(dot(normalize(vWorldNormal), viewDir)), 0.85);
+
+                      float intensity = axialMask * softEdge * (fire * 0.85 + injectorJets * (1.0 - vUv.y) * 0.55);
+                      vec3 col = mix(vec3(0.85, 0.16, 0.02), vec3(1.0, 0.52, 0.08), smoothstep(0.2, 0.6, fire));
+                      col = mix(col, vec3(1.0, 0.92, 0.65), smoothstep(0.6, 0.92, fire + injectorJets * 0.25));
+
+                      float vis = mix(0.28, 0.68, uCutaway) * clamp(uRpm, 0.3, 1.2);
+                      float alpha = clamp(intensity * vis, 0.0, 0.85);
+                      if (alpha < 0.01) discard;
+                      gl_FragColor = vec4(col * 1.25, alpha);
+                    }
+                  `,
+                  transparent: true,
+                  blending: THREE.AdditiveBlending,
+                  depthWrite: false,
+                  side: THREE.DoubleSide
+                });
+                flameShaders.push(mat);
+                return mat;
+              }
+
+              // Lofted 3D curved centrifugal impeller blade
               function createImpellerBladeGeometry(isSplitter = false) {
                 const uSteps = 12;
                 const vSteps = 4;
@@ -238,13 +436,11 @@
                 const tStart = isSplitter ? 0.44 : 0.0;
                 for (let iu = 0; iu <= uSteps; iu++) {
                   const u = tStart + (1 - tStart) * (iu / uSteps);
-                  // Hub & shroud coordinates along axial X and radial R
                   const xHub = -2.62 + u * 0.90;
                   const rHub = 0.37 + Math.pow(u, 1.55) * 0.78;
                   const xShroud = -2.62 + u * 0.74;
                   const rShroud = 0.98 + Math.pow(u, 2.1) * 0.19;
 
-                  // Wrap angle sweeps smoothly from axial inducer into radial backsweep
                   const thetaBase = Math.pow(u, 1.35) * 0.68;
                   const thickness = (1 - 0.45 * u) * 0.018;
 
@@ -252,11 +448,9 @@
                     const v = iv / vSteps;
                     const x = xHub + (xShroud - xHub) * v;
                     const r = rHub + (rShroud - rHub) * v;
-                    // Inducer tip twist
                     const twist = (1 - u) * (v - 0.3) * 0.42;
                     const theta = thetaBase + twist;
 
-                    // Front and back blade surfaces for solid thickness
                     const tPlus = theta + thickness / Math.max(r, 0.3);
                     const tMinus = theta - thickness / Math.max(r, 0.3);
                     positions.push(x, r * Math.sin(tPlus), r * Math.cos(tPlus));
@@ -271,12 +465,9 @@
                     const b = (iu + 1) * stride + iv * 2;
                     const c = (iu + 1) * stride + (iv + 1) * 2;
                     const d = iu * stride + (iv + 1) * 2;
-                    // Front face
                     indices.push(a, b, c, a, c, d);
-                    // Back face
                     indices.push(a + 1, c + 1, b + 1, a + 1, d + 1, c + 1);
                   }
-                  // Shroud tip cap
                   const t0 = iu * stride + vSteps * 2;
                   const t1 = (iu + 1) * stride + vSteps * 2;
                   indices.push(t0, t1, t1 + 1, t0, t1 + 1, t0 + 1);
@@ -303,7 +494,7 @@
                   const twist = twistRoot + (twistTip - twistRoot) * v;
 
                   for (let ic = 0; ic <= cSteps; ic++) {
-                    const u = ic / cSteps; // 0 = leading edge, 1 = trailing edge
+                    const u = ic / cSteps;
                     const xc = (u - 0.5) * localChord;
                     const camberOffset = Math.sin(u * Math.PI) * camber * localChord;
                     const halfThick = Math.sin(Math.pow(u, 0.7) * Math.PI) * 0.016 * (1 - 0.3 * v);
@@ -335,7 +526,6 @@
                 return geo;
               }
 
-              // Revolved axisymmetric profile along X axis with unified cutaway angle
               function makeRevolvedMesh(points, segments, material) {
                 const pStart = isCutaway ? SOLID_START : 0;
                 const pLen = isCutaway ? SOLID_LEN : Math.PI * 2;
@@ -357,47 +547,47 @@
                   scene.background = new THREE.Color(0x07090b);
 
                   camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
-                  camera.position.set(-4.8, 2.7, 7.6);
+                  camera.position.set(-4.8, 2.7, 7.8);
 
                   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
                   renderer.setSize(width, height);
                   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
                   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-                  renderer.toneMappingExposure = 1.15;
+                  renderer.toneMappingExposure = 0.98;
                   wrap.appendChild(renderer.domElement);
 
-                  // HDR Studio reflections
-                  const pmrem = new THREE.PMREMGenerator(renderer);
-                  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-                  scene.environmentIntensity = 0.85;
-                  pmrem.dispose();
+                  // Controlled dark test-cell reflections (not mirror-shiny)
+                  scene.environment = createTestCellEnv(renderer);
+                  scene.environmentIntensity = 0.48;
 
                   if (status) status.hidden = true;
 
-                  // Key, rim & intake fill lighting
-                  const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.4);
+                  // Balanced studio lighting without specular blowout
+                  scene.add(new THREE.HemisphereLight(0xcfdbe8, 0x15181e, 0.55));
+
+                  const keyLight = new THREE.DirectionalLight(0xfff4e6, 1.35);
                   keyLight.position.set(5, 9, 8);
                   scene.add(keyLight);
 
-                  const rimLight = new THREE.DirectionalLight(0x64d2ff, 1.6);
+                  const rimLight = new THREE.DirectionalLight(0x66b8e6, 0.85);
                   rimLight.position.set(-8, -5, -7);
                   scene.add(rimLight);
 
-                  const intakeLight = new THREE.DirectionalLight(0xffffff, 1.2);
+                  const intakeLight = new THREE.DirectionalLight(0xeef4fa, 0.65);
                   intakeLight.position.set(-9, 3, 5);
                   scene.add(intakeLight);
 
-                  // Selective HDR Bloom Post-Processing
+                  // High-threshold bloom so only real flame HDR colors glow (never metal glare)
                   composer = new EffectComposer(renderer);
                   composer.addPass(new RenderPass(scene, camera));
-                  bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.45, 0.55, 0.88);
+                  bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.34, 0.62, 1.02);
                   composer.addPass(bloomPass);
                   composer.addPass(new OutputPass());
 
                   controls = new OrbitControls(camera, renderer.domElement);
                   controls.enableDamping = true;
                   controls.dampingFactor = 0.065;
-                  controls.target.set(0.15, 0, 0);
+                  controls.target.set(0.25, 0, 0);
                   controls.minDistance = 3.8;
                   controls.maxDistance = 16;
                   controls.update();
@@ -432,7 +622,7 @@
               function buildEngine() {
                 if (!scene) return;
                 disposeGroup(engineGroup);
-                shockDiamonds = [];
+                flameShaders = [];
 
                 engineGroup = new THREE.Group();
                 rotorGroup = new THREE.Group();
@@ -441,72 +631,72 @@
                 const brushedBump = createBrushedMetalMaps();
                 const combMaps = createCombustorMaps();
 
-                // High-spec PBR Aerospace Materials
+                // Realistic Bead-Blasted / Satin Aerospace PBR Materials
                 const brushed7075Mat = new THREE.MeshStandardMaterial({
-                  color: 0xd0d7df,
-                  metalness: 0.92,
-                  roughness: 0.22,
+                  color: 0x9aa4ae,
+                  metalness: 0.76,
+                  roughness: 0.44,
                   bumpMap: brushedBump,
-                  bumpScale: 0.004,
+                  bumpScale: 0.005,
                   side: THREE.DoubleSide
                 });
                 const cncImpellerMat = new THREE.MeshStandardMaterial({
-                  color: 0xe8edf3,
-                  metalness: 0.96,
-                  roughness: 0.14,
+                  color: 0xbcc5cf,
+                  metalness: 0.84,
+                  roughness: 0.30,
                   bumpMap: brushedBump,
-                  bumpScale: 0.002,
+                  bumpScale: 0.003,
                   side: THREE.DoubleSide
                 });
                 const darkTitaniumMat = new THREE.MeshStandardMaterial({
-                  color: 0x222730,
-                  metalness: 0.85,
-                  roughness: 0.30,
+                  color: 0x20252e,
+                  metalness: 0.62,
+                  roughness: 0.50,
                   side: THREE.DoubleSide
                 });
                 const inconelStatorMat = new THREE.MeshStandardMaterial({
-                  color: 0x9c8265,
-                  metalness: 0.90,
-                  roughness: 0.24,
+                  color: 0x766250,
+                  metalness: 0.78,
+                  roughness: 0.40,
                   side: THREE.DoubleSide
                 });
                 turbineGlowMat = new THREE.MeshStandardMaterial({
-                  color: 0x8f745c,
-                  emissive: new THREE.Color(0xff3b08),
-                  emissiveIntensity: 0.35,
-                  metalness: 0.88,
-                  roughness: 0.22,
+                  color: 0x735d4b,
+                  emissive: new THREE.Color(0xd93606),
+                  emissiveIntensity: 0.25,
+                  metalness: 0.78,
+                  roughness: 0.36,
                   side: THREE.DoubleSide
                 });
                 const combustorPerfMat = new THREE.MeshStandardMaterial({
-                  color: 0x8c7765,
+                  color: 0x6e5c4d,
                   map: combMaps.map,
-                  emissive: new THREE.Color(0xff5b1a),
+                  emissive: new THREE.Color(0xe84c12),
                   emissiveMap: combMaps.emissiveMap,
-                  emissiveIntensity: 1.4,
-                  metalness: 0.82,
-                  roughness: 0.34,
+                  emissiveIntensity: 0.95,
+                  metalness: 0.72,
+                  roughness: 0.46,
                   side: THREE.DoubleSide
                 });
                 const chromeSteelMat = new THREE.MeshStandardMaterial({
-                  color: 0xb8c2ce,
-                  metalness: 0.98,
-                  roughness: 0.10
+                  color: 0x949ea8,
+                  metalness: 0.86,
+                  roughness: 0.28
                 });
                 const anodizedOrangeMat = new THREE.MeshStandardMaterial({
-                  color: 0xff5428,
-                  metalness: 0.65,
-                  roughness: 0.24
+                  color: 0xd94822,
+                  metalness: 0.36,
+                  roughness: 0.44
                 });
                 const cutSectionMat = new THREE.MeshStandardMaterial({
-                  color: 0xff4d24,
-                  emissive: new THREE.Color(0x551204),
-                  metalness: 0.4,
-                  roughness: 0.4,
+                  color: 0xd94520,
+                  emissive: new THREE.Color(0x3a0c02),
+                  metalness: 0.35,
+                  roughness: 0.48,
                   side: THREE.DoubleSide
                 });
 
-                // 1. Double-Walled Bellmouth Intake & Outer 7075-T6 Nacelle (x: -3.55 to +3.35)
+                // 1. Double-Walled Bellmouth Intake & Outer 7075-T6 Nacelle
                 const nacelleProfile = [
                   new THREE.Vector2(1.04, -2.65),
                   new THREE.Vector2(1.06, -3.35),
@@ -529,7 +719,6 @@
                 ];
                 engineGroup.add(makeRevolvedMesh(nacelleProfile, 84, brushed7075Mat));
 
-                // Machined cutaway end-cap plates on the two section planes
                 if (isCutaway) {
                   const shape = new THREE.Shape(nacelleProfile.map(p => new THREE.Vector2(p.y, p.x)));
                   const capGeo = new THREE.ShapeGeometry(shape);
@@ -540,7 +729,7 @@
                   });
                 }
 
-                // 4 Aerodynamic NACA Intake Struts supporting front bearing housing
+                // 4 Aerodynamic NACA Intake Struts
                 for (let i = 0; i < 4; i++) {
                   const ang = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
                   if (!isVisibleInShell(ang)) continue;
@@ -550,7 +739,7 @@
                   engineGroup.add(strut);
                 }
 
-                // 4 Structural Bolted Flange Rings + 28 Socket-Head Bolts each
+                // 4 Structural Bolted Flange Rings + 28 Socket-Head Bolts
                 [-2.30, -1.15, 1.55, 2.85].forEach((fx, idx) => {
                   const r = idx === 3 ? 1.18 : (idx === 0 ? 1.48 : 1.55);
                   const flangePts = [
@@ -572,7 +761,7 @@
                   }
                 });
 
-                // 2. External Stainless Fuel Manifold & 12 Injector Stems (x: -0.95 to -0.55)
+                // 2. External Stainless Fuel Manifold & 12 Injector Stems
                 const manifoldPts = [];
                 for (let s = 0; s <= 12; s++) {
                   const a = (s / 12) * Math.PI * 2;
@@ -594,7 +783,7 @@
                   engineGroup.add(fitting);
                 }
 
-                // 3. Rotating Spool: Machined Spinner Cone & Steel Tip (x: -3.52 to -2.62)
+                // 3. Rotating Spool: Machined Spinner Cone
                 const spinnerPts = [
                   new THREE.Vector2(0.0, -3.54),
                   new THREE.Vector2(0.09, -3.36),
@@ -610,7 +799,7 @@
                 ];
                 rotorGroup.add(makeRevolvedMesh(tipPts, 32, chromeSteelMat));
 
-                // 4. Rotating Spool: 5-Axis CNC 28-Blade Centrifugal Compressor Impeller (x: -2.62 to -1.70)
+                // 4. Rotating Spool: 28-Blade Centrifugal Compressor Impeller
                 const impellerHubPts = [
                   new THREE.Vector2(0.37, -2.62),
                   new THREE.Vector2(0.46, -2.35),
@@ -637,7 +826,7 @@
                   rotorGroup.add(splitB);
                 }
 
-                // 5. Radial Wedge Diffuser & Axial Deswirl Cascade (x: -1.64 to -1.18)
+                // 5. Radial Wedge Diffuser
                 const diffPlatePts = [
                   new THREE.Vector2(0.36, -1.64),
                   new THREE.Vector2(1.38, -1.64),
@@ -656,13 +845,12 @@
                   engineGroup.add(vane);
                 }
 
-                // 6. Central Stepped Rotor Shaft, Ceramic Bearings & Tunnel (x: -2.95 to +2.02)
+                // 6. Central Stepped Rotor Shaft, Ceramic Bearings & Tunnel
                 const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 4.95, 36), chromeSteelMat);
                 shaft.rotation.z = -Math.PI / 2;
                 shaft.position.x = -0.45;
                 rotorGroup.add(shaft);
 
-                // Front & Rear Ceramic-Hybrid Ball Bearings
                 [-2.85, 1.52].forEach(bx => {
                   const outerRacePts = [
                     new THREE.Vector2(0.22, bx - 0.07),
@@ -689,7 +877,7 @@
                 ];
                 engineGroup.add(makeRevolvedMesh(tunnelPts, 56, darkTitaniumMat));
 
-                // 7. Perforated Inconel 718 Annular Combustor & Volumetric Swirl Flames (x: -1.08 to +1.36)
+                // 7. Perforated Inconel 718 Annular Combustor & Real GLSL Swirling Fire
                 const outerLinerPts = [
                   new THREE.Vector2(1.06, -1.08),
                   new THREE.Vector2(1.24, -0.82),
@@ -714,55 +902,30 @@
                 ];
                 engineGroup.add(makeRevolvedMesh(innerLinerPts, 64, combustorPerfMat));
 
-                // 12 Vaporizer Fuel Swirl Tubes + Volumetric Additive Plasma Core
-                combustorPlasma = new THREE.Group();
-                const flameJetGeo = new THREE.ConeGeometry(0.17, 1.45, 20, 1, true);
-                flameJetGeo.rotateZ(-Math.PI / 2);
-                const flameJetMat = new THREE.MeshBasicMaterial({
-                  color: 0xff6a1a,
-                  transparent: true,
-                  opacity: isCutaway ? 0.34 : 0.16,
-                  blending: THREE.AdditiveBlending,
-                  depthWrite: false,
-                  side: THREE.DoubleSide
-                });
-
                 for (let i = 0; i < 12; i++) {
                   const ang = (i / 12) * Math.PI * 2;
-                  if (isVisibleInShell(ang)) {
-                    const vap = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.055, 0.34, 14), inconelStatorMat);
-                    vap.rotation.z = -Math.PI / 2;
-                    vap.position.set(-0.92, Math.sin(ang) * 0.88, Math.cos(ang) * 0.88);
-                    engineGroup.add(vap);
-                  }
-                  const jet = new THREE.Mesh(flameJetGeo, flameJetMat);
-                  jet.position.set(-0.10, Math.sin(ang) * 0.88, Math.cos(ang) * 0.88);
-                  combustorPlasma.add(jet);
+                  if (!isVisibleInShell(ang)) continue;
+                  const vap = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.055, 0.34, 14), inconelStatorMat);
+                  vap.rotation.z = -Math.PI / 2;
+                  vap.position.set(-0.92, Math.sin(ang) * 0.88, Math.cos(ang) * 0.88);
+                  engineGroup.add(vap);
                 }
 
-                // Soft inner plasma sheath
-                const plasmaShellPts = [
-                  new THREE.Vector2(0.88, -0.78),
-                  new THREE.Vector2(0.95, 0.05),
-                  new THREE.Vector2(0.88, 1.05)
-                ];
-                const plasmaMat = new THREE.MeshBasicMaterial({
-                  color: 0xff9436,
-                  transparent: true,
-                  opacity: isCutaway ? 0.28 : 0.14,
-                  blending: THREE.AdditiveBlending,
-                  depthWrite: false,
-                  side: THREE.DoubleSide
+                // Dual concentric GLSL turbulent fire cylinders inside combustor
+                const combFireMat = createCombustorFireMaterial();
+                [0.84, 0.98].forEach(r => {
+                  const fireCyl = new THREE.CylinderGeometry(r, r * 0.94, 2.05, 64, 12, true);
+                  fireCyl.rotateZ(-Math.PI / 2);
+                  const fireMesh = new THREE.Mesh(fireCyl, combFireMat);
+                  fireMesh.position.x = 0.16;
+                  engineGroup.add(fireMesh);
                 });
-                combustorInnerRing = makeRevolvedMesh(plasmaShellPts, 56, plasmaMat);
-                combustorPlasma.add(combustorInnerRing);
-                engineGroup.add(combustorPlasma);
 
-                combustorLight = new THREE.PointLight(0xff5b1a, 3.6, 6.5);
+                combustorLight = new THREE.PointLight(0xff5b1a, 2.8, 6.0);
                 combustorLight.position.set(0.15, 0, 0);
                 engineGroup.add(combustorLight);
 
-                // 8. Inconel 718 NGV Stator & 23-Blade Lofted Airfoil Axial Turbine (x: +1.48 to +2.06)
+                // 8. Inconel 718 NGV Stator & 23-Blade Lofted Airfoil Axial Turbine
                 const ngvBladeGeo = createAirfoilBladeGeometry(0.26, 0.44, 0.66, -0.58, -0.44, 0.05);
                 for (let i = 0; i < 19; i++) {
                   const ang = (i / 19) * Math.PI * 2;
@@ -773,7 +936,6 @@
                   engineGroup.add(ngv);
                 }
 
-                // Axial Turbine Hub Disc (full 360° rotor)
                 const turbDiscPts = [
                   new THREE.Vector2(0.22, 1.78),
                   new THREE.Vector2(0.66, 1.78),
@@ -794,7 +956,7 @@
                   rotorGroup.add(tb);
                 }
 
-                // 9. Convergent Exhaust Tailcone, Struts & Mach Shock-Diamond Plume (x: +2.08 to +5.4)
+                // 9. Convergent Exhaust Tailcone, Struts & Real Volumetric GLSL Jet Flame
                 const tailconePts = [
                   new THREE.Vector2(0.62, 2.08),
                   new THREE.Vector2(0.52, 2.55),
@@ -815,52 +977,18 @@
                   engineGroup.add(tStrut);
                 }
 
-                // Volumetric Additive Exhaust Jet + 3 Mach Shock Diamonds
-                plumeOuter = new THREE.Mesh(
-                  new THREE.CylinderGeometry(0.34, 0.82, 2.35, 40, 1, true).rotateZ(-Math.PI / 2),
-                  new THREE.MeshBasicMaterial({
-                    color: 0xff5a1f,
-                    transparent: true,
-                    opacity: 0.16,
-                    blending: THREE.AdditiveBlending,
-                    depthWrite: false,
-                    side: THREE.DoubleSide
-                  })
-                );
-                plumeOuter.position.x = 4.48;
-                engineGroup.add(plumeOuter);
+                // Multi-layered volumetric GLSL turbulent exhaust plume (outer shear layer + inner shock core)
+                const outerJetGeo = new THREE.CylinderGeometry(0.24, 0.84, 2.75, 64, 28, true);
+                outerJetGeo.rotateZ(-Math.PI / 2);
+                const outerJet = new THREE.Mesh(outerJetGeo, createExhaustPlumeMaterial(false));
+                outerJet.position.x = 4.62;
+                engineGroup.add(outerJet);
 
-                plumeCore = new THREE.Mesh(
-                  new THREE.CylinderGeometry(0.12, 0.52, 1.65, 32, 1, true).rotateZ(-Math.PI / 2),
-                  new THREE.MeshBasicMaterial({
-                    color: 0xffb347,
-                    transparent: true,
-                    opacity: 0.24,
-                    blending: THREE.AdditiveBlending,
-                    depthWrite: false,
-                    side: THREE.DoubleSide
-                  })
-                );
-                plumeCore.position.x = 4.12;
-                engineGroup.add(plumeCore);
-
-                [3.68, 4.22, 4.74].forEach((dx, idx) => {
-                  const scale = 1 - idx * 0.24;
-                  const diamond = new THREE.Mesh(
-                    new THREE.OctahedronGeometry(0.24 * scale, 1),
-                    new THREE.MeshBasicMaterial({
-                      color: 0xffd27d,
-                      transparent: true,
-                      opacity: 0.42 - idx * 0.10,
-                      blending: THREE.AdditiveBlending,
-                      depthWrite: false
-                    })
-                  );
-                  diamond.scale.set(1.85, 0.82, 0.82);
-                  diamond.position.x = dx;
-                  engineGroup.add(diamond);
-                  shockDiamonds.push(diamond);
-                });
+                const innerJetGeo = new THREE.CylinderGeometry(0.08, 0.54, 2.15, 56, 24, true);
+                innerJetGeo.rotateZ(-Math.PI / 2);
+                const innerJet = new THREE.Mesh(innerJetGeo, createExhaustPlumeMaterial(true));
+                innerJet.position.x = 4.32;
+                engineGroup.add(innerJet);
 
                 scene.add(engineGroup);
               }
@@ -890,32 +1018,22 @@
                 const liveRpm = parseFloat(document.documentElement.dataset.rpm || '85000');
                 const rpmRatio = Math.max(0.25, Math.min(1.2, liveRpm / 85000));
 
-                // Spin single-spool compressor + shaft + axial turbine
                 if (rotorGroup) {
                   rotorGroup.rotation.x += (18 * rpmRatio) * delta;
                 }
 
-                // Dynamic combustor flame & turbine thermal glow
-                const pulse = 0.5 + 0.5 * Math.sin(t * 9.0);
-                if (combustorInnerRing) {
-                  combustorInnerRing.material.opacity = ((isCutaway ? 0.24 : 0.12) + 0.08 * pulse) * rpmRatio;
-                }
+                const pulse = 0.5 + 0.5 * Math.sin(t * 11.0);
                 if (combustorLight) {
-                  combustorLight.intensity = (2.8 + 1.4 * pulse) * rpmRatio;
+                  combustorLight.intensity = (2.2 + 1.1 * pulse) * rpmRatio;
                 }
                 if (turbineGlowMat) {
-                  turbineGlowMat.emissiveIntensity = (0.20 + 0.35 * rpmRatio + 0.08 * pulse);
+                  turbineGlowMat.emissiveIntensity = (0.16 + 0.28 * rpmRatio + 0.06 * pulse);
                 }
 
-                // Animate Mach shock diamonds & exhaust plume
-                const flicker = 0.95 + 0.07 * Math.sin(t * 22);
-                if (plumeOuter && plumeCore) {
-                  plumeOuter.scale.set(rpmRatio * flicker, 0.96 + 0.04 * pulse, 0.96 + 0.04 * pulse);
-                  plumeCore.scale.set(rpmRatio * flicker, 1, 1);
-                }
-                shockDiamonds.forEach((d, idx) => {
-                  const s = (1 - idx * 0.24) * (0.92 + 0.12 * Math.sin(t * 16 - idx * 1.4)) * rpmRatio;
-                  d.scale.set(1.85 * s, 0.82 * s, 0.82 * s);
+                flameShaders.forEach(mat => {
+                  if (mat.uniforms.uTime) mat.uniforms.uTime.value = t;
+                  if (mat.uniforms.uRpm) mat.uniforms.uRpm.value = rpmRatio;
+                  if (mat.uniforms.uCutaway) mat.uniforms.uCutaway.value = isCutaway ? 1.0 : 0.0;
                 });
 
                 if (controls) controls.update();
