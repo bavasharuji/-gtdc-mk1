@@ -1409,30 +1409,6 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   border-color: rgba(255, 91, 53, .7);
   background: rgba(255, 91, 53, .16);
 }
-.hud-telemetry {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(236, 242, 241, .11);
-  background: rgba(10, 13, 16, .78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #cbd5d4;
-  white-space: nowrap;
-  pointer-events: auto;
-}
-.hud-telemetry b {
-  color: #ecf2f1;
-  font-weight: 500;
-}
-.hud-telemetry .sep {
-  color: rgba(236, 242, 241, .24);
-}
-@media (max-width: 1120px) {
-  .hud-telemetry { display: none; }
-}
 @media (max-width: 860px) {
   .drawing-frame { aspect-ratio: 4 / 3; min-height: 360px; }
   .hud-group { flex-wrap: wrap; }
