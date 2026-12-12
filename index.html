@@ -188,17 +188,26 @@
                   const rShroud = 1.04;
                   return Math.sqrt(rHub * rHub + s * (rShroud * rShroud - rHub * rHub));
                 } else if (x < -1.68) {
+                  // Centrifugal impeller compression ramp
                   const t = (x + 2.62) / 0.94;
                   const rHub = 0.37 + Math.pow(t, 1.55) * 0.78;
-                  const rShroud = 1.04 + Math.pow(t, 1.8) * 0.24;
-                  return Math.sqrt(rHub * rHub + s * (rShroud * rShroud - rHub * rHub));
-                } else if (x < -1.10) {
-                  const t = (x + 1.68) / 0.58;
-                  const rHub = 1.15 - t * 0.42;
-                  const rShroud = 1.28 - t * 0.06;
+                  const rShroud = 1.04 + Math.pow(t, 1.8) * 0.32;
                   return rHub + s * (rShroud - rHub);
+                } else if (x < -1.10) {
+                  // Radial diffuser into outer combustor annulus
+                  const t = (x + 1.68) / 0.58;
+                  const rHub = 1.15 + t * 0.09;
+                  const rShroud = 1.36 + t * 0.06;
+                  return rHub + s * (rShroud - rHub);
+                } else if (x < 1.36) {
+                  // High-pressure bypass/cooling air channel between outer casing (1.44) and combustor liner (1.24)
+                  return 1.25 + s * 0.17;
                 } else {
-                  return 0.62 + s * 0.52;
+                  // Converging into NGV stator and axial turbine stage
+                  const t = Math.min(1, (x - 1.36) / 0.54);
+                  const rHub = 1.25 - t * 0.55;
+                  const rShroud = 1.42 - t * 0.30;
+                  return rHub + s * (rShroud - rHub);
                 }
               }
 
@@ -670,7 +679,7 @@
                 airflowGroup.visible = showAirflow;
                 airParticles = [];
 
-                const xEnd = -2.62;
+                const xEnd = isCutaway ? 1.88 : -2.62;
 
                 const particleCount = 260;
                 airLinePositions = new Float32Array(particleCount * 6);
@@ -1235,7 +1244,7 @@
                 }
 
                 if (showAirflow && airParticles.length && airLineGeo && airLinePositions) {
-                  const xMax = -2.62;
+                  const xMax = isCutaway ? 1.88 : -2.62;
                   for (let i = 0; i < airParticles.length; i++) {
                     const p = airParticles[i];
                     const r = getStreamRadius(p.x, p.psi);
