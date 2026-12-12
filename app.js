@@ -1592,7 +1592,13 @@
       const member = currentMember();
       openButtons.forEach(button => {
         button.classList.toggle('is-authed', !!member);
-        button.textContent = member ? member.userid : button.id === 'membersButtonMobile' ? 'Member login' : 'Members';
+        if (member) {
+          button.textContent = member.userid;
+          button.href = 'member-portal.html';
+        } else {
+          button.textContent = button.id === 'membersButtonMobile' ? 'Member login' : 'Members';
+          button.href = 'member-portal.html';
+        }
       });
       return member;
     };
