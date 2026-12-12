@@ -1337,3 +1337,29 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   .meeting-time .meeting-date { font-size: 16px; }
   .meeting-time .meeting-hour { margin: 0; }
 }
+
+/* Fix hero title wrapping and ensure 3D frame tabs remain clickable */
+.hero-layout {
+  grid-template-columns: minmax(320px, 510px) minmax(0, 1fr);
+}
+.hero-copy h1 {
+  font-size: clamp(46px, 4.6vw, 76px);
+  word-break: normal;
+  overflow-wrap: normal;
+}
+@media (max-width: 940px) {
+  .hero-layout { grid-template-columns: 1fr; }
+  .hero-copy h1 { font-size: clamp(44px, 11vw, 76px); }
+}
+.drawing-header, .drawing-footer {
+  z-index: 10;
+}
+.drawing-header::before {
+  pointer-events: none;
+}
+.frame-tabs, .frame-tab, .frame-cut {
+  position: relative;
+  z-index: 11;
+  pointer-events: auto;
+  cursor: pointer;
+}
