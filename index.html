@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
   <script type="importmap">
   {
     "imports": {
@@ -670,47 +670,7 @@
                 airflowGroup.visible = showAirflow;
                 airParticles = [];
 
-                const streamMat = createStreamlineMaterial();
-                const xStart = -6.8;
-                const xEnd = isCutaway ? 1.35 : -2.62;
-                const steps = isCutaway ? 96 : 56;
-
-                [0.25, 0.60, 0.92].forEach((psi, sIdx) => {
-                  const count = 12;
-                  for (let i = 0; i < count; i++) {
-                    const baseAng = (i / count) * Math.PI * 2 + sIdx * 0.26;
-                    const pts = [];
-                    const progress = [];
-                    const phase = [];
-                    const pSeed = (i * 0.73 + sIdx * 1.91) % 6.283;
-
-                    for (let k = 0; k <= steps; k++) {
-                      const u = k / steps;
-                      const x = xStart + (xEnd - xStart) * u;
-                      const r = getStreamRadius(x, psi);
-                      const swirl = x > -3.3 ? (x + 3.3) * 0.35 : 0.0;
-                      const ang = baseAng + swirl;
-                      pts.push(new THREE.Vector3(x, Math.sin(ang) * r, Math.cos(ang) * r));
-                      progress.push(u);
-                      phase.push(pSeed);
-                    }
-
-                    const geo = new THREE.BufferGeometry().setFromPoints(pts);
-                    geo.setAttribute('aProgress', new THREE.Float32BufferAttribute(progress, 1));
-                    geo.setAttribute('aPhase', new THREE.Float32BufferAttribute(phase, 1));
-                    airflowGroup.add(new THREE.Line(geo, streamMat));
-                  }
-                });
-
-                const veilPts = [];
-                for (let k = 0; k <= 24; k++) {
-                  const u = k / 24;
-                  const x = -5.6 + u * 2.85;
-                  veilPts.push(new THREE.Vector2(getStreamRadius(x, 0.95), x));
-                }
-                const veilGeo = new THREE.LatheGeometry(veilPts, 48);
-                veilGeo.rotateZ(-Math.PI / 2);
-                airflowGroup.add(new THREE.Mesh(veilGeo, createIntakeSuctionMaterial()));
+                const xEnd = -2.62;
 
                 const particleCount = 260;
                 airLinePositions = new Float32Array(particleCount * 6);
@@ -761,27 +721,7 @@
                   </div>
                 `;
 
-                const bottomBar = document.createElement('div');
-                bottomBar.className = 'hud-bottom-bar';
-                bottomBar.innerHTML = `
-                  <div class="hud-throttle">
-                    <span>Throttle</span>
-                    <input type="range" id="hudRpmSlider" min="35000" max="85000" step="500" value="85000" aria-label="Engine RPM throttle">
-                    <span><b id="hudRpmVal">85,000</b> RPM</span>
-                  </div>
-                  <div class="hud-stations">
-                    <span><i class="st-dot" style="background:#7cc4fa"></i>ST.02 288K</span>
-                    <span>→</span>
-                    <span><i class="st-dot" style="background:#b8e6ff"></i>ST.03 <span id="st03Temp">485</span>K</span>
-                    <span>→</span>
-                    <span><i class="st-dot" style="background:#ff6b35"></i>ST.04 <span id="st04Temp">1120</span>K</span>
-                    <span>→</span>
-                    <span><i class="st-dot" style="background:#ffb347"></i>ST.08 <span id="st08Temp">860</span>K</span>
-                  </div>
-                `;
-
                 wrap.appendChild(topBar);
-                wrap.appendChild(bottomBar);
 
                 topBar.querySelectorAll('.hud-pill[data-cam]').forEach(btn => {
                   btn.addEventListener('click', () => {
@@ -804,13 +744,7 @@
                   if (airflowGroup) airflowGroup.visible = showAirflow;
                 });
 
-                const slider = bottomBar.querySelector('#hudRpmSlider');
-                slider.addEventListener('input', () => {
-                  const val = parseFloat(slider.value);
-                  document.documentElement.dataset.rpm = String(val);
-                  updateTelemetryHUD(val);
-                });
-              }
+                              }
 
               function init3D() {
                 const wrap = document.getElementById('engine3dWrap');
@@ -1030,16 +964,7 @@
                   ];
                   engineGroup.add(makeRevolvedMesh(flangePts, 72, darkTitaniumMat));
 
-                  const boltGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.12, 8);
-                  boltGeo.rotateZ(-Math.PI / 2);
-                  for (let b = 0; b < 28; b++) {
-                    const ang = (b / 28) * Math.PI * 2;
-                    if (!isVisibleInShell(ang)) continue;
-                    const bolt = new THREE.Mesh(boltGeo, chromeSteelMat);
-                    bolt.position.set(fx, Math.sin(ang) * (r + 0.025), Math.cos(ang) * (r + 0.025));
-                    engineGroup.add(bolt);
-                  }
-                });
+                                  });
 
                 // 2. External Stainless Fuel Manifold & 12 Injector Stems
                 const manifoldPts = [];
@@ -1048,20 +973,6 @@
                   manifoldPts.push(new THREE.Vector2(1.63 + Math.cos(a) * 0.028, -0.78 + Math.sin(a) * 0.028));
                 }
                 engineGroup.add(makeRevolvedMesh(manifoldPts, 72, chromeSteelMat));
-
-                for (let i = 0; i < 12; i++) {
-                  const ang = (i / 12) * Math.PI * 2;
-                  if (!isVisibleInShell(ang)) continue;
-                  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.56, 10), chromeSteelMat);
-                  stem.position.set(-0.78, Math.sin(ang) * 1.35, Math.cos(ang) * 1.35);
-                  stem.rotation.x = -ang;
-                  engineGroup.add(stem);
-
-                  const fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.08, 6), anodizedOrangeMat);
-                  fitting.position.set(-0.78, Math.sin(ang) * 1.56, Math.cos(ang) * 1.56);
-                  fitting.rotation.x = -ang;
-                  engineGroup.add(fitting);
-                }
 
                 // 3. Rotating Spool: Machined Spinner Cone
                 const spinnerPts = [
@@ -1333,7 +1244,7 @@
                 }
 
                 if (showAirflow && airParticles.length && airLineGeo && airLinePositions) {
-                  const xMax = isCutaway ? 1.35 : -2.62;
+                  const xMax = -2.62;
                   for (let i = 0; i < airParticles.length; i++) {
                     const p = airParticles[i];
                     const r = getStreamRadius(p.x, p.psi);

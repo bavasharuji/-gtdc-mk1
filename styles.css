@@ -1356,11 +1356,14 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   cursor: pointer;
 }
 
-/* 3D Viewer Top & Bottom Aerospace HUD */
-.hud-top-bar, .hud-bottom-bar {
+/* 3D Viewer Top Aerospace HUD */
+.hud-top-bar {
   position: absolute;
   left: 26px;
   right: 26px;
+  top: 60px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(236, 242, 241, .08);
   z-index: 6;
   display: flex;
   align-items: center;
@@ -1371,16 +1374,6 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   font-size: 10px;
   letter-spacing: .11em;
   text-transform: uppercase;
-}
-.hud-top-bar {
-  top: 60px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(236, 242, 241, .08);
-}
-.hud-bottom-bar {
-  bottom: 42px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(236, 242, 241, .08);
 }
 .hud-group {
   display: flex;
@@ -1412,7 +1405,7 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   border-color: rgba(255, 91, 53, .7);
   background: rgba(255, 91, 53, .16);
 }
-.hud-telemetry, .hud-stations, .hud-throttle {
+.hud-telemetry {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1426,46 +1419,14 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   white-space: nowrap;
   pointer-events: auto;
 }
-.hud-telemetry b, .hud-throttle b {
+.hud-telemetry b {
   color: #ecf2f1;
   font-weight: 500;
 }
 .hud-telemetry .sep {
   color: rgba(236, 242, 241, .24);
 }
-.hud-throttle input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 105px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(236, 242, 241, .22);
-  outline: none;
-  cursor: pointer;
-}
-.hud-throttle input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--orange);
-  border: 1.5px solid #ecf2f1;
-  cursor: pointer;
-}
-.hud-stations {
-  color: var(--muted);
-}
-.hud-stations .st-dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  margin-right: 4px;
-  vertical-align: middle;
-}
 @media (max-width: 860px) {
-  .hud-telemetry, .hud-stations { display: none; }
+  .hud-telemetry { display: none; }
   .hud-top-bar { top: 54px; }
-  .hud-bottom-bar { bottom: 36px; }
 }
