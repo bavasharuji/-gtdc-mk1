@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
   <script type="importmap">
   {
     "imports": {
@@ -144,13 +144,26 @@
               import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
               let scene, camera, renderer, composer, bloomPass, controls;
-              let engineGroup, rotorGroup;
+              let engineGroup, rotorGroup, airflowGroup;
               let combustorLight, turbineGlowMat;
               let flameShaders = [];
+              let airParticles = [], airLineGeo, airLinePositions;
               let isCutaway = false;
+              let showAirflow = true;
               let animStarted = false;
 
-              // Cutaway angles: open 150° window facing camera (+Z, +Y), solid shell from 105° to 315°
+              // Camera presets centered on the full airflow + engine + plume system
+              const CAM_PRESETS = {
+                overview:   { pos: new THREE.Vector3(-4.15, 2.05, 7.15), target: new THREE.Vector3(-0.35, -0.02, 0.0) },
+                intake:     { pos: new THREE.Vector3(-6.45, 1.55, 4.10), target: new THREE.Vector3(-3.85, 0.0, 0.0) },
+                compressor: { pos: new THREE.Vector3(-3.45, 1.40, 3.25), target: new THREE.Vector3(-2.15, 0.0, 0.0) },
+                combustor:  { pos: new THREE.Vector3(-0.35, 1.35, 3.60), target: new THREE.Vector3(0.15, 0.0, 0.0) },
+                turbine:    { pos: new THREE.Vector3(1.15, 1.35, 3.20),  target: new THREE.Vector3(1.88, 0.0, 0.0) },
+                nozzle:     { pos: new THREE.Vector3(2.85, 1.55, 4.45),  target: new THREE.Vector3(3.75, 0.0, 0.0) }
+              };
+              let targetCamPos = null;
+              let targetLookAt = null;
+
               const SOLID_START = Math.PI * 0.58;
               const SOLID_LEN = Math.PI * 1.17;
 
@@ -160,7 +173,35 @@
                 return a >= SOLID_START && a <= (SOLID_START + SOLID_LEN);
               }
 
-              // Subtle dark test-cell reflection map (prevents overly shiny chrome glare)
+              // Axisymmetric potential-flow bellmouth streamtube radius R(x, psi)
+              function getStreamRadius(x, psi) {
+                const s = Math.max(0, Math.min(1, psi));
+                if (x < -3.55) {
+                  const t = Math.max(0, Math.min(1, (x + 7.2) / 3.65));
+                  const contract = t * t * (3 - 2 * t);
+                  const rFar = 0.20 + 2.05 * Math.sqrt(s);
+                  const rLip = Math.sqrt(0.02 + s * (1.03 * 1.03 - 0.02));
+                  return rFar + (rLip - rFar) * contract;
+                } else if (x < -2.62) {
+                  const t = (x + 3.55) / 0.93;
+                  const rHub = 0.37 * Math.pow(Math.max(0, t), 0.85);
+                  const rShroud = 1.04;
+                  return Math.sqrt(rHub * rHub + s * (rShroud * rShroud - rHub * rHub));
+                } else if (x < -1.68) {
+                  const t = (x + 2.62) / 0.94;
+                  const rHub = 0.37 + Math.pow(t, 1.55) * 0.78;
+                  const rShroud = 1.04 + Math.pow(t, 1.8) * 0.24;
+                  return Math.sqrt(rHub * rHub + s * (rShroud * rShroud - rHub * rHub));
+                } else if (x < -1.10) {
+                  const t = (x + 1.68) / 0.58;
+                  const rHub = 1.15 - t * 0.42;
+                  const rShroud = 1.28 - t * 0.06;
+                  return rHub + s * (rShroud - rHub);
+                } else {
+                  return 0.62 + s * 0.52;
+                }
+              }
+
               function createTestCellEnv(renderer) {
                 const pmrem = new THREE.PMREMGenerator(renderer);
                 const envScene = new THREE.Scene();
@@ -185,7 +226,6 @@
                 return envRT.texture;
               }
 
-              // Fine bead-blasted / brushed metal micro-grain map
               function createBrushedMetalMaps() {
                 const c = document.createElement('canvas');
                 c.width = 512;
@@ -204,7 +244,6 @@
                 return bump;
               }
 
-              // Perforated Inconel 718 combustor liner (diffuse + internal ember glow)
               function createCombustorMaps() {
                 const diff = document.createElement('canvas');
                 const emis = document.createElement('canvas');
@@ -251,7 +290,6 @@
                 return { map, emissiveMap };
               }
 
-              // GLSL Shared Noise Library for Organic Turbulent Fire
               const NOISE_GLSL = `
                 float hash(vec2 p) {
                   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -279,7 +317,110 @@
                 }
               `;
 
-              // Realistic Supersonic Exhaust Plume Shader (Mach diamonds + FBM turbulence + blackbody gradient)
+              function createStreamlineMaterial() {
+                const mat = new THREE.ShaderMaterial({
+                  uniforms: {
+                    uTime: { value: 0 },
+                    uRpm: { value: 1.0 },
+                    uCutaway: { value: 0.0 }
+                  },
+                  vertexShader: `
+                    attribute float aProgress;
+                    attribute float aPhase;
+                    varying float vProgress;
+                    varying float vPhase;
+                    void main() {
+                      vProgress = aProgress;
+                      vPhase = aPhase;
+                      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                  `,
+                  fragmentShader: `
+                    uniform float uTime;
+                    uniform float uRpm;
+                    uniform float uCutaway;
+                    varying float vProgress;
+                    varying float vPhase;
+                    void main() {
+                      float warped = pow(vProgress, 0.72);
+                      float flowSpeed = 3.0 * clamp(uRpm, 0.3, 1.25);
+                      float wave1 = pow(0.5 + 0.5 * sin((warped * 14.0 - uTime * flowSpeed) + vPhase), 3.5);
+                      float wave2 = pow(0.5 + 0.5 * sin((warped * 26.0 - uTime * flowSpeed * 1.45) + vPhase * 1.7), 5.0);
+                      float packet = 0.28 + 0.72 * max(wave1, wave2 * 0.85);
+
+                      float headFade = smoothstep(0.0, 0.22, vProgress);
+                      float tailFade = 1.0 - smoothstep(0.85, 1.0, vProgress);
+
+                      vec3 ambientAir = vec3(0.56, 0.82, 1.00);
+                      vec3 compressedAir = vec3(0.84, 0.96, 1.00);
+                      vec3 heatedCore = vec3(1.00, 0.52, 0.16);
+
+                      vec3 col = mix(ambientAir, compressedAir, smoothstep(0.25, 0.58, vProgress));
+                      if (uCutaway > 0.5) {
+                        col = mix(col, heatedCore, smoothstep(0.62, 0.88, vProgress));
+                      }
+
+                      float alpha = headFade * tailFade * packet * (0.48 * clamp(uRpm, 0.35, 1.2));
+                      if (alpha < 0.01) discard;
+                      gl_FragColor = vec4(col, alpha);
+                    }
+                  `,
+                  transparent: true,
+                  blending: THREE.AdditiveBlending,
+                  depthWrite: false
+                });
+                flameShaders.push(mat);
+                return mat;
+              }
+
+              function createIntakeSuctionMaterial() {
+                const mat = new THREE.ShaderMaterial({
+                  uniforms: {
+                    uTime: { value: 0 },
+                    uRpm: { value: 1.0 }
+                  },
+                  vertexShader: `
+                    varying vec2 vUv;
+                    varying vec3 vWorldPos;
+                    varying vec3 vWorldNormal;
+                    void main() {
+                      vUv = uv;
+                      vec4 worldPos = modelMatrix * vec4(position, 1.0);
+                      vWorldPos = worldPos.xyz;
+                      vWorldNormal = normalize(mat3(modelMatrix) * normal);
+                      gl_Position = projectionMatrix * viewMatrix * worldPos;
+                    }
+                  `,
+                  fragmentShader: `
+                    uniform float uTime;
+                    uniform float uRpm;
+                    varying vec2 vUv;
+                    varying vec3 vWorldPos;
+                    varying vec3 vWorldNormal;
+                    ${NOISE_GLSL}
+                    void main() {
+                      float axial = vUv.y;
+                      float n = fbm(vec2(vUv.x * 12.566, axial * 4.0 - uTime * (6.5 * uRpm)));
+                      float entry = smoothstep(0.05, 0.45, axial);
+                      float exit = 1.0 - smoothstep(0.85, 1.0, axial);
+
+                      vec3 viewDir = normalize(cameraPosition - vWorldPos);
+                      float fresnel = pow(abs(dot(normalize(vWorldNormal), viewDir)), 1.4);
+
+                      float alpha = entry * exit * fresnel * (0.05 + 0.09 * n) * clamp(uRpm, 0.3, 1.2);
+                      if (alpha < 0.004) discard;
+                      gl_FragColor = vec4(vec3(0.64, 0.86, 1.0), alpha);
+                    }
+                  `,
+                  transparent: true,
+                  blending: THREE.AdditiveBlending,
+                  depthWrite: false,
+                  side: THREE.DoubleSide
+                });
+                flameShaders.push(mat);
+                return mat;
+              }
+
               function createExhaustPlumeMaterial(isCoreLayer) {
                 const mat = new THREE.ShaderMaterial({
                   uniforms: {
@@ -297,7 +438,6 @@
                     ${NOISE_GLSL}
                     void main() {
                       vUv = uv;
-                      // uv.y = 0 at nozzle exit, uv.y = 1 at downstream plume tail
                       float turb = fbm(vec2(uv.x * 6.2831, uv.y * 5.0 - uTime * (12.0 * uRpm)));
                       float amp = mix(0.20, 0.08, uIsCore) * pow(uv.y, 1.15);
                       vec3 displaced = position + normal * (turb - 0.48) * amp;
@@ -319,20 +459,16 @@
                       float axial = vUv.y;
                       float speed = 13.5 * uRpm;
 
-                      // Multi-scale turbulent flame streaks advecting downstream
                       float n1 = fbm(vec2(vUv.x * 9.4247, axial * 4.5 - uTime * speed));
                       float n2 = fbm(vec2(vUv.x * 18.849 + 3.1, axial * 9.0 - uTime * speed * 1.45));
                       float turb = n1 * 0.65 + n2 * 0.35;
 
-                      // Standing supersonic Mach shock diamonds (damped along plume length)
                       float shockWave = pow(max(0.0, cos((axial - 0.04) * 19.5)), 7.0);
                       float shockNodes = shockWave * exp(-axial * 2.4) * smoothstep(0.0, 0.08, axial);
 
-                      // Smooth entry at nozzle throat & organic ragged dissipation at tail
                       float entryFade = smoothstep(0.0, 0.07, axial);
                       float tailCutoff = 1.0 - smoothstep(0.32 + turb * 0.45, 0.98, axial);
 
-                      // Soft silhouette fade so cylinder edges vanish completely from any angle
                       vec3 viewDir = normalize(cameraPosition - vWorldPos);
                       float fresnel = pow(abs(dot(normalize(vWorldNormal), viewDir)), mix(1.45, 1.15, uIsCore));
 
@@ -340,11 +476,10 @@
                       density += shockNodes * fresnel * mix(0.35, 0.85, uIsCore) * uRpm;
                       density *= clamp(uRpm, 0.25, 1.25);
 
-                      // Jet-A1 / Kerosene blackbody temperature ramp
-                      vec3 deepRed   = vec3(0.55, 0.06, 0.01);
+                      vec3 deepRed    = vec3(0.55, 0.06, 0.01);
                       vec3 amberFlame = vec3(1.00, 0.38, 0.05);
-                      vec3 hotGold   = vec3(1.00, 0.84, 0.48);
-                      vec3 shockBlue = vec3(0.76, 0.90, 1.00);
+                      vec3 hotGold    = vec3(1.00, 0.84, 0.48);
+                      vec3 shockBlue  = vec3(0.76, 0.90, 1.00);
 
                       float heat = clamp((1.0 - axial * 0.85) * 0.6 + turb * 0.45 + shockNodes * 0.75, 0.0, 1.3);
                       vec3 col = mix(deepRed, amberFlame, smoothstep(0.05, 0.45, heat));
@@ -365,7 +500,6 @@
                 return mat;
               }
 
-              // Realistic Annular Combustor Swirling Fire Shader
               function createCombustorFireMaterial() {
                 const mat = new THREE.ShaderMaterial({
                   uniforms: {
@@ -394,13 +528,11 @@
                     varying vec3 vWorldNormal;
                     ${NOISE_GLSL}
                     void main() {
-                      // Swirling helical flame cells inside the annular liner
                       float swirlAngle = vUv.x * 12.0 + vUv.y * 2.5 - uTime * 3.5;
                       float f1 = fbm(vec2(swirlAngle, vUv.y * 5.0 - uTime * 9.0));
                       float f2 = fbm(vec2(swirlAngle * 2.1 + 1.7, vUv.y * 9.0 - uTime * 13.0));
                       float fire = f1 * 0.6 + f2 * 0.4;
 
-                      // 12 fuel injector flame tongues along the primary zone
                       float injectorJets = pow(0.5 + 0.5 * cos(vUv.x * 6.2831853 * 12.0), 3.0);
                       float axialMask = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.68, 1.0, vUv.y));
 
@@ -426,7 +558,6 @@
                 return mat;
               }
 
-              // Lofted 3D curved centrifugal impeller blade
               function createImpellerBladeGeometry(isSplitter = false) {
                 const uSteps = 12;
                 const vSteps = 4;
@@ -480,7 +611,6 @@
                 return geo;
               }
 
-              // Lofted 3D twisted airfoil blade for axial turbine & NGV stator
               function createAirfoilBladeGeometry(chord, span, rRoot, twistRoot, twistTip, camber = 0.045) {
                 const sSteps = 8;
                 const cSteps = 8;
@@ -534,20 +664,169 @@
                 return new THREE.Mesh(geo, material);
               }
 
+              function buildAirflowField() {
+                disposeGroup(airflowGroup);
+                airflowGroup = new THREE.Group();
+                airflowGroup.visible = showAirflow;
+                airParticles = [];
+
+                const streamMat = createStreamlineMaterial();
+                const xStart = -6.8;
+                const xEnd = isCutaway ? 1.35 : -2.62;
+                const steps = isCutaway ? 96 : 56;
+
+                [0.25, 0.60, 0.92].forEach((psi, sIdx) => {
+                  const count = 12;
+                  for (let i = 0; i < count; i++) {
+                    const baseAng = (i / count) * Math.PI * 2 + sIdx * 0.26;
+                    const pts = [];
+                    const progress = [];
+                    const phase = [];
+                    const pSeed = (i * 0.73 + sIdx * 1.91) % 6.283;
+
+                    for (let k = 0; k <= steps; k++) {
+                      const u = k / steps;
+                      const x = xStart + (xEnd - xStart) * u;
+                      const r = getStreamRadius(x, psi);
+                      const swirl = x > -3.3 ? (x + 3.3) * 0.35 : 0.0;
+                      const ang = baseAng + swirl;
+                      pts.push(new THREE.Vector3(x, Math.sin(ang) * r, Math.cos(ang) * r));
+                      progress.push(u);
+                      phase.push(pSeed);
+                    }
+
+                    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+                    geo.setAttribute('aProgress', new THREE.Float32BufferAttribute(progress, 1));
+                    geo.setAttribute('aPhase', new THREE.Float32BufferAttribute(phase, 1));
+                    airflowGroup.add(new THREE.Line(geo, streamMat));
+                  }
+                });
+
+                const veilPts = [];
+                for (let k = 0; k <= 24; k++) {
+                  const u = k / 24;
+                  const x = -5.6 + u * 2.85;
+                  veilPts.push(new THREE.Vector2(getStreamRadius(x, 0.95), x));
+                }
+                const veilGeo = new THREE.LatheGeometry(veilPts, 48);
+                veilGeo.rotateZ(-Math.PI / 2);
+                airflowGroup.add(new THREE.Mesh(veilGeo, createIntakeSuctionMaterial()));
+
+                const particleCount = 260;
+                airLinePositions = new Float32Array(particleCount * 6);
+                for (let p = 0; p < particleCount; p++) {
+                  const psi = 0.10 + Math.random() * 0.87;
+                  const theta = Math.random() * Math.PI * 2;
+                  const x = -6.8 + Math.random() * (xEnd + 6.8);
+                  airParticles.push({ x, psi, theta, speedScale: 0.85 + Math.random() * 0.35 });
+                }
+                airLineGeo = new THREE.BufferGeometry();
+                airLineGeo.setAttribute('position', new THREE.BufferAttribute(airLinePositions, 3));
+                const airLineMat = new THREE.LineBasicMaterial({
+                  color: 0xb4e0ff,
+                  transparent: true,
+                  opacity: 0.56,
+                  blending: THREE.AdditiveBlending,
+                  depthWrite: false
+                });
+                airflowGroup.add(new THREE.LineSegments(airLineGeo, airLineMat));
+
+                engineGroup.add(airflowGroup);
+              }
+
+              // Inject top & bottom HUD bars directly into #engine3dWrap so they always appear
+              function mountHUD(wrap) {
+                if (!wrap || wrap.querySelector('.hud-top-bar')) return;
+
+                const topBar = document.createElement('div');
+                topBar.className = 'hud-top-bar';
+                topBar.innerHTML = `
+                  <div class="hud-group" id="stationPresets">
+                    <button class="hud-pill is-active" type="button" data-cam="overview">Overview</button>
+                    <button class="hud-pill" type="button" data-cam="intake">02 Intake</button>
+                    <button class="hud-pill" type="button" data-cam="compressor">03 Comp</button>
+                    <button class="hud-pill" type="button" data-cam="combustor">04 Comb</button>
+                    <button class="hud-pill" type="button" data-cam="turbine">05 Turb</button>
+                    <button class="hud-pill" type="button" data-cam="nozzle">08 Nozzle</button>
+                    <button class="hud-pill is-active" type="button" id="airflowToggle" aria-pressed="true">Airflow: on</button>
+                  </div>
+                  <div class="hud-telemetry">
+                    <span>ṁ <b id="hudMdot">0.82</b> kg/s</span>
+                    <span class="sep">·</span>
+                    <span>PR <b id="hudPr">3.8:1</b></span>
+                    <span class="sep">·</span>
+                    <span>TIT <b id="hudTit">1120</b> K</span>
+                    <span class="sep">·</span>
+                    <span><b id="hudThrust">500</b> N</span>
+                  </div>
+                `;
+
+                const bottomBar = document.createElement('div');
+                bottomBar.className = 'hud-bottom-bar';
+                bottomBar.innerHTML = `
+                  <div class="hud-throttle">
+                    <span>Throttle</span>
+                    <input type="range" id="hudRpmSlider" min="35000" max="85000" step="500" value="85000" aria-label="Engine RPM throttle">
+                    <span><b id="hudRpmVal">85,000</b> RPM</span>
+                  </div>
+                  <div class="hud-stations">
+                    <span><i class="st-dot" style="background:#7cc4fa"></i>ST.02 288K</span>
+                    <span>→</span>
+                    <span><i class="st-dot" style="background:#b8e6ff"></i>ST.03 <span id="st03Temp">485</span>K</span>
+                    <span>→</span>
+                    <span><i class="st-dot" style="background:#ff6b35"></i>ST.04 <span id="st04Temp">1120</span>K</span>
+                    <span>→</span>
+                    <span><i class="st-dot" style="background:#ffb347"></i>ST.08 <span id="st08Temp">860</span>K</span>
+                  </div>
+                `;
+
+                wrap.appendChild(topBar);
+                wrap.appendChild(bottomBar);
+
+                topBar.querySelectorAll('.hud-pill[data-cam]').forEach(btn => {
+                  btn.addEventListener('click', () => {
+                    topBar.querySelectorAll('.hud-pill[data-cam]').forEach(b => b.classList.remove('is-active'));
+                    btn.classList.add('is-active');
+                    const preset = CAM_PRESETS[btn.dataset.cam];
+                    if (preset) {
+                      targetCamPos = preset.pos.clone();
+                      targetLookAt = preset.target.clone();
+                    }
+                  });
+                });
+
+                const afBtn = topBar.querySelector('#airflowToggle');
+                afBtn.addEventListener('click', () => {
+                  showAirflow = !showAirflow;
+                  afBtn.classList.toggle('is-active', showAirflow);
+                  afBtn.setAttribute('aria-pressed', String(showAirflow));
+                  afBtn.textContent = showAirflow ? 'Airflow: on' : 'Airflow: off';
+                  if (airflowGroup) airflowGroup.visible = showAirflow;
+                });
+
+                const slider = bottomBar.querySelector('#hudRpmSlider');
+                slider.addEventListener('input', () => {
+                  const val = parseFloat(slider.value);
+                  document.documentElement.dataset.rpm = String(val);
+                  updateTelemetryHUD(val);
+                });
+              }
+
               function init3D() {
                 const wrap = document.getElementById('engine3dWrap');
                 const status = document.getElementById('engine3dStatus');
                 if (!wrap || scene) return;
 
                 try {
+                  mountHUD(wrap);
                   const width = wrap.clientWidth || 720;
                   const height = wrap.clientHeight || 384;
 
                   scene = new THREE.Scene();
                   scene.background = new THREE.Color(0x07090b);
 
-                  camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
-                  camera.position.set(-4.8, 2.7, 7.8);
+                  camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 100);
+                  camera.position.copy(CAM_PRESETS.overview.pos);
 
                   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
                   renderer.setSize(width, height);
@@ -556,13 +835,11 @@
                   renderer.toneMappingExposure = 0.98;
                   wrap.appendChild(renderer.domElement);
 
-                  // Controlled dark test-cell reflections (not mirror-shiny)
                   scene.environment = createTestCellEnv(renderer);
                   scene.environmentIntensity = 0.48;
 
                   if (status) status.hidden = true;
 
-                  // Balanced studio lighting without specular blowout
                   scene.add(new THREE.HemisphereLight(0xcfdbe8, 0x15181e, 0.55));
 
                   const keyLight = new THREE.DirectionalLight(0xfff4e6, 1.35);
@@ -573,11 +850,10 @@
                   rimLight.position.set(-8, -5, -7);
                   scene.add(rimLight);
 
-                  const intakeLight = new THREE.DirectionalLight(0xeef4fa, 0.65);
+                  const intakeLight = new THREE.DirectionalLight(0xeef4fa, 0.72);
                   intakeLight.position.set(-9, 3, 5);
                   scene.add(intakeLight);
 
-                  // High-threshold bloom so only real flame HDR colors glow (never metal glare)
                   composer = new EffectComposer(renderer);
                   composer.addPass(new RenderPass(scene, camera));
                   bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.34, 0.62, 1.02);
@@ -587,10 +863,15 @@
                   controls = new OrbitControls(camera, renderer.domElement);
                   controls.enableDamping = true;
                   controls.dampingFactor = 0.065;
-                  controls.target.set(0.25, 0, 0);
-                  controls.minDistance = 3.8;
+                  controls.target.copy(CAM_PRESETS.overview.target);
+                  controls.minDistance = 2.8;
                   controls.maxDistance = 16;
                   controls.update();
+
+                  controls.addEventListener('start', () => {
+                    targetCamPos = null;
+                    targetLookAt = null;
+                  });
 
                   buildEngine();
                   window.addEventListener('resize', onWindowResize);
@@ -616,7 +897,7 @@
                     else obj.material.dispose();
                   }
                 });
-                scene.remove(group);
+                if (group.parent) group.parent.remove(group);
               }
 
               function buildEngine() {
@@ -631,7 +912,6 @@
                 const brushedBump = createBrushedMetalMaps();
                 const combMaps = createCombustorMaps();
 
-                // Realistic Bead-Blasted / Satin Aerospace PBR Materials
                 const brushed7075Mat = new THREE.MeshStandardMaterial({
                   color: 0x9aa4ae,
                   metalness: 0.76,
@@ -911,7 +1191,6 @@
                   engineGroup.add(vap);
                 }
 
-                // Dual concentric GLSL turbulent fire cylinders inside combustor
                 const combFireMat = createCombustorFireMaterial();
                 [0.84, 0.98].forEach(r => {
                   const fireCyl = new THREE.CylinderGeometry(r, r * 0.94, 2.05, 64, 12, true);
@@ -977,7 +1256,6 @@
                   engineGroup.add(tStrut);
                 }
 
-                // Multi-layered volumetric GLSL turbulent exhaust plume (outer shear layer + inner shock core)
                 const outerJetGeo = new THREE.CylinderGeometry(0.24, 0.84, 2.75, 64, 28, true);
                 outerJetGeo.rotateZ(-Math.PI / 2);
                 const outerJet = new THREE.Mesh(outerJetGeo, createExhaustPlumeMaterial(false));
@@ -990,7 +1268,30 @@
                 innerJet.position.x = 4.32;
                 engineGroup.add(innerJet);
 
+                // 10. Real Bellmouth Incoming Airflow
+                buildAirflowField();
+
                 scene.add(engineGroup);
+              }
+
+              function updateTelemetryHUD(rpm) {
+                const n1 = Math.max(0.3, Math.min(1.15, rpm / 85000));
+                const mdot = (0.82 * Math.pow(n1, 1.15)).toFixed(2);
+                const pr = (1 + 2.8 * Math.pow(n1, 1.85)).toFixed(1) + ':1';
+                const t03 = Math.round(288 * (1 + (Math.pow(1 + 2.8 * Math.pow(n1, 1.85), 0.286) - 1) / 0.78));
+                const tit = Math.round(780 + 340 * Math.pow(n1, 1.4));
+                const t08 = Math.round(tit * 0.768);
+                const thrust = Math.round(500 * Math.pow(n1, 2.15));
+
+                const el = id => document.getElementById(id);
+                if (el('hudMdot')) el('hudMdot').textContent = mdot;
+                if (el('hudPr')) el('hudPr').textContent = pr;
+                if (el('hudTit')) el('hudTit').textContent = tit;
+                if (el('hudThrust')) el('hudThrust').textContent = thrust;
+                if (el('hudRpmVal')) el('hudRpmVal').textContent = Math.round(rpm).toLocaleString('en-US');
+                if (el('st03Temp')) el('st03Temp').textContent = t03;
+                if (el('st04Temp')) el('st04Temp').textContent = tit;
+                if (el('st08Temp')) el('st08Temp').textContent = t08;
               }
 
               function onWindowResize() {
@@ -1018,8 +1319,49 @@
                 const liveRpm = parseFloat(document.documentElement.dataset.rpm || '85000');
                 const rpmRatio = Math.max(0.25, Math.min(1.2, liveRpm / 85000));
 
+                if (targetCamPos && targetLookAt && controls) {
+                  camera.position.lerp(targetCamPos, 1 - Math.exp(-6 * delta));
+                  controls.target.lerp(targetLookAt, 1 - Math.exp(-6 * delta));
+                  if (camera.position.distanceTo(targetCamPos) < 0.02) {
+                    targetCamPos = null;
+                    targetLookAt = null;
+                  }
+                }
+
                 if (rotorGroup) {
                   rotorGroup.rotation.x += (18 * rpmRatio) * delta;
+                }
+
+                if (showAirflow && airParticles.length && airLineGeo && airLinePositions) {
+                  const xMax = isCutaway ? 1.35 : -2.62;
+                  for (let i = 0; i < airParticles.length; i++) {
+                    const p = airParticles[i];
+                    const r = getStreamRadius(p.x, p.psi);
+                    const accel = Math.min(3.5, 1.4 / Math.max(0.32, r * r));
+                    const vx = (2.4 + 2.5 * accel) * rpmRatio * p.speedScale;
+                    p.x += vx * delta;
+                    if (p.x > xMax) {
+                      p.x = -6.8 + Math.random() * 0.4;
+                      p.theta = Math.random() * Math.PI * 2;
+                    }
+
+                    const streakLen = Math.min(0.72, 0.16 + 0.08 * vx);
+                    const xTail = Math.max(-6.9, p.x - streakLen);
+                    const rHead = getStreamRadius(p.x, p.psi);
+                    const rTail = getStreamRadius(xTail, p.psi);
+
+                    const swirlHead = p.x > -3.3 ? (p.x + 3.3) * 0.35 : 0.0;
+                    const swirlTail = xTail > -3.3 ? (xTail + 3.3) * 0.35 : 0.0;
+
+                    const idx6 = i * 6;
+                    airLinePositions[idx6]     = xTail;
+                    airLinePositions[idx6 + 1] = Math.sin(p.theta + swirlTail) * rTail;
+                    airLinePositions[idx6 + 2] = Math.cos(p.theta + swirlTail) * rTail;
+                    airLinePositions[idx6 + 3] = p.x;
+                    airLinePositions[idx6 + 4] = Math.sin(p.theta + swirlHead) * rHead;
+                    airLinePositions[idx6 + 5] = Math.cos(p.theta + swirlHead) * rHead;
+                  }
+                  airLineGeo.attributes.position.needsUpdate = true;
                 }
 
                 const pulse = 0.5 + 0.5 * Math.sin(t * 11.0);

@@ -1365,92 +1365,81 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   pointer-events: none;
   font-family: var(--mono);
   font-size: 10px;
-  letter-spacing: .12em;
+  letter-spacing: .11em;
   text-transform: uppercase;
 }
 .hud-top-bar {
-  top: 62px;
+  top: 60px;
   padding-top: 8px;
-  border-top: 1px solid rgba(236, 242, 241, .07);
+  border-top: 1px solid rgba(236, 242, 241, .08);
 }
 .hud-bottom-bar {
-  bottom: 44px;
+  bottom: 42px;
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(236, 242, 241, .07);
+  border-bottom: 1px solid rgba(236, 242, 241, .08);
 }
 .hud-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
   pointer-events: auto;
 }
 .hud-pill {
-  padding: 4px 9px;
+  padding: 4px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(236, 242, 241, .12);
-  background: rgba(11, 14, 17, .74);
+  border: 1px solid rgba(236, 242, 241, .13);
+  background: rgba(10, 13, 16, .78);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: var(--muted);
   font: inherit;
-  letter-spacing: .11em;
+  letter-spacing: .10em;
   text-transform: uppercase;
   cursor: pointer;
   transition: border-color .2s ease, color .2s ease, background .2s ease;
 }
 .hud-pill:hover {
   color: #ecf2f1;
-  border-color: rgba(236, 242, 241, .32);
+  border-color: rgba(236, 242, 241, .34);
 }
 .hud-pill.is-active {
   color: #ecf2f1;
-  border-color: rgba(255, 91, 53, .65);
-  background: rgba(255, 91, 53, .14);
+  border-color: rgba(255, 91, 53, .7);
+  background: rgba(255, 91, 53, .16);
 }
-.hud-telemetry {
+.hud-telemetry, .hud-stations, .hud-throttle {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 4px 11px;
   border-radius: 999px;
-  border: 1px solid rgba(236, 242, 241, .10);
-  background: rgba(11, 14, 17, .72);
+  border: 1px solid rgba(236, 242, 241, .11);
+  background: rgba(10, 13, 16, .78);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #cbd5d4;
   white-space: nowrap;
+  pointer-events: auto;
 }
-.hud-telemetry span b {
+.hud-telemetry b, .hud-throttle b {
   color: #ecf2f1;
   font-weight: 500;
 }
 .hud-telemetry .sep {
-  color: rgba(236, 242, 241, .22);
-}
-.hud-throttle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(236, 242, 241, .12);
-  background: rgba(11, 14, 17, .76);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #cbd5d4;
+  color: rgba(236, 242, 241, .24);
 }
 .hud-throttle input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
-  width: 110px;
+  width: 105px;
   height: 3px;
   border-radius: 2px;
-  background: rgba(236, 242, 241, .2);
+  background: rgba(236, 242, 241, .22);
   outline: none;
   cursor: pointer;
 }
@@ -1465,17 +1454,7 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   cursor: pointer;
 }
 .hud-stations {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(236, 242, 241, .10);
-  background: rgba(11, 14, 17, .72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   color: var(--muted);
-  white-space: nowrap;
 }
 .hud-stations .st-dot {
   display: inline-block;
@@ -1485,8 +1464,8 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   margin-right: 4px;
   vertical-align: middle;
 }
-@media (max-width: 820px) {
+@media (max-width: 860px) {
   .hud-telemetry, .hud-stations { display: none; }
-  .hud-top-bar { top: 56px; }
-  .hud-bottom-bar { bottom: 38px; }
+  .hud-top-bar { top: 54px; }
+  .hud-bottom-bar { bottom: 36px; }
 }
