@@ -28,6 +28,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+    }
+  }
+  </script>
   <script>document.documentElement.classList.add('js');</script>
   <script src="config.js"></script>
   <script type="application/ld+json">
@@ -128,8 +136,8 @@
             <div class="drawing-footer"><span>7075-T6 / INCONEL 718</span><span id="frameHint">SCALE —</span></div>
             <script type="module">
             // 3D interactive engine — Three.js, procedurally modeled, synced to live simulator RPM
-            import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js';
-            import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/controls/OrbitControls.js';
+            import * as THREE from 'three';
+            import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
             const engineConfig = {
               compressorStages: 3,
