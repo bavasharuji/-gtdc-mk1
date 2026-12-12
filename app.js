@@ -1392,10 +1392,10 @@
         button.classList.toggle('is-authed', !!member);
         if (member) {
           button.textContent = member.userid;
-          button.href = 'member-portal.html';
+          button.href = 'portal.html';
         } else {
           button.textContent = button.id === 'membersButtonMobile' ? 'Member login' : 'Members';
-          button.href = 'member-portal.html';
+          button.href = 'portal.html';
         }
       });
       return member;
