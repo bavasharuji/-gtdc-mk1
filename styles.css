@@ -324,13 +324,13 @@ h3 { font-size: clamp(22px, 2vw, 30px); line-height: 1.12; letter-spacing: -.035
   opacity: .5;
 }
 .hero-layout {
-  display: grid; grid-template-columns: minmax(320px, 490px) minmax(0, 1fr);
+  display: grid; grid-template-columns: minmax(300px, 505px) minmax(0, 1fr);
   align-items: center; gap: clamp(24px, 4vw, 64px); min-height: calc(100vh - var(--nav-h) - 190px);
   padding-bottom: clamp(52px, 7vw, 110px);
 }
 .hero-copy { max-width: 100%; }
 .hero-copy h1 { max-width: 100%; word-break: normal; }
-.hero-copy h1 { font-size: clamp(52px, 5.2vw, 84px); line-height: .88; letter-spacing: -.068em; font-weight: 780; }
+.hero-copy h1 { font-size: clamp(62px, 6.7vw, 108px); line-height: .88; letter-spacing: -.068em; font-weight: 780; }
 .hero-copy h1 span { display: block; }
 .hero-copy h1 .accent { color: var(--orange); }
 .hero-intro { font-size: clamp(19px, 1.9vw, 29px); line-height: 1.32; letter-spacing: -.032em; color: #d6dedc; max-width: 440px; margin-top: 30px; }
@@ -1338,18 +1338,10 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   .meeting-time .meeting-hour { margin: 0; }
 }
 
-/* Fix hero title wrapping and ensure 3D frame tabs remain clickable */
-.hero-layout {
-  grid-template-columns: minmax(320px, 510px) minmax(0, 1fr);
-}
-.hero-copy h1 {
-  font-size: clamp(46px, 4.6vw, 76px);
-  word-break: normal;
-  overflow-wrap: normal;
-}
-@media (max-width: 940px) {
-  .hero-layout { grid-template-columns: 1fr; }
-  .hero-copy h1 { font-size: clamp(44px, 11vw, 76px); }
+/* Keep 1200x640 frame height when cutaway SVG is hidden in 3D mode */
+.drawing-frame {
+  aspect-ratio: 15 / 8;
+  min-height: 360px;
 }
 .drawing-header, .drawing-footer {
   z-index: 10;
