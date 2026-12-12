@@ -1218,27 +1218,27 @@
                 }
 
                 // 9. Precision Inconel Turbine Rear Hub, Exhaust Struts, Scavenge Lines & Volumetric Plume
-                // Stepped turbine retaining nut & rear hub cap on the rotating spool
-                const turbNutPts = [
-                  new THREE.Vector2(0.14, 2.04),
-                  new THREE.Vector2(0.32, 2.04),
-                  new THREE.Vector2(0.32, 2.13),
-                  new THREE.Vector2(0.24, 2.18),
-                  new THREE.Vector2(0.14, 2.18)
+                // Smoothly contoured turbine rear hub cap & dome merged with the rotating rotor disc
+                const turbCapPts = [
+                  new THREE.Vector2(0.0, 2.04),
+                  new THREE.Vector2(0.46, 2.04),
+                  new THREE.Vector2(0.45, 2.13),
+                  new THREE.Vector2(0.39, 2.21),
+                  new THREE.Vector2(0.28, 2.27),
+                  new THREE.Vector2(0.14, 2.30),
+                  new THREE.Vector2(0.0, 2.31)
                 ];
-                const turbNutGeo = new THREE.LatheGeometry(turbNutPts, 56);
-                turbNutGeo.rotateZ(-Math.PI / 2);
-                rotorGroup.add(new THREE.Mesh(turbNutGeo, groundSteelMat));
+                const turbCapGeo = new THREE.LatheGeometry(turbCapPts, 72);
+                turbCapGeo.rotateZ(-Math.PI / 2);
+                rotorGroup.add(new THREE.Mesh(turbCapGeo, darkTitaniumMat));
 
-                // Machined rear bearing hub housing & cooling fins on the tailcone root
+                // Seamless stationary tailcone fairing starting directly behind the rounded hub dome
                 const rearHubPts = [
-                  new THREE.Vector2(0.26, 2.06),
-                  new THREE.Vector2(0.62, 2.08),
-                  new THREE.Vector2(0.62, 2.24),
-                  new THREE.Vector2(0.54, 2.30),
-                  new THREE.Vector2(0.54, 2.42),
-                  new THREE.Vector2(0.46, 2.48),
-                  new THREE.Vector2(0.34, 2.86),
+                  new THREE.Vector2(0.24, 2.18),
+                  new THREE.Vector2(0.56, 2.16),
+                  new THREE.Vector2(0.52, 2.34),
+                  new THREE.Vector2(0.44, 2.54),
+                  new THREE.Vector2(0.32, 2.92),
                   new THREE.Vector2(0.14, 3.36),
                   new THREE.Vector2(0.0, 3.62)
                 ];
