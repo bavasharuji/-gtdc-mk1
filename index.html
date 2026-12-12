@@ -1034,22 +1034,30 @@
                   rotorGroup.add(splitB);
                 }
 
-                // 5. Radial Wedge Diffuser
-                const diffPlatePts = [
-                  new THREE.Vector2(0.36, -1.64),
+                // 5. Open Radial-to-Axial Wedge Diffuser Cascade (no solid blocking disc)
+                const diffOuterRingPts = [
+                  new THREE.Vector2(1.18, -1.64),
                   new THREE.Vector2(1.38, -1.64),
-                  new THREE.Vector2(1.38, -1.56),
-                  new THREE.Vector2(0.36, -1.56)
+                  new THREE.Vector2(1.38, -1.52),
+                  new THREE.Vector2(1.18, -1.52)
                 ];
-                engineGroup.add(makeRevolvedMesh(diffPlatePts, 64, darkTitaniumMat));
+                engineGroup.add(makeRevolvedMesh(diffOuterRingPts, 64, darkTitaniumMat));
 
-                for (let i = 0; i < 19; i++) {
-                  const ang = (i / 19) * Math.PI * 2;
+                const diffInnerHubPts = [
+                  new THREE.Vector2(0.36, -1.64),
+                  new THREE.Vector2(0.56, -1.64),
+                  new THREE.Vector2(0.52, -1.48),
+                  new THREE.Vector2(0.36, -1.48)
+                ];
+                engineGroup.add(makeRevolvedMesh(diffInnerHubPts, 56, darkTitaniumMat));
+
+                const diffVaneGeo = createAirfoilBladeGeometry(0.34, 0.62, 0.56, 0.56, 0.24, 0.06);
+                for (let i = 0; i < 21; i++) {
+                  const ang = (i / 21) * Math.PI * 2;
                   if (!isVisibleInShell(ang)) continue;
-                  const vane = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.032), brushed7075Mat);
-                  vane.position.set(-1.44, Math.sin(ang) * 1.24, Math.cos(ang) * 1.24);
+                  const vane = new THREE.Mesh(diffVaneGeo, brushed7075Mat);
                   vane.rotation.x = -ang;
-                  vane.rotation.y = 0.52;
+                  vane.position.x = -1.46;
                   engineGroup.add(vane);
                 }
 
