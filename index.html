@@ -193,6 +193,12 @@
                 const status = document.getElementById('engine3dStatus');
                 if (!wrap || scene) return;
 
+                // Detect low-end device
+                const isLowEnd = navigator.hardwareConcurrency <= 4 || 
+                                 /iPhone|iPad|Android/i.test(navigator.userAgent);
+                const pixelRatio = isLowEnd ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+                const usePMREM = !isLowEnd;
+
                 try {
                   const width = wrap.clientWidth || 680;
                   const height = wrap.clientHeight || 360;
@@ -203,30 +209,38 @@
                   camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
                   camera.position.set(-5.6, 3.1, 8.4);
 
-                  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                  renderer = new THREE.WebGLRenderer({ 
+                    antialias: !isLowEnd, 
+                    powerPreference: 'high-performance',
+                    alpha: true 
+                  });
                   renderer.setSize(width, height);
-                  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                  renderer.setPixelRatio(pixelRatio);
                   renderer.toneMapping = THREE.ACESFilmicToneMapping;
                   renderer.toneMappingExposure = 1.25;
-                  scene.environment = createStudioEnv(renderer);
+                  if (usePMREM) scene.environment = createStudioEnv(renderer);
                   wrap.appendChild(renderer.domElement);
 
                   if (status) status.hidden = true;
 
-                  // Three-point studio lighting
-                  scene.add(new THREE.HemisphereLight(0xe4eef8, 0x161920, 0.85));
-
-                  const keyLight = new THREE.DirectionalLight(0xfff7ee, 2.2);
-                  keyLight.position.set(6, 10, 8);
-                  scene.add(keyLight);
-
-                  const rimLight = new THREE.DirectionalLight(0x6bd4ff, 1.35);
-                  rimLight.position.set(-9, -4, -7);
-                  scene.add(rimLight);
-
-                  const frontFill = new THREE.DirectionalLight(0xffffff, 0.9);
-                  frontFill.position.set(-10, 2, 4);
-                  scene.add(frontFill);
+                  // Lighting - simpler on low-end
+                  if (isLowEnd) {
+                    scene.add(new THREE.HemisphereLight(0xe4eef8, 0x161920, 1.0));
+                    const keyLight = new THREE.DirectionalLight(0xfff7ee, 2.0);
+                    keyLight.position.set(6, 10, 8);
+                    scene.add(keyLight);
+                  } else {
+                    scene.add(new THREE.HemisphereLight(0xe4eef8, 0x161920, 0.85));
+                    const keyLight = new THREE.DirectionalLight(0xfff7ee, 2.2);
+                    keyLight.position.set(6, 10, 8);
+                    scene.add(keyLight);
+                    const rimLight = new THREE.DirectionalLight(0x6bd4ff, 1.35);
+                    rimLight.position.set(-9, -4, -7);
+                    scene.add(rimLight);
+                    const frontFill = new THREE.DirectionalLight(0xffffff, 0.9);
+                    frontFill.position.set(-10, 2, 4);
+                    scene.add(frontFill);
+                  }
 
                   controls = new OrbitControls(camera, renderer.domElement);
                   controls.enableDamping = true;
@@ -248,6 +262,7 @@
                   }
                 } catch (err) {
                   if (status) status.textContent = '3D preview unavailable on this device.';
+                  console.error(err);
                 }
               }
 
@@ -637,13 +652,18 @@
                   const is3D = tab.dataset.view === '3d';
                   const frame = tab.closest('.drawing-frame');
                   if (frame && is3D) frame.style.transform = '';
-                  document.getElementById('engine3dWrap').hidden = !is3D;
+                  const wrap3d = document.getElementById('engine3dWrap');
+                  wrap3d.hidden = !is3D;
                   document.getElementById('cutawayImage').hidden = is3D;
                   if (cutawayToggle) cutawayToggle.hidden = !is3D;
                   if (frameHint) frameHint.textContent = is3D ? 'DRAG TO ORBIT · SCROLL TO ZOOM' : 'SCALE –';
                   if (is3D) {
-                    if (!scene) init3D();
-                    requestAnimationFrame(onWindowResize);
+                    // Force layout so wrap has dimensions before init3D
+                    wrap3d.style.display = '';
+                    requestAnimationFrame(() => {
+                      if (!scene) init3D();
+                      else onWindowResize();
+                    });
                   }
                 });
               });
