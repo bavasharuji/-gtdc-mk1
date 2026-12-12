@@ -135,57 +135,213 @@
             </div>
             <div class="drawing-footer"><span>7075-T6 / INCONEL 718</span><span id="frameHint">SCALE —</span></div>
             <script type="module">
-              // 3D interactive engine – GTDC MK-I 500N procedural micro-turbojet
+              // 3D interactive engine – High-Graphics GTDC MK-I 500N Micro-Turbojet
               import * as THREE from 'three';
               import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+              import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+              import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+              import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+              import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+              import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-              let scene, camera, renderer, controls, engineGroup, rotorGroup;
-              let combustorGlow, combustorLight, exhaustOuter, exhaustInner;
+              let scene, camera, renderer, composer, bloomPass, controls;
+              let engineGroup, rotorGroup;
+              let combustorPlasma, combustorInnerRing, combustorLight, turbineGlowMat;
+              let shockDiamonds = [], plumeOuter, plumeCore;
               let isCutaway = false;
               let animStarted = false;
 
-              function createStudioEnv(renderer) {
-                const pmrem = new THREE.PMREMGenerator(renderer);
-                const envScene = new THREE.Scene();
-                envScene.background = new THREE.Color(0x0b0e13);
+              // Cutaway angles: open 150° window facing camera (+Z, +Y), solid shell from 105° to 315°
+              const SOLID_START = Math.PI * 0.58;
+              const SOLID_LEN = Math.PI * 1.17;
 
-                const addPanel = (w, h, color, intensity, pos, rot) => {
-                  const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity) });
-                  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-                  mesh.position.set(...pos);
-                  mesh.rotation.set(...rot);
-                  envScene.add(mesh);
-                };
-
-                addPanel(18, 6, 0xffffff, 2.2, [0, 10, 4], [Math.PI / 2.4, 0, 0]);
-                addPanel(14, 5, 0x8ad8ff, 1.4, [-8, -6, -8], [-Math.PI / 3, 0.4, 0]);
-                addPanel(10, 4, 0xff8c5a, 1.1, [9, 2, -6], [0, -Math.PI / 2.5, 0]);
-
-                const envRT = pmrem.fromScene(envScene, 0.04);
-                pmrem.dispose();
-                return envRT.texture;
+              function isVisibleInShell(ang) {
+                if (!isCutaway) return true;
+                const a = ((ang % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+                return a >= SOLID_START && a <= (SOLID_START + SOLID_LEN);
               }
 
-              function createPerforatedTexture() {
-                const canvas = document.createElement('canvas');
-                canvas.width = 256;
-                canvas.height = 128;
-                const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#5a5550';
-                ctx.fillRect(0, 0, 256, 128);
-                ctx.fillStyle = '#140c08';
-                for (let y = 14; y < 128; y += 22) {
-                  for (let x = 10; x < 256; x += 16) {
-                    ctx.beginPath();
-                    ctx.arc(x + ((y / 22) % 2) * 8, y, 3.2, 0, Math.PI * 2);
-                    ctx.fill();
+              // Procedural brushed metal bump & roughness map
+              function createBrushedMetalMaps() {
+                const c = document.createElement('canvas');
+                c.width = 512;
+                c.height = 512;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#808080';
+                ctx.fillRect(0, 0, 512, 512);
+                for (let y = 0; y < 512; y++) {
+                  const v = 112 + Math.floor(Math.random() * 34);
+                  ctx.fillStyle = `rgb(${v},${v},${v})`;
+                  ctx.fillRect(0, y, 512, 1);
+                }
+                const bump = new THREE.CanvasTexture(c);
+                bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+                bump.repeat.set(3, 6);
+                return bump;
+              }
+
+              // Procedural perforated Inconel 718 combustor liner (diffuse + emissive glow holes)
+              function createCombustorMaps() {
+                const diff = document.createElement('canvas');
+                const emis = document.createElement('canvas');
+                diff.width = emis.width = 512;
+                diff.height = emis.height = 256;
+                const dCtx = diff.getContext('2d');
+                const eCtx = emis.getContext('2d');
+
+                dCtx.fillStyle = '#6c5c4e';
+                dCtx.fillRect(0, 0, 512, 256);
+                eCtx.fillStyle = '#000000';
+                eCtx.fillRect(0, 0, 512, 256);
+
+                // Cooling dilution rows
+                for (let row = 0; row < 10; row++) {
+                  const y = 18 + row * 24;
+                  const isPrimary = row >= 2 && row <= 7;
+                  const radius = isPrimary ? 4.4 : 2.6;
+                  const step = isPrimary ? 24 : 16;
+                  for (let x = 10; x < 512; x += step) {
+                    const cx = x + (row % 2) * (step * 0.5);
+                    dCtx.fillStyle = '#120a06';
+                    dCtx.beginPath();
+                    dCtx.arc(cx, y, radius, 0, Math.PI * 2);
+                    dCtx.fill();
+
+                    if (isPrimary) {
+                      const grad = eCtx.createRadialGradient(cx, y, 0.5, cx, y, radius * 1.25);
+                      grad.addColorStop(0, '#ffae42');
+                      grad.addColorStop(0.6, '#ff4500');
+                      grad.addColorStop(1, '#000000');
+                      eCtx.fillStyle = grad;
+                      eCtx.beginPath();
+                      eCtx.arc(cx, y, radius * 1.25, 0, Math.PI * 2);
+                      eCtx.fill();
+                    }
                   }
                 }
-                const tex = new THREE.CanvasTexture(canvas);
-                tex.wrapS = THREE.RepeatWrapping;
-                tex.wrapT = THREE.RepeatWrapping;
-                tex.repeat.set(4, 2);
-                return tex;
+
+                const map = new THREE.CanvasTexture(diff);
+                const emissiveMap = new THREE.CanvasTexture(emis);
+                map.wrapS = map.wrapT = emissiveMap.wrapS = emissiveMap.wrapT = THREE.RepeatWrapping;
+                map.repeat.set(4, 1);
+                emissiveMap.repeat.set(4, 1);
+                return { map, emissiveMap };
+              }
+
+              // Lofted 3D curved centrifugal impeller blade (axial inducer -> radial backswept exducer)
+              function createImpellerBladeGeometry(isSplitter = false) {
+                const uSteps = 12;
+                const vSteps = 4;
+                const positions = [];
+                const indices = [];
+
+                const tStart = isSplitter ? 0.44 : 0.0;
+                for (let iu = 0; iu <= uSteps; iu++) {
+                  const u = tStart + (1 - tStart) * (iu / uSteps);
+                  // Hub & shroud coordinates along axial X and radial R
+                  const xHub = -2.62 + u * 0.90;
+                  const rHub = 0.37 + Math.pow(u, 1.55) * 0.78;
+                  const xShroud = -2.62 + u * 0.74;
+                  const rShroud = 0.98 + Math.pow(u, 2.1) * 0.19;
+
+                  // Wrap angle sweeps smoothly from axial inducer into radial backsweep
+                  const thetaBase = Math.pow(u, 1.35) * 0.68;
+                  const thickness = (1 - 0.45 * u) * 0.018;
+
+                  for (let iv = 0; iv <= vSteps; iv++) {
+                    const v = iv / vSteps;
+                    const x = xHub + (xShroud - xHub) * v;
+                    const r = rHub + (rShroud - rHub) * v;
+                    // Inducer tip twist
+                    const twist = (1 - u) * (v - 0.3) * 0.42;
+                    const theta = thetaBase + twist;
+
+                    // Front and back blade surfaces for solid thickness
+                    const tPlus = theta + thickness / Math.max(r, 0.3);
+                    const tMinus = theta - thickness / Math.max(r, 0.3);
+                    positions.push(x, r * Math.sin(tPlus), r * Math.cos(tPlus));
+                    positions.push(x, r * Math.sin(tMinus), r * Math.cos(tMinus));
+                  }
+                }
+
+                const stride = (vSteps + 1) * 2;
+                for (let iu = 0; iu < uSteps; iu++) {
+                  for (let iv = 0; iv < vSteps; iv++) {
+                    const a = iu * stride + iv * 2;
+                    const b = (iu + 1) * stride + iv * 2;
+                    const c = (iu + 1) * stride + (iv + 1) * 2;
+                    const d = iu * stride + (iv + 1) * 2;
+                    // Front face
+                    indices.push(a, b, c, a, c, d);
+                    // Back face
+                    indices.push(a + 1, c + 1, b + 1, a + 1, d + 1, c + 1);
+                  }
+                  // Shroud tip cap
+                  const t0 = iu * stride + vSteps * 2;
+                  const t1 = (iu + 1) * stride + vSteps * 2;
+                  indices.push(t0, t1, t1 + 1, t0, t1 + 1, t0 + 1);
+                }
+
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                geo.setIndex(indices);
+                geo.computeVertexNormals();
+                return geo;
+              }
+
+              // Lofted 3D twisted airfoil blade for axial turbine & NGV stator
+              function createAirfoilBladeGeometry(chord, span, rRoot, twistRoot, twistTip, camber = 0.045) {
+                const sSteps = 8;
+                const cSteps = 8;
+                const positions = [];
+                const indices = [];
+
+                for (let is = 0; is <= sSteps; is++) {
+                  const v = is / sSteps;
+                  const r = rRoot + span * v;
+                  const localChord = chord * (1 - 0.14 * v);
+                  const twist = twistRoot + (twistTip - twistRoot) * v;
+
+                  for (let ic = 0; ic <= cSteps; ic++) {
+                    const u = ic / cSteps; // 0 = leading edge, 1 = trailing edge
+                    const xc = (u - 0.5) * localChord;
+                    const camberOffset = Math.sin(u * Math.PI) * camber * localChord;
+                    const halfThick = Math.sin(Math.pow(u, 0.7) * Math.PI) * 0.016 * (1 - 0.3 * v);
+
+                    const rotX = xc * Math.cos(twist) - camberOffset * Math.sin(twist);
+                    const rotZ = xc * Math.sin(twist) + camberOffset * Math.cos(twist);
+
+                    positions.push(rotX, r, rotZ + halfThick);
+                    positions.push(rotX, r, rotZ - halfThick);
+                  }
+                }
+
+                const stride = (cSteps + 1) * 2;
+                for (let is = 0; is < sSteps; is++) {
+                  for (let ic = 0; ic < cSteps; ic++) {
+                    const a = is * stride + ic * 2;
+                    const b = (is + 1) * stride + ic * 2;
+                    const c = (is + 1) * stride + (ic + 1) * 2;
+                    const d = is * stride + (ic + 1) * 2;
+                    indices.push(a, b, c, a, c, d);
+                    indices.push(a + 1, c + 1, b + 1, a + 1, d + 1, c + 1);
+                  }
+                }
+
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                geo.setIndex(indices);
+                geo.computeVertexNormals();
+                return geo;
+              }
+
+              // Revolved axisymmetric profile along X axis with unified cutaway angle
+              function makeRevolvedMesh(points, segments, material) {
+                const pStart = isCutaway ? SOLID_START : 0;
+                const pLen = isCutaway ? SOLID_LEN : Math.PI * 2;
+                const geo = new THREE.LatheGeometry(points, segments, pStart, pLen);
+                geo.rotateZ(-Math.PI / 2);
+                return new THREE.Mesh(geo, material);
               }
 
               function init3D() {
@@ -193,61 +349,57 @@
                 const status = document.getElementById('engine3dStatus');
                 if (!wrap || scene) return;
 
-                // Detect low-end device
-                const isLowEnd = navigator.hardwareConcurrency <= 4 || 
-                                 /iPhone|iPad|Android/i.test(navigator.userAgent);
-                const pixelRatio = isLowEnd ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-                const usePMREM = !isLowEnd;
-
                 try {
-                  const width = wrap.clientWidth || 680;
-                  const height = wrap.clientHeight || 360;
+                  const width = wrap.clientWidth || 720;
+                  const height = wrap.clientHeight || 384;
 
                   scene = new THREE.Scene();
-                  scene.background = new THREE.Color(0x080a0b);
+                  scene.background = new THREE.Color(0x07090b);
 
-                  camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
-                  camera.position.set(-5.6, 3.1, 8.4);
+                  camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
+                  camera.position.set(-4.8, 2.7, 7.6);
 
-                  renderer = new THREE.WebGLRenderer({ 
-                    antialias: !isLowEnd, 
-                    powerPreference: 'high-performance',
-                    alpha: true 
-                  });
+                  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
                   renderer.setSize(width, height);
-                  renderer.setPixelRatio(pixelRatio);
+                  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
                   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-                  renderer.toneMappingExposure = 1.25;
-                  if (usePMREM) scene.environment = createStudioEnv(renderer);
+                  renderer.toneMappingExposure = 1.15;
                   wrap.appendChild(renderer.domElement);
+
+                  // HDR Studio reflections
+                  const pmrem = new THREE.PMREMGenerator(renderer);
+                  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+                  scene.environmentIntensity = 0.85;
+                  pmrem.dispose();
 
                   if (status) status.hidden = true;
 
-                  // Lighting - simpler on low-end
-                  if (isLowEnd) {
-                    scene.add(new THREE.HemisphereLight(0xe4eef8, 0x161920, 1.0));
-                    const keyLight = new THREE.DirectionalLight(0xfff7ee, 2.0);
-                    keyLight.position.set(6, 10, 8);
-                    scene.add(keyLight);
-                  } else {
-                    scene.add(new THREE.HemisphereLight(0xe4eef8, 0x161920, 0.85));
-                    const keyLight = new THREE.DirectionalLight(0xfff7ee, 2.2);
-                    keyLight.position.set(6, 10, 8);
-                    scene.add(keyLight);
-                    const rimLight = new THREE.DirectionalLight(0x6bd4ff, 1.35);
-                    rimLight.position.set(-9, -4, -7);
-                    scene.add(rimLight);
-                    const frontFill = new THREE.DirectionalLight(0xffffff, 0.9);
-                    frontFill.position.set(-10, 2, 4);
-                    scene.add(frontFill);
-                  }
+                  // Key, rim & intake fill lighting
+                  const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.4);
+                  keyLight.position.set(5, 9, 8);
+                  scene.add(keyLight);
+
+                  const rimLight = new THREE.DirectionalLight(0x64d2ff, 1.6);
+                  rimLight.position.set(-8, -5, -7);
+                  scene.add(rimLight);
+
+                  const intakeLight = new THREE.DirectionalLight(0xffffff, 1.2);
+                  intakeLight.position.set(-9, 3, 5);
+                  scene.add(intakeLight);
+
+                  // Selective HDR Bloom Post-Processing
+                  composer = new EffectComposer(renderer);
+                  composer.addPass(new RenderPass(scene, camera));
+                  bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.45, 0.55, 0.88);
+                  composer.addPass(bloomPass);
+                  composer.addPass(new OutputPass());
 
                   controls = new OrbitControls(camera, renderer.domElement);
                   controls.enableDamping = true;
-                  controls.dampingFactor = 0.07;
-                  controls.target.set(0.1, 0, 0);
-                  controls.minDistance = 4.2;
-                  controls.maxDistance = 18;
+                  controls.dampingFactor = 0.065;
+                  controls.target.set(0.15, 0, 0);
+                  controls.minDistance = 3.8;
+                  controls.maxDistance = 16;
                   controls.update();
 
                   buildEngine();
@@ -262,7 +414,6 @@
                   }
                 } catch (err) {
                   if (status) status.textContent = '3D preview unavailable on this device.';
-                  console.error(err);
                 }
               }
 
@@ -281,311 +432,435 @@
               function buildEngine() {
                 if (!scene) return;
                 disposeGroup(engineGroup);
+                shockDiamonds = [];
 
                 engineGroup = new THREE.Group();
                 rotorGroup = new THREE.Group();
                 engineGroup.add(rotorGroup);
 
-                const arcStart = isCutaway ? Math.PI * 0.12 : 0;
-                const arcLen = isCutaway ? Math.PI * 1.12 : Math.PI * 2;
+                const brushedBump = createBrushedMetalMaps();
+                const combMaps = createCombustorMaps();
 
-                // Aerospace materials (7075-T6 Aluminum, Inconel 718, Steel, GTDC Orange)
-                const aluCasingMat = new THREE.MeshStandardMaterial({
-                  color: 0xc8d0d8,
-                  metalness: 0.88,
+                // High-spec PBR Aerospace Materials
+                const brushed7075Mat = new THREE.MeshStandardMaterial({
+                  color: 0xd0d7df,
+                  metalness: 0.92,
+                  roughness: 0.22,
+                  bumpMap: brushedBump,
+                  bumpScale: 0.004,
+                  side: THREE.DoubleSide
+                });
+                const cncImpellerMat = new THREE.MeshStandardMaterial({
+                  color: 0xe8edf3,
+                  metalness: 0.96,
+                  roughness: 0.14,
+                  bumpMap: brushedBump,
+                  bumpScale: 0.002,
+                  side: THREE.DoubleSide
+                });
+                const darkTitaniumMat = new THREE.MeshStandardMaterial({
+                  color: 0x222730,
+                  metalness: 0.85,
+                  roughness: 0.30,
+                  side: THREE.DoubleSide
+                });
+                const inconelStatorMat = new THREE.MeshStandardMaterial({
+                  color: 0x9c8265,
+                  metalness: 0.90,
                   roughness: 0.24,
                   side: THREE.DoubleSide
                 });
-                const aluImpellerMat = new THREE.MeshStandardMaterial({
-                  color: 0xe2e8f0,
-                  metalness: 0.92,
-                  roughness: 0.16,
-                  side: THREE.DoubleSide
-                });
-                const darkAnodizedMat = new THREE.MeshStandardMaterial({
-                  color: 0x262b33,
-                  metalness: 0.78,
-                  roughness: 0.34,
-                  side: THREE.DoubleSide
-                });
-                const inconelMat = new THREE.MeshStandardMaterial({
-                  color: 0x8f7a66,
-                  metalness: 0.86,
-                  roughness: 0.28,
+                turbineGlowMat = new THREE.MeshStandardMaterial({
+                  color: 0x8f745c,
+                  emissive: new THREE.Color(0xff3b08),
+                  emissiveIntensity: 0.35,
+                  metalness: 0.88,
+                  roughness: 0.22,
                   side: THREE.DoubleSide
                 });
                 const combustorPerfMat = new THREE.MeshStandardMaterial({
-                  color: 0x9b826b,
-                  map: createPerforatedTexture(),
+                  color: 0x8c7765,
+                  map: combMaps.map,
+                  emissive: new THREE.Color(0xff5b1a),
+                  emissiveMap: combMaps.emissiveMap,
+                  emissiveIntensity: 1.4,
                   metalness: 0.82,
-                  roughness: 0.35,
+                  roughness: 0.34,
                   side: THREE.DoubleSide
                 });
-                const steelShaftMat = new THREE.MeshStandardMaterial({
-                  color: 0x9aa4b0,
-                  metalness: 0.95,
-                  roughness: 0.14
+                const chromeSteelMat = new THREE.MeshStandardMaterial({
+                  color: 0xb8c2ce,
+                  metalness: 0.98,
+                  roughness: 0.10
                 });
-                const accentOrangeMat = new THREE.MeshStandardMaterial({
-                  color: 0xff5b35,
-                  metalness: 0.45,
-                  roughness: 0.32
+                const anodizedOrangeMat = new THREE.MeshStandardMaterial({
+                  color: 0xff5428,
+                  metalness: 0.65,
+                  roughness: 0.24
                 });
-                const cutEdgeMat = new THREE.MeshBasicMaterial({
-                  color: 0xff5b35,
+                const cutSectionMat = new THREE.MeshStandardMaterial({
+                  color: 0xff4d24,
+                  emissive: new THREE.Color(0x551204),
+                  metalness: 0.4,
+                  roughness: 0.4,
                   side: THREE.DoubleSide
                 });
 
-                // 1. Bellmouth Intake & Outer 7075-T6 Nacelle (x: -3.6 to +3.4)
-                const outerProfile = [
-                  new THREE.Vector2(1.22, -3.55),
-                  new THREE.Vector2(1.36, -3.62),
-                  new THREE.Vector2(1.44, -3.48),
-                  new THREE.Vector2(1.46, -2.55),
-                  new THREE.Vector2(1.56, -2.35),
-                  new THREE.Vector2(1.56, 1.55),
+                // 1. Double-Walled Bellmouth Intake & Outer 7075-T6 Nacelle (x: -3.55 to +3.35)
+                const nacelleProfile = [
+                  new THREE.Vector2(1.04, -2.65),
+                  new THREE.Vector2(1.06, -3.35),
+                  new THREE.Vector2(1.16, -3.52),
+                  new THREE.Vector2(1.30, -3.54),
+                  new THREE.Vector2(1.38, -3.38),
+                  new THREE.Vector2(1.42, -2.55),
+                  new THREE.Vector2(1.54, -2.30),
+                  new THREE.Vector2(1.54, 1.55),
                   new THREE.Vector2(1.42, 1.85),
-                  new THREE.Vector2(1.18, 2.95),
-                  new THREE.Vector2(0.92, 3.45)
+                  new THREE.Vector2(1.18, 2.85),
+                  new THREE.Vector2(0.92, 3.35),
+                  new THREE.Vector2(0.86, 3.35),
+                  new THREE.Vector2(1.12, 2.82),
+                  new THREE.Vector2(1.34, 1.82),
+                  new THREE.Vector2(1.46, 1.52),
+                  new THREE.Vector2(1.46, -2.26),
+                  new THREE.Vector2(1.22, -1.72),
+                  new THREE.Vector2(1.04, -2.65)
                 ];
-                const casingGeo = new THREE.LatheGeometry(outerProfile, 72, arcStart, arcLen);
-                casingGeo.rotateZ(-Math.PI / 2);
-                engineGroup.add(new THREE.Mesh(casingGeo, aluCasingMat));
+                engineGroup.add(makeRevolvedMesh(nacelleProfile, 84, brushed7075Mat));
 
-                // Inner intake shroud
-                const intakeInnerGeo = new THREE.CylinderGeometry(1.22, 1.14, 1.15, 64, 1, true, arcStart, arcLen);
-                intakeInnerGeo.rotateZ(-Math.PI / 2);
-                const intakeInner = new THREE.Mesh(intakeInnerGeo, darkAnodizedMat);
-                intakeInner.position.x = -3.0;
-                engineGroup.add(intakeInner);
+                // Machined cutaway end-cap plates on the two section planes
+                if (isCutaway) {
+                  const shape = new THREE.Shape(nacelleProfile.map(p => new THREE.Vector2(p.y, p.x)));
+                  const capGeo = new THREE.ShapeGeometry(shape);
+                  [SOLID_START, SOLID_START + SOLID_LEN].forEach(ang => {
+                    const cap = new THREE.Mesh(capGeo, cutSectionMat);
+                    cap.rotation.x = ang - Math.PI / 2;
+                    engineGroup.add(cap);
+                  });
+                }
 
-                // Structural Bolted Flange Rings + Hex Bolts
-                [-2.35, -1.15, 1.55, 2.92].forEach((fx, idx) => {
-                  const r = idx === 3 ? 1.21 : (idx === 0 ? 1.50 : 1.59);
-                  const flangeGeo = new THREE.CylinderGeometry(r + 0.05, r + 0.05, 0.09, 64, 1, false, arcStart, arcLen);
-                  flangeGeo.rotateZ(-Math.PI / 2);
-                  const flange = new THREE.Mesh(flangeGeo, darkAnodizedMat);
-                  flange.position.x = fx;
-                  engineGroup.add(flange);
+                // 4 Aerodynamic NACA Intake Struts supporting front bearing housing
+                for (let i = 0; i < 4; i++) {
+                  const ang = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
+                  if (!isVisibleInShell(ang)) continue;
+                  const strut = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.045), darkTitaniumMat);
+                  strut.position.set(-2.98, Math.sin(ang) * 0.68, Math.cos(ang) * 0.68);
+                  strut.rotation.x = -ang;
+                  engineGroup.add(strut);
+                }
 
-                  const boltCount = 24;
-                  const boltGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.13, 6);
+                // 4 Structural Bolted Flange Rings + 28 Socket-Head Bolts each
+                [-2.30, -1.15, 1.55, 2.85].forEach((fx, idx) => {
+                  const r = idx === 3 ? 1.18 : (idx === 0 ? 1.48 : 1.55);
+                  const flangePts = [
+                    new THREE.Vector2(r - 0.02, fx - 0.045),
+                    new THREE.Vector2(r + 0.055, fx - 0.045),
+                    new THREE.Vector2(r + 0.055, fx + 0.045),
+                    new THREE.Vector2(r - 0.02, fx + 0.045)
+                  ];
+                  engineGroup.add(makeRevolvedMesh(flangePts, 72, darkTitaniumMat));
+
+                  const boltGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.12, 8);
                   boltGeo.rotateZ(-Math.PI / 2);
-                  for (let b = 0; b < boltCount; b++) {
-                    const ang = (b / boltCount) * Math.PI * 2;
-                    if (isCutaway && (ang < arcStart || ang > arcStart + arcLen)) continue;
-                    const bolt = new THREE.Mesh(boltGeo, steelShaftMat);
-                    bolt.position.set(fx, Math.cos(ang) * (r + 0.02), Math.sin(ang) * (r + 0.02));
+                  for (let b = 0; b < 28; b++) {
+                    const ang = (b / 28) * Math.PI * 2;
+                    if (!isVisibleInShell(ang)) continue;
+                    const bolt = new THREE.Mesh(boltGeo, chromeSteelMat);
+                    bolt.position.set(fx, Math.sin(ang) * (r + 0.025), Math.cos(ang) * (r + 0.025));
                     engineGroup.add(bolt);
                   }
                 });
 
-                // Cutaway section highlight rails
-                if (isCutaway) {
-                  [arcStart, arcStart + arcLen].forEach(ang => {
-                    const rail = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.035, 0.06), cutEdgeMat);
-                    rail.position.set(-0.1, Math.cos(ang) * 1.48, Math.sin(ang) * 1.48);
-                    rail.rotation.x = ang;
-                    engineGroup.add(rail);
-                  });
+                // 2. External Stainless Fuel Manifold & 12 Injector Stems (x: -0.95 to -0.55)
+                const manifoldPts = [];
+                for (let s = 0; s <= 12; s++) {
+                  const a = (s / 12) * Math.PI * 2;
+                  manifoldPts.push(new THREE.Vector2(1.63 + Math.cos(a) * 0.028, -0.78 + Math.sin(a) * 0.028));
                 }
+                engineGroup.add(makeRevolvedMesh(manifoldPts, 72, chromeSteelMat));
 
-                // 2. External Fuel Manifold & 8 Injector Tubes
-                const manifoldGeo = new THREE.TorusGeometry(1.66, 0.032, 12, 64, arcLen);
-                const manifold = new THREE.Mesh(manifoldGeo, accentOrangeMat);
-                manifold.rotation.y = Math.PI / 2;
-                manifold.rotation.x = arcStart;
-                manifold.position.x = -0.55;
-                engineGroup.add(manifold);
-
-                for (let i = 0; i < 8; i++) {
-                  const ang = (i / 8) * Math.PI * 2;
-                  if (isCutaway && (ang < arcStart || ang > arcStart + arcLen)) continue;
-                  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.55, 10), steelShaftMat);
-                  stem.position.set(-0.35, Math.cos(ang) * 1.38, Math.sin(ang) * 1.38);
-                  stem.rotation.z = Math.PI / 2;
+                for (let i = 0; i < 12; i++) {
+                  const ang = (i / 12) * Math.PI * 2;
+                  if (!isVisibleInShell(ang)) continue;
+                  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.56, 10), chromeSteelMat);
+                  stem.position.set(-0.78, Math.sin(ang) * 1.35, Math.cos(ang) * 1.35);
+                  stem.rotation.x = -ang;
                   engineGroup.add(stem);
+
+                  const fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.08, 6), anodizedOrangeMat);
+                  fitting.position.set(-0.78, Math.sin(ang) * 1.56, Math.cos(ang) * 1.56);
+                  fitting.rotation.x = -ang;
+                  engineGroup.add(fitting);
                 }
 
-                // 3. Rotating Spool: Nose Spinner Cone (x: -3.55 to -2.65)
+                // 3. Rotating Spool: Machined Spinner Cone & Steel Tip (x: -3.52 to -2.62)
                 const spinnerPts = [
+                  new THREE.Vector2(0.0, -3.54),
+                  new THREE.Vector2(0.09, -3.36),
+                  new THREE.Vector2(0.24, -3.02),
+                  new THREE.Vector2(0.37, -2.62)
+                ];
+                rotorGroup.add(makeRevolvedMesh(spinnerPts, 56, anodizedOrangeMat));
+
+                const tipPts = [
                   new THREE.Vector2(0.0, -3.58),
-                  new THREE.Vector2(0.14, -3.32),
-                  new THREE.Vector2(0.29, -2.98),
-                  new THREE.Vector2(0.38, -2.65)
+                  new THREE.Vector2(0.08, -3.38),
+                  new THREE.Vector2(0.0, -3.38)
                 ];
-                const spinnerGeo = new THREE.LatheGeometry(spinnerPts, 48);
-                spinnerGeo.rotateZ(-Math.PI / 2);
-                rotorGroup.add(new THREE.Mesh(spinnerGeo, accentOrangeMat));
+                rotorGroup.add(makeRevolvedMesh(tipPts, 32, chromeSteelMat));
 
-                // 4. Rotating Spool: 32-Blade Centrifugal Compressor Impeller (x: -2.65 to -1.75)
-                const hubPts = [
-                  new THREE.Vector2(0.38, -2.65),
-                  new THREE.Vector2(0.48, -2.35),
-                  new THREE.Vector2(0.76, -2.02),
+                // 4. Rotating Spool: 5-Axis CNC 28-Blade Centrifugal Compressor Impeller (x: -2.62 to -1.70)
+                const impellerHubPts = [
+                  new THREE.Vector2(0.37, -2.62),
+                  new THREE.Vector2(0.46, -2.35),
+                  new THREE.Vector2(0.74, -2.02),
                   new THREE.Vector2(1.16, -1.78),
-                  new THREE.Vector2(1.16, -1.70),
-                  new THREE.Vector2(0.24, -1.70)
+                  new THREE.Vector2(1.16, -1.68),
+                  new THREE.Vector2(0.26, -1.68)
                 ];
-                const hubGeo = new THREE.LatheGeometry(hubPts, 48);
+                const hubGeo = new THREE.LatheGeometry(impellerHubPts, 64);
                 hubGeo.rotateZ(-Math.PI / 2);
-                rotorGroup.add(new THREE.Mesh(hubGeo, aluImpellerMat));
+                rotorGroup.add(new THREE.Mesh(hubGeo, cncImpellerMat));
 
-                const mainBlades = 16;
-                for (let i = 0; i < mainBlades; i++) {
-                  const baseAng = (i / mainBlades) * Math.PI * 2;
-                  // Main full-length impeller blade
-                  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.44, 0.026), aluImpellerMat);
-                  blade.position.set(-2.18, Math.cos(baseAng) * 0.76, Math.sin(baseAng) * 0.76);
-                  blade.rotation.x = baseAng + 0.34;
-                  blade.rotation.y = 0.28;
-                  rotorGroup.add(blade);
+                const mainBladeGeo = createImpellerBladeGeometry(false);
+                const splitBladeGeo = createImpellerBladeGeometry(true);
+                const bladeCount = 14;
+                for (let i = 0; i < bladeCount; i++) {
+                  const ang = (i / bladeCount) * Math.PI * 2;
+                  const mainB = new THREE.Mesh(mainBladeGeo, cncImpellerMat);
+                  mainB.rotation.x = ang;
+                  rotorGroup.add(mainB);
 
-                  // Splitter blade (half length, offset by half pitch)
-                  const splitAng = baseAng + Math.PI / mainBlades;
-                  const splitter = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.022), aluImpellerMat);
-                  splitter.position.set(-1.98, Math.cos(splitAng) * 0.88, Math.sin(splitAng) * 0.88);
-                  splitter.rotation.x = splitAng + 0.38;
-                  splitter.rotation.y = 0.32;
-                  rotorGroup.add(splitter);
+                  const splitB = new THREE.Mesh(splitBladeGeo, cncImpellerMat);
+                  splitB.rotation.x = ang + Math.PI / bladeCount;
+                  rotorGroup.add(splitB);
                 }
 
-                // 5. Radial Diffuser Ring (Stationary, x: -1.62 to -1.25)
-                const diffuserDisc = new THREE.Mesh(
-                  new THREE.CylinderGeometry(1.36, 1.36, 0.08, 48, 1, false, arcStart, arcLen),
-                  darkAnodizedMat
-                );
-                diffuserDisc.rotation.z = -Math.PI / 2;
-                diffuserDisc.position.x = -1.45;
-                engineGroup.add(diffuserDisc);
+                // 5. Radial Wedge Diffuser & Axial Deswirl Cascade (x: -1.64 to -1.18)
+                const diffPlatePts = [
+                  new THREE.Vector2(0.36, -1.64),
+                  new THREE.Vector2(1.38, -1.64),
+                  new THREE.Vector2(1.38, -1.56),
+                  new THREE.Vector2(0.36, -1.56)
+                ];
+                engineGroup.add(makeRevolvedMesh(diffPlatePts, 64, darkTitaniumMat));
 
-                for (let i = 0; i < 18; i++) {
-                  const ang = (i / 18) * Math.PI * 2;
-                  if (isCutaway && (ang < arcStart || ang > arcStart + arcLen)) continue;
-                  const vane = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.025), aluCasingMat);
-                  vane.position.set(-1.42, Math.cos(ang) * 1.22, Math.sin(ang) * 1.22);
-                  vane.rotation.x = ang;
-                  vane.rotation.y = 0.45;
+                for (let i = 0; i < 19; i++) {
+                  const ang = (i / 19) * Math.PI * 2;
+                  if (!isVisibleInShell(ang)) continue;
+                  const vane = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.032), brushed7075Mat);
+                  vane.position.set(-1.44, Math.sin(ang) * 1.24, Math.cos(ang) * 1.24);
+                  vane.rotation.x = -ang;
+                  vane.rotation.y = 0.52;
                   engineGroup.add(vane);
                 }
 
-                // 6. Central Main Shaft & Bearing Tunnel (x: -2.65 to +2.05)
-                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4.7, 32), steelShaftMat);
+                // 6. Central Stepped Rotor Shaft, Ceramic Bearings & Tunnel (x: -2.95 to +2.02)
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 4.95, 36), chromeSteelMat);
                 shaft.rotation.z = -Math.PI / 2;
-                shaft.position.x = -0.3;
+                shaft.position.x = -0.45;
                 rotorGroup.add(shaft);
 
-                const bearingTunnel = new THREE.Mesh(
-                  new THREE.CylinderGeometry(0.34, 0.34, 3.1, 36, 1, false, arcStart, arcLen),
-                  darkAnodizedMat
-                );
-                bearingTunnel.rotation.z = -Math.PI / 2;
-                bearingTunnel.position.x = -0.15;
-                engineGroup.add(bearingTunnel);
+                // Front & Rear Ceramic-Hybrid Ball Bearings
+                [-2.85, 1.52].forEach(bx => {
+                  const outerRacePts = [
+                    new THREE.Vector2(0.22, bx - 0.07),
+                    new THREE.Vector2(0.30, bx - 0.07),
+                    new THREE.Vector2(0.30, bx + 0.07),
+                    new THREE.Vector2(0.22, bx + 0.07)
+                  ];
+                  engineGroup.add(makeRevolvedMesh(outerRacePts, 48, darkTitaniumMat));
 
-                // 7. Perforated Inconel 718 Annular Combustor & Flame Core (x: -1.1 to +1.35)
-                const outerLiner = new THREE.Mesh(
-                  new THREE.CylinderGeometry(1.24, 1.20, 2.35, 56, 1, true, arcStart, arcLen),
-                  combustorPerfMat
-                );
-                outerLiner.rotation.z = -Math.PI / 2;
-                outerLiner.position.x = 0.12;
-                engineGroup.add(outerLiner);
+                  const ballGeo = new THREE.SphereGeometry(0.038, 12, 12);
+                  for (let k = 0; k < 14; k++) {
+                    const ang = (k / 14) * Math.PI * 2;
+                    const ball = new THREE.Mesh(ballGeo, chromeSteelMat);
+                    ball.position.set(bx, Math.sin(ang) * 0.20, Math.cos(ang) * 0.20);
+                    rotorGroup.add(ball);
+                  }
+                });
 
-                const innerLiner = new THREE.Mesh(
-                  new THREE.CylinderGeometry(0.54, 0.54, 2.35, 48, 1, true, arcStart, arcLen),
-                  combustorPerfMat
-                );
-                innerLiner.rotation.z = -Math.PI / 2;
-                innerLiner.position.x = 0.12;
-                engineGroup.add(innerLiner);
+                const tunnelPts = [
+                  new THREE.Vector2(0.30, -1.56),
+                  new THREE.Vector2(0.36, -1.56),
+                  new THREE.Vector2(0.36, 1.48),
+                  new THREE.Vector2(0.30, 1.48)
+                ];
+                engineGroup.add(makeRevolvedMesh(tunnelPts, 56, darkTitaniumMat));
 
-                // Annular combustion flame plasma ring
-                const glowMat = new THREE.MeshBasicMaterial({
-                  color: 0xff6b35,
+                // 7. Perforated Inconel 718 Annular Combustor & Volumetric Swirl Flames (x: -1.08 to +1.36)
+                const outerLinerPts = [
+                  new THREE.Vector2(1.06, -1.08),
+                  new THREE.Vector2(1.24, -0.82),
+                  new THREE.Vector2(1.24, 1.12),
+                  new THREE.Vector2(1.12, 1.38),
+                  new THREE.Vector2(1.08, 1.38),
+                  new THREE.Vector2(1.20, 1.10),
+                  new THREE.Vector2(1.20, -0.80),
+                  new THREE.Vector2(1.02, -1.06)
+                ];
+                engineGroup.add(makeRevolvedMesh(outerLinerPts, 72, combustorPerfMat));
+
+                const innerLinerPts = [
+                  new THREE.Vector2(0.68, -1.08),
+                  new THREE.Vector2(0.54, -0.82),
+                  new THREE.Vector2(0.54, 1.12),
+                  new THREE.Vector2(0.66, 1.38),
+                  new THREE.Vector2(0.70, 1.38),
+                  new THREE.Vector2(0.58, 1.10),
+                  new THREE.Vector2(0.58, -0.80),
+                  new THREE.Vector2(0.72, -1.06)
+                ];
+                engineGroup.add(makeRevolvedMesh(innerLinerPts, 64, combustorPerfMat));
+
+                // 12 Vaporizer Fuel Swirl Tubes + Volumetric Additive Plasma Core
+                combustorPlasma = new THREE.Group();
+                const flameJetGeo = new THREE.ConeGeometry(0.17, 1.45, 20, 1, true);
+                flameJetGeo.rotateZ(-Math.PI / 2);
+                const flameJetMat = new THREE.MeshBasicMaterial({
+                  color: 0xff6a1a,
                   transparent: true,
-                  opacity: isCutaway ? 0.78 : 0.45,
+                  opacity: isCutaway ? 0.34 : 0.16,
+                  blending: THREE.AdditiveBlending,
+                  depthWrite: false,
                   side: THREE.DoubleSide
                 });
-                const flameGeo = new THREE.TorusGeometry(0.88, 0.24, 20, 56, arcLen);
-                combustorGlow = new THREE.Mesh(flameGeo, glowMat);
-                combustorGlow.rotation.y = Math.PI / 2;
-                combustorGlow.rotation.x = arcStart;
-                combustorGlow.position.x = 0.15;
-                engineGroup.add(combustorGlow);
 
-                combustorLight = new THREE.PointLight(0xff5b35, 3.2, 8);
-                combustorLight.position.set(0.2, 0, 0);
+                for (let i = 0; i < 12; i++) {
+                  const ang = (i / 12) * Math.PI * 2;
+                  if (isVisibleInShell(ang)) {
+                    const vap = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.055, 0.34, 14), inconelStatorMat);
+                    vap.rotation.z = -Math.PI / 2;
+                    vap.position.set(-0.92, Math.sin(ang) * 0.88, Math.cos(ang) * 0.88);
+                    engineGroup.add(vap);
+                  }
+                  const jet = new THREE.Mesh(flameJetGeo, flameJetMat);
+                  jet.position.set(-0.10, Math.sin(ang) * 0.88, Math.cos(ang) * 0.88);
+                  combustorPlasma.add(jet);
+                }
+
+                // Soft inner plasma sheath
+                const plasmaShellPts = [
+                  new THREE.Vector2(0.88, -0.78),
+                  new THREE.Vector2(0.95, 0.05),
+                  new THREE.Vector2(0.88, 1.05)
+                ];
+                const plasmaMat = new THREE.MeshBasicMaterial({
+                  color: 0xff9436,
+                  transparent: true,
+                  opacity: isCutaway ? 0.28 : 0.14,
+                  blending: THREE.AdditiveBlending,
+                  depthWrite: false,
+                  side: THREE.DoubleSide
+                });
+                combustorInnerRing = makeRevolvedMesh(plasmaShellPts, 56, plasmaMat);
+                combustorPlasma.add(combustorInnerRing);
+                engineGroup.add(combustorPlasma);
+
+                combustorLight = new THREE.PointLight(0xff5b1a, 3.6, 6.5);
+                combustorLight.position.set(0.15, 0, 0);
                 engineGroup.add(combustorLight);
 
-                // 8. Turbine NGV Stator & 23-Blade Axial Turbine Wheel (x: +1.55 to +2.10)
+                // 8. Inconel 718 NGV Stator & 23-Blade Lofted Airfoil Axial Turbine (x: +1.48 to +2.06)
+                const ngvBladeGeo = createAirfoilBladeGeometry(0.26, 0.44, 0.66, -0.58, -0.44, 0.05);
                 for (let i = 0; i < 19; i++) {
                   const ang = (i / 19) * Math.PI * 2;
-                  if (isCutaway && (ang < arcStart || ang > arcStart + arcLen)) continue;
-                  const ngv = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.42, 0.026), inconelMat);
-                  ngv.position.set(1.52, Math.cos(ang) * 0.92, Math.sin(ang) * 0.92);
-                  ngv.rotation.x = ang;
-                  ngv.rotation.y = -0.42;
+                  if (!isVisibleInShell(ang)) continue;
+                  const ngv = new THREE.Mesh(ngvBladeGeo, inconelStatorMat);
+                  ngv.rotation.x = -ang;
+                  ngv.position.x = 1.54;
                   engineGroup.add(ngv);
                 }
 
-                const turbineHub = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.64, 0.34, 48), inconelMat);
-                turbineHub.rotation.z = -Math.PI / 2;
-                turbineHub.position.x = 1.92;
-                rotorGroup.add(turbineHub);
+                // Axial Turbine Hub Disc (full 360° rotor)
+                const turbDiscPts = [
+                  new THREE.Vector2(0.22, 1.78),
+                  new THREE.Vector2(0.66, 1.78),
+                  new THREE.Vector2(0.66, 2.04),
+                  new THREE.Vector2(0.22, 2.04)
+                ];
+                const turbDiscGeo = new THREE.LatheGeometry(turbDiscPts, 64);
+                turbDiscGeo.rotateZ(-Math.PI / 2);
+                rotorGroup.add(new THREE.Mesh(turbDiscGeo, inconelStatorMat));
 
-                const turbineBlades = 23;
-                for (let i = 0; i < turbineBlades; i++) {
-                  const ang = (i / turbineBlades) * Math.PI * 2;
-                  const tBlade = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.48, 0.024), inconelMat);
-                  tBlade.position.set(1.92, Math.cos(ang) * 0.92, Math.sin(ang) * 0.92);
-                  tBlade.rotation.x = ang;
-                  tBlade.rotation.y = 0.46;
-                  rotorGroup.add(tBlade);
+                const turbBladeGeo = createAirfoilBladeGeometry(0.26, 0.46, 0.65, 0.36, 0.62, -0.055);
+                const turbCount = 23;
+                for (let i = 0; i < turbCount; i++) {
+                  const ang = (i / turbCount) * Math.PI * 2;
+                  const tb = new THREE.Mesh(turbBladeGeo, turbineGlowMat);
+                  tb.rotation.x = -ang;
+                  tb.position.x = 1.91;
+                  rotorGroup.add(tb);
                 }
 
-                // 9. Exhaust Tailcone Bullet & Dynamic Thrust Plume (x: +2.12 to +5.1)
+                // 9. Convergent Exhaust Tailcone, Struts & Mach Shock-Diamond Plume (x: +2.08 to +5.4)
                 const tailconePts = [
-                  new THREE.Vector2(0.62, 2.12),
-                  new THREE.Vector2(0.46, 2.68),
-                  new THREE.Vector2(0.22, 3.18),
-                  new THREE.Vector2(0.0, 3.55)
+                  new THREE.Vector2(0.62, 2.08),
+                  new THREE.Vector2(0.52, 2.55),
+                  new THREE.Vector2(0.32, 3.05),
+                  new THREE.Vector2(0.11, 3.45),
+                  new THREE.Vector2(0.0, 3.62)
                 ];
-                const tailconeGeo = new THREE.LatheGeometry(tailconePts, 48);
-                tailconeGeo.rotateZ(-Math.PI / 2);
-                engineGroup.add(new THREE.Mesh(tailconeGeo, darkAnodizedMat));
+                const tailGeo = new THREE.LatheGeometry(tailconePts, 56);
+                tailGeo.rotateZ(-Math.PI / 2);
+                engineGroup.add(new THREE.Mesh(tailGeo, darkTitaniumMat));
 
-                const outerPlumeGeo = new THREE.ConeGeometry(0.84, 2.3, 40, 1, true);
-                outerPlumeGeo.rotateZ(-Math.PI / 2);
-                exhaustOuter = new THREE.Mesh(outerPlumeGeo, new THREE.MeshBasicMaterial({
-                  color: 0xff5b35,
-                  transparent: true,
-                  opacity: 0.24,
-                  side: THREE.DoubleSide,
-                  depthWrite: false
-                }));
-                exhaustOuter.position.x = 4.45;
-                engineGroup.add(exhaustOuter);
+                for (let i = 0; i < 3; i++) {
+                  const ang = (i / 3) * Math.PI * 2 + Math.PI * 0.16;
+                  if (!isVisibleInShell(ang)) continue;
+                  const tStrut = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.56, 0.036), inconelStatorMat);
+                  tStrut.position.set(2.38, Math.sin(ang) * 0.80, Math.cos(ang) * 0.80);
+                  tStrut.rotation.x = -ang;
+                  engineGroup.add(tStrut);
+                }
 
-                const innerPlumeGeo = new THREE.ConeGeometry(0.46, 1.55, 32, 1, true);
-                innerPlumeGeo.rotateZ(-Math.PI / 2);
-                exhaustInner = new THREE.Mesh(innerPlumeGeo, new THREE.MeshBasicMaterial({
-                  color: 0xffc870,
-                  transparent: true,
-                  opacity: 0.38,
-                  side: THREE.DoubleSide,
-                  depthWrite: false
-                }));
-                exhaustInner.position.x = 4.05;
-                engineGroup.add(exhaustInner);
+                // Volumetric Additive Exhaust Jet + 3 Mach Shock Diamonds
+                plumeOuter = new THREE.Mesh(
+                  new THREE.CylinderGeometry(0.34, 0.82, 2.35, 40, 1, true).rotateZ(-Math.PI / 2),
+                  new THREE.MeshBasicMaterial({
+                    color: 0xff5a1f,
+                    transparent: true,
+                    opacity: 0.16,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false,
+                    side: THREE.DoubleSide
+                  })
+                );
+                plumeOuter.position.x = 4.48;
+                engineGroup.add(plumeOuter);
 
-                // Subtle datum centerline & under-engine reference ring
-                const datumMat = new THREE.LineBasicMaterial({ color: 0xff5b35, transparent: true, opacity: 0.28 });
-                const datumGeo = new THREE.BufferGeometry().setFromPoints([
-                  new THREE.Vector3(-4.4, 0, 0),
-                  new THREE.Vector3(5.6, 0, 0)
-                ]);
-                engineGroup.add(new THREE.Line(datumGeo, datumMat));
+                plumeCore = new THREE.Mesh(
+                  new THREE.CylinderGeometry(0.12, 0.52, 1.65, 32, 1, true).rotateZ(-Math.PI / 2),
+                  new THREE.MeshBasicMaterial({
+                    color: 0xffb347,
+                    transparent: true,
+                    opacity: 0.24,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false,
+                    side: THREE.DoubleSide
+                  })
+                );
+                plumeCore.position.x = 4.12;
+                engineGroup.add(plumeCore);
+
+                [3.68, 4.22, 4.74].forEach((dx, idx) => {
+                  const scale = 1 - idx * 0.24;
+                  const diamond = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.24 * scale, 1),
+                    new THREE.MeshBasicMaterial({
+                      color: 0xffd27d,
+                      transparent: true,
+                      opacity: 0.42 - idx * 0.10,
+                      blending: THREE.AdditiveBlending,
+                      depthWrite: false
+                    })
+                  );
+                  diamond.scale.set(1.85, 0.82, 0.82);
+                  diamond.position.x = dx;
+                  engineGroup.add(diamond);
+                  shockDiamonds.push(diamond);
+                });
 
                 scene.add(engineGroup);
               }
@@ -593,12 +868,14 @@
               function onWindowResize() {
                 const wrap = document.getElementById('engine3dWrap');
                 if (!wrap || !renderer || !camera) return;
-                const width = wrap.clientWidth || 680;
-                const height = wrap.clientHeight || 360;
+                const width = wrap.clientWidth || 720;
+                const height = wrap.clientHeight || 384;
                 camera.aspect = width / height;
                 camera.updateProjectionMatrix();
                 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
                 renderer.setSize(width, height);
+                if (composer) composer.setSize(width, height);
+                if (bloomPass) bloomPass.resolution.set(width, height);
               }
 
               const clock = new THREE.Clock();
@@ -613,32 +890,37 @@
                 const liveRpm = parseFloat(document.documentElement.dataset.rpm || '85000');
                 const rpmRatio = Math.max(0.25, Math.min(1.2, liveRpm / 85000));
 
-                // Spin single-spool compressor + shaft + turbine assembly
+                // Spin single-spool compressor + shaft + axial turbine
                 if (rotorGroup) {
-                  rotorGroup.rotation.x += (16 * rpmRatio) * delta;
+                  rotorGroup.rotation.x += (18 * rpmRatio) * delta;
                 }
 
-                // Pulse combustor plasma & point light
-                const pulse = 0.5 + 0.5 * Math.sin(t * 7.5);
-                if (combustorGlow) {
-                  combustorGlow.material.color.setRGB(1.0, 0.36 + 0.24 * pulse * rpmRatio, 0.14);
-                  combustorGlow.material.opacity = (isCutaway ? 0.72 : 0.40) + 0.14 * pulse;
+                // Dynamic combustor flame & turbine thermal glow
+                const pulse = 0.5 + 0.5 * Math.sin(t * 9.0);
+                if (combustorInnerRing) {
+                  combustorInnerRing.material.opacity = ((isCutaway ? 0.24 : 0.12) + 0.08 * pulse) * rpmRatio;
                 }
                 if (combustorLight) {
-                  combustorLight.intensity = (2.4 + 1.4 * pulse) * rpmRatio;
+                  combustorLight.intensity = (2.8 + 1.4 * pulse) * rpmRatio;
+                }
+                if (turbineGlowMat) {
+                  turbineGlowMat.emissiveIntensity = (0.20 + 0.35 * rpmRatio + 0.08 * pulse);
                 }
 
-                // Flicker exhaust Mach plume
-                if (exhaustOuter && exhaustInner) {
-                  const flicker = 0.94 + 0.08 * Math.sin(t * 18);
-                  exhaustOuter.scale.set(rpmRatio * flicker, 0.96 + 0.04 * pulse, 0.96 + 0.04 * pulse);
-                  exhaustOuter.material.opacity = 0.20 * rpmRatio + 0.05 * pulse;
-                  exhaustInner.scale.set(rpmRatio * flicker, 1, 1);
-                  exhaustInner.material.opacity = 0.32 * rpmRatio + 0.08 * pulse;
+                // Animate Mach shock diamonds & exhaust plume
+                const flicker = 0.95 + 0.07 * Math.sin(t * 22);
+                if (plumeOuter && plumeCore) {
+                  plumeOuter.scale.set(rpmRatio * flicker, 0.96 + 0.04 * pulse, 0.96 + 0.04 * pulse);
+                  plumeCore.scale.set(rpmRatio * flicker, 1, 1);
                 }
+                shockDiamonds.forEach((d, idx) => {
+                  const s = (1 - idx * 0.24) * (0.92 + 0.12 * Math.sin(t * 16 - idx * 1.4)) * rpmRatio;
+                  d.scale.set(1.85 * s, 0.82 * s, 0.82 * s);
+                });
 
                 if (controls) controls.update();
-                renderer.render(scene, camera);
+                if (composer) composer.render();
+                else renderer.render(scene, camera);
               }
 
               // Tab switching
@@ -652,18 +934,13 @@
                   const is3D = tab.dataset.view === '3d';
                   const frame = tab.closest('.drawing-frame');
                   if (frame && is3D) frame.style.transform = '';
-                  const wrap3d = document.getElementById('engine3dWrap');
-                  wrap3d.hidden = !is3D;
+                  document.getElementById('engine3dWrap').hidden = !is3D;
                   document.getElementById('cutawayImage').hidden = is3D;
                   if (cutawayToggle) cutawayToggle.hidden = !is3D;
                   if (frameHint) frameHint.textContent = is3D ? 'DRAG TO ORBIT · SCROLL TO ZOOM' : 'SCALE –';
                   if (is3D) {
-                    // Force layout so wrap has dimensions before init3D
-                    wrap3d.style.display = '';
-                    requestAnimationFrame(() => {
-                      if (!scene) init3D();
-                      else onWindowResize();
-                    });
+                    if (!scene) init3D();
+                    requestAnimationFrame(onWindowResize);
                   }
                 });
               });
