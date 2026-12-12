@@ -94,8 +94,7 @@
 
         <nav class="portal-nav" aria-label="Portal sections">
           <button class="portal-tab is-active" type="button" data-tab="dashboard">Dashboard</button>
-          <button class="portal-tab" type="button" data-tab="assignments">Assignments</button>
-          <button class="portal-tab" type="button" data-tab="deadlines">Deadlines</button>
+          <button class="portal-tab" type="button" data-tab="assignments">Assignments &amp; Deadlines</button>
           <button class="portal-tab" type="button" data-tab="meetings">Meetings</button>
           <button class="portal-tab" type="button" data-tab="files">Files &amp; Drive</button>
         </nav>
@@ -115,12 +114,17 @@
           </div>
         </div>
 
-        <!-- ASSIGNMENTS -->
+        <!-- ASSIGNMENTS & DEADLINES -->
         <div class="portal-panel" id="panel-assignments" hidden>
           <div class="panel-head">
-            <div><h3>Assignments</h3><p class="muted">Work issued to your division (or club-wide). Attach your submission file and mark done.</p></div>
-            <button class="cta cta-ghost" id="newAssignmentBtn" type="button" hidden>+ New assignment</button>
+            <div><h3>Assignments &amp; Deadlines</h3><p class="muted">Assignments issued to your division and deadlines set by admins &amp; leads. Submit work and track due dates.</p></div>
+            <div class="panel-actions">
+              <button class="cta cta-ghost" id="newAssignmentBtn" type="button" hidden>+ New assignment</button>
+              <button class="cta cta-ghost" id="newDeadlineBtn" type="button" hidden>+ New deadline</button>
+            </div>
           </div>
+
+          <!-- Assignment form -->
           <form class="portal-form" id="assignmentForm" hidden novalidate>
             <div class="field-grid">
               <label><span>Title</span><input name="title" maxlength="90" required placeholder="e.g. Impeller CFD mesh v2"></label>
@@ -133,32 +137,32 @@
               <button class="cta cta-ghost" type="button" id="assignmentCancel">Cancel</button>
             </div>
           </form>
-          <div class="item-list" id="assignmentList"></div>
-        </div>
 
-        <!-- DEADLINES -->
-        <div class="portal-panel" id="panel-deadlines" hidden>
-          <div class="panel-head">
-            <div><h3>Deadlines</h3><p class="muted">Your personal countdowns plus club-wide dates published by officers &amp; leads.</p></div>
-            <button class="cta cta-ghost" id="newDeadlineBtn" type="button" hidden>+ Club deadline</button>
-          </div>
+          <!-- Deadline form (for admins/leads to assign deadlines) -->
           <form class="portal-form" id="deadlineForm" hidden novalidate>
             <div class="field-grid">
               <label><span>Title</span><input name="title" maxlength="90" required placeholder="e.g. BOM freeze for test cell"></label>
               <label><span>Due date</span><input name="due" type="datetime-local" required></label>
-              <label class="wide"><span>Audience</span><select name="division" id="deadlineDivision"></select></label>
+              <label class="wide"><span>Division</span><select name="division" id="deadlineDivision"></select></label>
             </div>
             <div class="submit-row">
-              <button class="cta cta-primary" type="submit">Publish deadline</button>
+              <button class="cta cta-primary" type="submit">Assign deadline</button>
               <button class="cta cta-ghost" type="button" id="deadlineCancel">Cancel</button>
             </div>
           </form>
-          <form class="portal-form inline-form" id="myDeadlineForm" novalidate>
-            <label><span>Add personal deadline</span><input name="title" maxlength="90" required placeholder="e.g. Finish Campbell diagram review"></label>
-            <label><span>Due</span><input name="due" type="datetime-local" required></label>
-            <button class="cta cta-primary cta-small" type="submit">Add</button>
-          </form>
-          <div class="item-list" id="deadlineList"></div>
+
+          <!-- Combined list -->
+          <div class="section-tabs" role="tablist" aria-label="View assignments or deadlines" style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
+            <button class="section-tab is-active" type="button" role="tab" aria-selected="true" data-view="assignments">Assignments</button>
+            <button class="section-tab" type="button" role="tab" aria-selected="false" data-view="deadlines">Deadlines</button>
+          </div>
+
+          <div class="view-panel" id="view-assignments" role="tabpanel" aria-labelledby="assignments-tab">
+            <div class="item-list" id="assignmentList"></div>
+          </div>
+          <div class="view-panel" id="view-deadlines" role="tabpanel" aria-labelledby="deadlines-tab" hidden>
+            <div class="item-list" id="deadlineList"></div>
+          </div>
         </div>
 
         <!-- MEETINGS -->

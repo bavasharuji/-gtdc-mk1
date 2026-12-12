@@ -340,12 +340,11 @@
     if (isCloud()) {
       const { data, error } = await cloud.client.from('deadlines').select('*').order('due_date', { ascending: true });
       if (error) { showToast('Could not load deadlines.'); return []; }
-      return (data || []).filter(row => row.member_id === member.id || (row.member_id === null && visibleTo(member, row.division)));
+      return (data || []).filter(row => row.member_id === null && visibleTo(member, row.division));
     }
     const store = readLocal();
-    const personal = store.deadlines.filter(d => d.userid === member.userid);
-    const club = store.deadlines.filter(d => !d.userid && visibleTo(member, d.division));
-    return personal.concat(club).sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
+    return store.deadlines.filter(d => !d.userid && visibleTo(member, d.division))
+      .sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
   }
 
   async function loadMeetings(member) {
@@ -395,6 +394,7 @@
     renderDeadlines(member);
     renderMeetings(member);
     renderFiles();
+    bindSectionTabs();
   }
 
   function renderStats(member) {
@@ -560,17 +560,16 @@
         <div class="item-top">
           <span class="item-title">${escapeHtml(d.title)}</span>
           <span class="item-tags">
-            ${d.member_id || d.userid ? '<span class="tag">personal</span>' : `<span class="tag">${escapeHtml(divisionLabel(d.division))}</span>`}
+            <span class="tag">${escapeHtml(divisionLabel(d.division))}</span>
             ${tagForDue(d.due_date, d.done)}
           </span>
         </div>
         <div class="item-meta"><span>Due ${fmtDate(d.due_date)} · ${relDue(d.due_date)}</span></div>
         <div class="item-actions">
           <button class="mini-btn" data-act="${d.done ? 'reopen' : 'done'}" type="button">${d.done ? 'Reopen' : 'Mark done'}</button>
-          ${(d.member_id === member.id || d.userid === member.userid || canPublish(member)) && (d.member_id || d.userid || canPublish(member))
-            ? '<button class="mini-btn is-danger" data-act="del" type="button">Delete</button>' : ''}
+          ${canPublish(member) ? '<button class="mini-btn is-danger" data-act="del" type="button">Delete</button>' : ''}
         </div>
-      </article>`).join('') : '<p class="list-empty">No deadlines — add a personal one above.</p>';
+      </article>`).join('') : '<p class="list-empty">No deadlines assigned yet. Officers can assign deadlines using the button above.</p>';
 
     $$('[data-act]', box).forEach(btn => btn.addEventListener('click', () => actOnDeadline(member, btn)));
   }
@@ -579,7 +578,6 @@
     const card = btn.closest('.item-card');
     const id = card.dataset.id;
     const act = btn.dataset.act;
-    const isPersonal = cache.deadlines.find(d => String(d.id) === id && (d.member_id === member.id || d.userid === member.userid));
     try {
       if (isCloud()) {
         if (act === 'done' || act === 'reopen') {
@@ -660,7 +658,7 @@
       </article>`).join('') : '<p class="list-empty">Nothing filed yet — upload the first document.</p>';
   }
 
-  /* ================= PUBLISH FORMS (officers & leads) ================= */
+  /* ================= PUBLISH FORMS (admins & leads) ================= */
   function bindPublishForms() {
     const member = currentMember();
     const show = id => { $(id).hidden = false; };
@@ -718,9 +716,9 @@
           store.deadlines.push({ id: `loc-${Date.now()}`, title: d.title.trim(), division: d.division, due_date: toIso(d.due), done: false, userid: null });
           writeLocal(store);
         }
-        showToast('Club deadline published.');
+        showToast('Deadline assigned.');
         e.target.reset(); hide('#deadlineForm');
-      } catch (err) { showToast('Could not publish — check table permissions.'); }
+      } catch (err) { showToast('Could not assign — check table permissions.'); }
       renderAll(member);
     });
 
@@ -745,27 +743,6 @@
         showToast('Meeting scheduled.');
         e.target.reset(); hide('#meetingForm');
       } catch (err) { showToast('Could not schedule — check table permissions.'); }
-      renderAll(member);
-    });
-
-    $('#myDeadlineForm').addEventListener('submit', async e => {
-      const member = currentMember();
-      e.preventDefault();
-      const d = Object.fromEntries(new FormData(e.target).entries());
-      if (!d.title.trim() || !d.due) { showToast('Title and due date are required.'); return; }
-      try {
-        if (isCloud()) {
-          const { error } = await cloud.client.from('deadlines')
-            .insert({ title: d.title.trim(), division: 'all', due_date: toIso(d.due), member_id: member.id, created_by: member.id });
-          if (error) throw error;
-        } else {
-          const store = readLocal();
-          store.deadlines.push({ id: `loc-${Date.now()}`, title: d.title.trim(), division: 'all', due_date: toIso(d.due), done: false, userid: member.userid });
-          writeLocal(store);
-        }
-        showToast('Personal deadline added.');
-        e.target.reset();
-      } catch (err) { showToast('Could not add — check table permissions.'); }
       renderAll(member);
     });
   }
@@ -857,8 +834,18 @@
   function bindTabs() {
     $$('.portal-tab').forEach(tab => tab.addEventListener('click', () => {
       $$('.portal-tab').forEach(t => t.classList.toggle('is-active', t === tab));
-      ['dashboard', 'assignments', 'deadlines', 'meetings', 'files'].forEach(name => {
+      ['dashboard', 'assignments', 'meetings', 'files'].forEach(name => {
         $(`#panel-${name}`).hidden = name !== tab.dataset.tab;
+      });
+    }));
+  }
+
+  function bindSectionTabs() {
+    $$('.section-tab').forEach(tab => tab.addEventListener('click', () => {
+      $$('.section-tab').forEach(t => t.classList.toggle('is-active', t === tab));
+      ['assignments', 'deadlines'].forEach(name => {
+        const panel = $(`#view-${name}`);
+        if (panel) panel.hidden = name !== tab.dataset.view;
       });
     }));
   }

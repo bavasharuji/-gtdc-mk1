@@ -280,6 +280,29 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
 .panel-head h3 { font-size: 22px; font-weight: 800; letter-spacing: -0.015em; }
 .muted { color: var(--muted); font-size: 14px; margin: 0; }
 
+.panel-actions {
+  display: flex; gap: 8px; flex-wrap: wrap;
+}
+
+.section-tabs {
+  display: flex; gap: 8px; flex-wrap: wrap;
+}
+.section-tab {
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.section-tab:hover { color: var(--text); border-color: var(--line-strong); }
+.section-tab.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.view-panel[hidden] { display: none; }
+
 .portal-form {
   display: grid; gap: 14px;
   padding: 18px;
