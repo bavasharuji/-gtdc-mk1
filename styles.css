@@ -1338,10 +1338,13 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   .meeting-time .meeting-hour { margin: 0; }
 }
 
-/* Keep 1200x640 frame height when cutaway SVG is hidden in 3D mode */
+/* Extended proportional frame height (top & bottom) with centered cutaway + 3D canvas */
 .drawing-frame {
-  aspect-ratio: 15 / 8;
-  min-height: 360px;
+  aspect-ratio: 1.52 / 1;
+  min-height: 480px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .drawing-header, .drawing-footer {
   z-index: 10;
@@ -1356,34 +1359,34 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   cursor: pointer;
 }
 
-/* 3D Viewer Top Aerospace HUD */
+/* Single-row Top Aerospace HUD */
 .hud-top-bar {
   position: absolute;
   left: 26px;
   right: 26px;
-  top: 60px;
-  padding-top: 8px;
+  top: 62px;
+  padding-top: 9px;
   border-top: 1px solid rgba(236, 242, 241, .08);
   z-index: 6;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: .11em;
+  font-size: 9.5px;
+  letter-spacing: .10em;
   text-transform: uppercase;
 }
 .hud-group {
   display: flex;
   align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
+  gap: 4px;
+  flex-wrap: nowrap;
   pointer-events: auto;
 }
 .hud-pill {
-  padding: 4px 8px;
+  padding: 4px 7px;
   border-radius: 999px;
   border: 1px solid rgba(236, 242, 241, .13);
   background: rgba(10, 13, 16, .78);
@@ -1391,8 +1394,9 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   -webkit-backdrop-filter: blur(8px);
   color: var(--muted);
   font: inherit;
-  letter-spacing: .10em;
+  letter-spacing: .09em;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color .2s ease, color .2s ease, background .2s ease;
 }
@@ -1408,8 +1412,8 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
 .hud-telemetry {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 11px;
+  gap: 7px;
+  padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid rgba(236, 242, 241, .11);
   background: rgba(10, 13, 16, .78);
@@ -1426,7 +1430,11 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
 .hud-telemetry .sep {
   color: rgba(236, 242, 241, .24);
 }
-@media (max-width: 860px) {
+@media (max-width: 1120px) {
   .hud-telemetry { display: none; }
+}
+@media (max-width: 860px) {
+  .drawing-frame { aspect-ratio: 4 / 3; min-height: 360px; }
+  .hud-group { flex-wrap: wrap; }
   .hud-top-bar { top: 54px; }
 }
