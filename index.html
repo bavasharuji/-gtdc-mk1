@@ -709,6 +709,7 @@
 
                 const topBar = document.createElement('div');
                 topBar.className = 'hud-top-bar';
+                topBar.hidden = !isCutaway;
                 topBar.innerHTML = `
                   <div class="hud-group" id="stationPresets">
                     <button class="hud-pill is-active" type="button" data-cam="overview">Overview</button>
@@ -1322,6 +1323,17 @@
                   isCutaway = !isCutaway;
                   cutawayToggle.setAttribute('aria-pressed', String(isCutaway));
                   cutawayToggle.textContent = isCutaway ? 'Cutaway: on' : 'Cutaway: off';
+                  const hudBar = document.querySelector('#engine3dWrap .hud-top-bar');
+                  if (hudBar) {
+                    hudBar.hidden = !isCutaway;
+                    if (!isCutaway) {
+                      hudBar.querySelectorAll('.hud-pill[data-cam]').forEach(b => {
+                        b.classList.toggle('is-active', b.dataset.cam === 'overview');
+                      });
+                      targetCamPos = CAM_PRESETS.overview.pos.clone();
+                      targetLookAt = CAM_PRESETS.overview.target.clone();
+                    }
+                  }
                   buildEngine();
                 });
               }
