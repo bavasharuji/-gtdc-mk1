@@ -343,7 +343,7 @@
             // Helper: lerp two hex colors
             function lerpColor(c1, c2, t) {
               const toArray = (c) => {
-                const num = parseInt(c.slice(1), 16);
+                const num = (typeof c === 'number' ? c : parseInt(String(c).replace('#', ''), 16));
                 return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
               };
               const from = toArray(c1), to = toArray(c2);
