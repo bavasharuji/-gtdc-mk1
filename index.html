@@ -197,17 +197,22 @@
                   const rShroud = 1.20 + t * 0.15;
                   return rHub + s * (rShroud - rHub);
                 } else if (x < 1.36) {
-                  // Strictly inside outer bypass annulus (liner outer = 1.24, casing inner = 1.42)
                   return 1.26 + s * 0.10;
+                } else if (x < 2.15) {
+                  // Directly through NGV & axial turbine blade gaps (rHub ~0.66, rShroud ~1.10)
+                  const t = (x - 1.36) / 0.79;
+                  const rHub = 1.26 - t * 0.60;
+                  const rShroud = 1.36 - t * 0.26;
+                  return rHub + s * (rShroud - rHub);
                 } else {
-                  const t = Math.min(1, (x - 1.36) / 0.54);
-                  const rHub = 1.26 - t * 0.56;
-                  const rShroud = 1.36 - t * 0.28;
+                  // Converging into exhaust nozzle along tailcone contour
+                  const t = Math.min(1, (x - 2.15) / 1.20);
+                  const rHub = 0.66 - t * 0.48;
+                  const rShroud = 1.10 - t * 0.22;
                   return rHub + s * (rShroud - rHub);
                 }
               }
 
-              // Multi-panel test-cell environment reflection map for realistic metallic anisotropy
               function createTestCellEnv(renderer) {
                 const pmrem = new THREE.PMREMGenerator(renderer);
                 const envScene = new THREE.Scene();
@@ -684,7 +689,7 @@
                 airflowGroup.visible = showAirflow;
                 airParticles = [];
 
-                const xEnd = isCutaway ? 1.88 : -2.62;
+                const xEnd = isCutaway ? 3.25 : -2.62;
 
                 const veilPts = [];
                 for (let k = 0; k <= 24; k++) {
@@ -704,12 +709,14 @@
                   const theta = sampleAirTheta(x);
                   airParticles.push({ x, psi, theta, speedScale: 0.85 + Math.random() * 0.35 });
                 }
+                const airLineColors = new Float32Array(particleCount * 6);
                 airLineGeo = new THREE.BufferGeometry();
                 airLineGeo.setAttribute('position', new THREE.BufferAttribute(airLinePositions, 3));
+                airLineGeo.setAttribute('color', new THREE.BufferAttribute(airLineColors, 3));
                 const airLineMat = new THREE.LineBasicMaterial({
-                  color: 0xaad8ff,
+                  vertexColors: true,
                   transparent: true,
-                  opacity: 0.48,
+                  opacity: 0.58,
                   blending: THREE.AdditiveBlending,
                   depthWrite: false
                 });
@@ -1210,25 +1217,68 @@
                   rotorGroup.add(tb);
                 }
 
-                // 9. Convergent Exhaust Tailcone, Struts & Volumetric GLSL Jet Flame
-                const tailconePts = [
+                // 9. Precision Inconel Turbine Rear Hub, Exhaust Struts, Scavenge Lines & Volumetric Plume
+                // Stepped turbine retaining nut & rear hub cap on the rotating spool
+                const turbNutPts = [
+                  new THREE.Vector2(0.14, 2.04),
+                  new THREE.Vector2(0.32, 2.04),
+                  new THREE.Vector2(0.32, 2.13),
+                  new THREE.Vector2(0.24, 2.18),
+                  new THREE.Vector2(0.14, 2.18)
+                ];
+                const turbNutGeo = new THREE.LatheGeometry(turbNutPts, 56);
+                turbNutGeo.rotateZ(-Math.PI / 2);
+                rotorGroup.add(new THREE.Mesh(turbNutGeo, groundSteelMat));
+
+                // Machined rear bearing hub housing & cooling fins on the tailcone root
+                const rearHubPts = [
+                  new THREE.Vector2(0.26, 2.06),
                   new THREE.Vector2(0.62, 2.08),
-                  new THREE.Vector2(0.52, 2.55),
-                  new THREE.Vector2(0.32, 3.05),
-                  new THREE.Vector2(0.11, 3.45),
+                  new THREE.Vector2(0.62, 2.24),
+                  new THREE.Vector2(0.54, 2.30),
+                  new THREE.Vector2(0.54, 2.42),
+                  new THREE.Vector2(0.46, 2.48),
+                  new THREE.Vector2(0.34, 2.86),
+                  new THREE.Vector2(0.14, 3.36),
                   new THREE.Vector2(0.0, 3.62)
                 ];
-                const tailGeo = new THREE.LatheGeometry(tailconePts, 64);
-                tailGeo.rotateZ(-Math.PI / 2);
-                engineGroup.add(new THREE.Mesh(tailGeo, darkTitaniumMat));
+                engineGroup.add(makeRevolvedMesh(rearHubPts, 72, inconelStatorMat));
 
-                for (let i = 0; i < 3; i++) {
-                  const ang = (i / 3) * Math.PI * 2 + Math.PI * 0.16;
+                // Tapered nozzle spike cap at tailcone tip
+                const spikePts = [
+                  new THREE.Vector2(0.0, 3.36),
+                  new THREE.Vector2(0.14, 3.36),
+                  new THREE.Vector2(0.0, 3.66)
+                ];
+                engineGroup.add(makeRevolvedMesh(spikePts, 48, groundSteelMat));
+
+                // 6 Contoured Exhaust Struts with root bosses bridging tailcone to outer nozzle wall
+                const strutGeo = createAirfoilBladeGeometry(0.32, 0.56, 0.54, 0.14, 0.06, 0.03);
+                for (let i = 0; i < 6; i++) {
+                  const ang = (i / 6) * Math.PI * 2 + Math.PI / 6;
                   if (!isVisibleInShell(ang)) continue;
-                  const tStrut = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.56, 0.036), inconelStatorMat);
-                  tStrut.position.set(2.38, Math.sin(ang) * 0.80, Math.cos(ang) * 0.80);
-                  tStrut.rotation.x = -ang;
-                  engineGroup.add(tStrut);
+                  const eStrut = new THREE.Mesh(strutGeo, inconelStatorMat);
+                  eStrut.rotation.x = -ang;
+                  eStrut.position.x = 2.34;
+                  engineGroup.add(eStrut);
+
+                  const rootBoss = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.064, 0.14, 14), darkTitaniumMat);
+                  rootBoss.rotation.z = -Math.PI / 2;
+                  rootBoss.position.set(2.34, Math.sin(ang) * 0.58, Math.cos(ang) * 0.58);
+                  engineGroup.add(rootBoss);
+                }
+
+                // 3 External Stainless Scavenge / Thermocouple Lines along the tailcone
+                for (let i = 0; i < 3; i++) {
+                  const ang = (i / 3) * Math.PI * 2 + 0.42;
+                  if (!isVisibleInShell(ang)) continue;
+                  const lineCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(2.14, Math.sin(ang) * 0.56, Math.cos(ang) * 0.56),
+                    new THREE.Vector3(2.55, Math.sin(ang) * 0.44, Math.cos(ang) * 0.44),
+                    new THREE.Vector3(2.98, Math.sin(ang) * 0.28, Math.cos(ang) * 0.28)
+                  ]);
+                  const lineTube = new THREE.Mesh(new THREE.TubeGeometry(lineCurve, 18, 0.014, 10, false), groundSteelMat);
+                  engineGroup.add(lineTube);
                 }
 
                 const outerJetGeo = new THREE.CylinderGeometry(0.24, 0.84, 2.75, 64, 28, true);
@@ -1288,7 +1338,7 @@
                 }
 
                 if (showAirflow && airParticles.length && airLineGeo && airLinePositions) {
-                  const xMax = isCutaway ? 1.88 : -2.62;
+                  const xMax = isCutaway ? 3.25 : -2.62;
                   for (let i = 0; i < airParticles.length; i++) {
                     const p = airParticles[i];
                     const r = getStreamRadius(p.x, p.psi);
@@ -1318,6 +1368,23 @@
                     airLinePositions[idx6 + 3] = p.x;
                     airLinePositions[idx6 + 4] = Math.sin(p.theta) * rHead;
                     airLinePositions[idx6 + 5] = Math.cos(p.theta) * rHead;
+                  }
+                  const colAttr = airLineGeo.attributes.color;
+                  if (colAttr) {
+                    const cArr = colAttr.array;
+                    for (let k = 0; k < airParticles.length; k++) {
+                      const px = airParticles[k].x;
+                      // Blend from cool intake blue (0.66, 0.86, 1.0) to warm turbine gas (1.0, 0.66, 0.24)
+                      const hotMix = Math.max(0, Math.min(1, (px - 1.25) / 0.65));
+                      const rCol = 0.66 + (1.00 - 0.66) * hotMix;
+                      const gCol = 0.86 + (0.66 - 0.86) * hotMix;
+                      const bCol = 1.00 + (0.24 - 1.00) * hotMix;
+                      const j6 = k * 6;
+                      cArr[j6] = cArr[j6 + 3] = rCol;
+                      cArr[j6 + 1] = cArr[j6 + 4] = gCol;
+                      cArr[j6 + 2] = cArr[j6 + 5] = bCol;
+                    }
+                    colAttr.needsUpdate = true;
                   }
                   airLineGeo.attributes.position.needsUpdate = true;
                 }
