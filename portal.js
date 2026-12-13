@@ -243,7 +243,6 @@ async function requireVerifiedMember(supabaseClient) {
   }
 
   function bindAuth() {
-    $('#tabLogin').addEventListener('click', () => setMode(false));
     $('#authForgot').addEventListener('click', async () => {
       if (!cloud.ready) return;
       const email = (form.querySelector('input[name=email]').value || '').trim();
