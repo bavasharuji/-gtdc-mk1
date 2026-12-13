@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=19">
   <script type="importmap">
   {
     "imports": {
@@ -110,32 +110,63 @@
 </div>
 <script>
 (function() {
-  const bar = document.getElementById('sectionViewTabs');
-  if (!bar) return;
-  const sections = Array.from(document.querySelectorAll('section, [data-section]'));
-  const matchSection = (sec, key) => {
-    const id = (sec.id || '').toLowerCase();
-    const attr = (sec.getAttribute('data-section') || '').toLowerCase();
-    const text = (sec.textContent || '').toLowerCase();
-    if (key === 'specs') return id.includes('spec') || attr.includes('spec') || text.includes('85,000 rpm') || text.includes('3.8:1');
-    if (key === 'schedule') return id.includes('sched') || id.includes('time') || attr.includes('sched') || text.includes('schedule');
-    if (key === 'lounge') return id.includes('lounge') || id.includes('portal') || id.includes('member') || attr.includes('lounge') || text.includes('lounge');
-    return true;
-  };
-  bar.querySelectorAll('.section-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const f = btn.dataset.filter;
-      bar.querySelectorAll('.section-tab').forEach(b => b.classList.toggle('is-active', b === btn));
-      sections.forEach(sec => {
-        if (sec.closest('.hero') || sec.contains(bar)) return;
-        sec.style.display = (f === 'all' || matchSection(sec, f)) ? '' : 'none';
+  function initSectionTabs() {
+    const bar = document.getElementById('sectionViewTabs');
+    if (!bar || bar.dataset.bound === '1') return;
+    bar.dataset.bound = '1';
+
+    const sections = Array.from(document.querySelectorAll('section, [data-section]')).filter(
+      sec => !sec.contains(bar) && !sec.closest('.hero')
+    );
+
+    const matchesFilter = (sec, key) => {
+      if (key === 'all') return true;
+      const id = (sec.id || '').toLowerCase();
+      const ds = (sec.getAttribute('data-section') || '').toLowerCase();
+      const heading = (sec.querySelector('h1, h2, h3')?.textContent || '').toLowerCase();
+      const blob = `${id} ${ds} ${heading}`;
+      if (key === 'specs') return /spec|85,000|3\.8:1|0\.82|1120|500\s*n|rotor|turbine|impeller|combustor/.test(blob);
+      if (key === 'schedule') return /sched|timeline|milestone|session|meeting|calendar|sprint|phase/.test(blob);
+      if (key === 'lounge') return /lounge|portal|member|team|club|crew|community/.test(blob);
+      return true;
+    };
+
+    const applyFilter = (key) => {
+      bar.querySelectorAll('.section-tab').forEach(btn => {
+        const active = btn.dataset.filter === key;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', String(active));
       });
+
+      let firstVisible = null;
+      sections.forEach(sec => {
+        const show = matchesFilter(sec, key);
+        sec.style.display = show ? '' : 'none';
+        if (show && !firstVisible && key !== 'all') {
+          firstVisible = sec;
+        }
+      });
+
+      if (firstVisible) {
+        firstVisible.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    bar.querySelectorAll('.section-tab').forEach(btn => {
+      btn.addEventListener('click', () => applyFilter(btn.dataset.filter || 'all'));
     });
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSectionTabs);
+  } else {
+    initSectionTabs();
+  }
+  window.addEventListener('load', initSectionTabs);
 })();
 </script>
 
-    <!-- HERO -->
+<!-- HERO -->
     <section class="hero section" id="home" aria-labelledby="hero-title">
       <div class="hero-backdrop" aria-hidden="true"></div>
       <div class="container hero-layout">
