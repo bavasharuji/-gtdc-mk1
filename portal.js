@@ -892,8 +892,3 @@ const member = db.members[userid];
   else init();
 })();
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', renderAssignmentDomains);
-} else {
-  renderAssignmentDomains();
-}
