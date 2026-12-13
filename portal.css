@@ -485,3 +485,9 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
   .campus-note, .primary-nav { display: none; }
   .portal-main { padding-top: 84px; }
 }
+
+.field-wrap input,
+#authForm input {
+  color: #f4f6f8;
+  -webkit-text-fill-color: #f4f6f8;
+}
