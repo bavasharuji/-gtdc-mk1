@@ -1,3 +1,12 @@
+async function requireVerifiedMember(supabaseClient) {
+  const { data: { session }, error: sessErr } = await supabaseClient.auth.getSession();
+  if (sessErr || !session || !session.user) {
+    window.location.replace('portal.html?auth=required');
+    return null;
+  }
+  return { session, user: session.user };
+}
+
 (() => {
   'use strict';
 
