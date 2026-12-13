@@ -5,10 +5,12 @@
   --panel: #101315;
   --panel-2: #15191b;
   --line: rgba(236, 242, 241, 0.13);
-  --line-soft: rgba(236, 242, 241, 0.08);
+  --line-soft: rgba(236, 242, 241, 0.11);
+  --line-strong: rgba(236, 242, 241, 0.18);
   --ink: #f3f4f0;
+  --text: var(--ink);
   --muted: #98a4a3;
-  --muted-2: #717e7d;
+  --muted-2: #8a9695;
   --orange: #ff5b35;
   --orange-2: #ff7247;
   --cyan: #8ce9ef;
@@ -173,6 +175,7 @@ h3 { font-size: clamp(22px, 2vw, 30px); line-height: 1.12; letter-spacing: -.035
 .cta-small { min-height: 40px; padding: 9px 18px; font-size: 13px; }
 .cta-primary { background: var(--orange); color: #fff; box-shadow: 0 14px 40px rgba(255,91,53,.2); }
 .cta-primary:hover { transform: translateY(-2px); background: #ff6b46; box-shadow: 0 20px 55px rgba(255,91,53,.3); }
+.cta-primary:focus-visible { outline-color: #fff; outline-offset: 4px; }
 .cta-ghost { border-color: var(--line); color: var(--ink); background: transparent; }
 .cta-ghost:hover { background: rgba(255,255,255,.08); transform: translateY(-1px); }
 .light .cta-ghost { border-color: var(--dark-line); color: var(--ink-dark); }
