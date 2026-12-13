@@ -1,3 +1,26 @@
+
+async function resolveDivisionFromMail(client, user) {
+  if (!client || !user) return null;
+  const email = (user.email || '').trim().toLowerCase();
+  const { data: byId } = await client
+    .from('profiles')
+    .select('id, userid, name, division, is_admin, is_lead, portal_role')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (byId && byId.division) return byId;
+
+  if (email) {
+    const handle = email.split('@')[0];
+    const { data: byUserId } = await client
+      .from('profiles')
+      .select('id, userid, name, division, is_admin, is_lead, portal_role')
+      .ilike('userid', handle)
+      .maybeSingle();
+    if (byUserId && byUserId.division) return byUserId;
+  }
+  return byId || null;
+}
+
 async function requireVerifiedMember(supabaseClient) {
   const { data: { session }, error: sessErr } = await supabaseClient.auth.getSession();
   if (sessErr || !session || !session.user) {
