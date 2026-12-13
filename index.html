@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=18">
   <script type="importmap">
   {
     "imports": {
@@ -102,6 +102,39 @@
   </header>
 
   <main id="main">
+<div class="section-view-tabs" id="sectionViewTabs" role="tablist" aria-label="Section focus">
+  <button class="section-tab is-active" type="button" data-filter="all">All</button>
+  <button class="section-tab" type="button" data-filter="specs">Specs</button>
+  <button class="section-tab" type="button" data-filter="schedule">Schedule</button>
+  <button class="section-tab" type="button" data-filter="lounge">Lounge</button>
+</div>
+<script>
+(function() {
+  const bar = document.getElementById('sectionViewTabs');
+  if (!bar) return;
+  const sections = Array.from(document.querySelectorAll('section, [data-section]'));
+  const matchSection = (sec, key) => {
+    const id = (sec.id || '').toLowerCase();
+    const attr = (sec.getAttribute('data-section') || '').toLowerCase();
+    const text = (sec.textContent || '').toLowerCase();
+    if (key === 'specs') return id.includes('spec') || attr.includes('spec') || text.includes('85,000 rpm') || text.includes('3.8:1');
+    if (key === 'schedule') return id.includes('sched') || id.includes('time') || attr.includes('sched') || text.includes('schedule');
+    if (key === 'lounge') return id.includes('lounge') || id.includes('portal') || id.includes('member') || attr.includes('lounge') || text.includes('lounge');
+    return true;
+  };
+  bar.querySelectorAll('.section-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.filter;
+      bar.querySelectorAll('.section-tab').forEach(b => b.classList.toggle('is-active', b === btn));
+      sections.forEach(sec => {
+        if (sec.closest('.hero') || sec.contains(bar)) return;
+        sec.style.display = (f === 'all' || matchSection(sec, f)) ? '' : 'none';
+      });
+    });
+  });
+})();
+</script>
+
     <!-- HERO -->
     <section class="hero section" id="home" aria-labelledby="hero-title">
       <div class="hero-backdrop" aria-hidden="true"></div>
@@ -153,7 +186,7 @@
               let animStarted = false;
 
               const CAM_PRESETS = {
-                overview:   { pos: new THREE.Vector3(-4.35, 2.15, 7.75), target: new THREE.Vector3(-0.25, -0.02, 0.0) },
+                overview:   { pos: new THREE.Vector3(-5.15, 2.55, 9.10), target: new THREE.Vector3(-0.25, -0.02, 0.0) },
                 intake:     { pos: new THREE.Vector3(-6.45, 1.55, 4.10), target: new THREE.Vector3(-3.85, 0.0, 0.0) },
                 compressor: { pos: new THREE.Vector3(-3.45, 1.40, 3.25), target: new THREE.Vector3(-2.15, 0.0, 0.0) },
                 combustor:  { pos: new THREE.Vector3(-0.35, 1.35, 3.60), target: new THREE.Vector3(0.15, 0.0, 0.0) },
@@ -817,10 +850,26 @@
                   controls = new OrbitControls(camera, renderer.domElement);
                   controls.enableDamping = true;
                   controls.dampingFactor = 0.065;
+                  controls.enableZoom = false;
                   controls.target.copy(CAM_PRESETS.overview.target);
                   controls.minDistance = 2.6;
-                  controls.maxDistance = 16;
+                  controls.maxDistance = 18;
                   controls.update();
+
+                  let zoomArmed = false;
+                  renderer.domElement.addEventListener('pointerdown', () => {
+                    zoomArmed = true;
+                    controls.enableZoom = true;
+                  });
+                  document.addEventListener('pointerdown', (ev) => {
+                    if (!wrap.contains(ev.target)) {
+                      zoomArmed = false;
+                      controls.enableZoom = false;
+                    }
+                  });
+                  wrap.addEventListener('mouseleave', () => {
+                    if (!zoomArmed) controls.enableZoom = false;
+                  });
 
                   controls.addEventListener('start', () => {
                     targetCamPos = null;

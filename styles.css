@@ -1414,3 +1414,77 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   .hud-group { flex-wrap: wrap; }
   .hud-top-bar { top: 54px; }
 }
+
+
+/* UI & layout polish fixes */
+:root {
+  --muted: #b6c2c4;
+}
+
+.section-view-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px auto 8px;
+  max-width: 1200px;
+  padding: 0 20px;
+}
+
+.section-tab {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(236, 242, 241, 0.18);
+  background: rgba(14, 18, 22, 0.82);
+  color: #d6dfe0;
+  font-family: var(--mono, monospace);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.section-tab.is-active {
+  border-color: rgba(255, 91, 53, 0.75);
+  background: rgba(255, 91, 53, 0.18);
+  color: #ffffff;
+}
+
+@media (max-height: 760px) and (min-width: 900px) {
+  .hero h1, .hero-title {
+    font-size: clamp(2.1rem, 4.2vw, 3.35rem) !important;
+    line-height: 1.04 !important;
+    margin-bottom: 12px !important;
+  }
+}
+
+@media (max-width: 1080px) {
+  .drawing-frame, .engine-card, .viewer-card {
+    max-width: 100%;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 860px) {
+  .hero, .hero-grid, .engine-layout, .sim-layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .drawing-frame {
+    order: 1;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+  }
+  [class*="throttle"], [id*="throttle"], .sim-controls, .controls-panel {
+    order: 2;
+    margin-top: 10px !important;
+  }
+  small, .caption, .hint, .frame-hint, .muted, [class*="label"] {
+    font-size: max(11px, 0.78rem);
+    color: #c7d1d3;
+  }
+}
+
+/* Keep .drawing-frame min-height at 0 last so cards never clip on mobile or ~1024px viewports */
+.drawing-frame {
+  min-height: 0;
+}
