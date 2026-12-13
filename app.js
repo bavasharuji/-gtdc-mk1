@@ -281,7 +281,7 @@
     handbook: {
       file: 'GTDC-MK-I_member-handbook.md',
       mime: 'text/markdown;charset=utf-8',
-      build: member => `# GTDC member handbook\n\nWelcome, ${member.name} (@${member.userid}) — this is how the club runs.\n\n## Sessions\n- Wednesdays and Saturdays, 16:30 IST, Propulsion & Turbomachinery Bay\n- RSVP on the schedule section so we can plan seating and PPE\n\n## Divisions\n- Twelve divisions, from Aerothermodynamics to Manufacturing — pick one, help others\n- Division leads own their section of the document shelf\n\n## The MK-I program\n- One engine, 500 N static thrust, built end-to-end by students\n- Everything is documented: design, manufacturing, test data\n- Ask before you machine. Measure twice, log once.\n\n## Rules\n1. Safety officer's word is final on test days\n2. No solo work in the cell — always at least two people\n3. Log every run, even the boring ones\n4. Share what you learn — that is why the shelf exists\n`
+      build: member => `# GTDC member handbook\n\nWelcome, ${member.name} (@${member.userid}) — this is how the club runs.\n\n## Sessions\n- Wednesdays and Saturdays, 16:30 IST, Propulsion & Turbomachinery Bay\n- RSVP on the schedule section so we can plan seating and PPE\n\n## Divisions\n- Twelve divisions, from Performance Cycle to Manufacturing — pick one, help others\n- Division leads own their section of the document shelf\n\n## The MK-I program\n- One engine, 500 N static thrust, built end-to-end by students\n- Everything is documented: design, manufacturing, test data\n- Ask before you machine. Measure twice, log once.\n\n## Rules\n1. Safety officer's word is final on test days\n2. No solo work in the cell — always at least two people\n3. Log every run, even the boring ones\n4. Share what you learn — that is why the shelf exists\n`
     }
   };
 
@@ -1149,9 +1149,9 @@
     const status = $('#formStatus');
     const copyButton = $('#copyApplication');
     const divisionNames = {
-      1: '01 · Aerothermodynamics & Cycle', 2: '02 · Compressor Aerodynamics', 3: '03 · Combustion & Fuel Systems', 4: '04 · Axial Turbine Design',
-      5: '05 · Rotordynamics & Bearings', 6: '06 · CAD & Mechanical Packaging', 7: '07 · CFD & Conjugate Heat Transfer', 8: '08 · Structural FEA & Vibration',
-      9: '09 · Materials & Thermal Management', 10: '10 · Control Electronics & FADEC', 11: '11 · Test Cell & Data Acquisition', 12: '12 · Manufacturing & CNC Fabrication'
+      1: '01 · Performance Cycle', 2: '02 · Compressor and Intake', 3: '03 · Electrical Generator and Power System', 4: '04 · Combustor Design',
+      5: '05 · Turbine and Exhaust Nozzle', 6: '06 · CFD Aerodynamic Analysis', 7: '07 · Structural & Rotordynamics', 8: '08 · Materials & Thermal Management',
+      9: '09 · Systems Engineering', 10: '10 · Controls and Instrumentation', 11: '11 · CAD, Integration & Manufacturing', 12: '12 · Manufacturing'
     };
     let currentDraft = '';
 

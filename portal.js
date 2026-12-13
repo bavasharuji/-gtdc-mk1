@@ -37,9 +37,9 @@ async function requireVerifiedMember(supabaseClient) {
   const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
 
   const DIVISION_SHORT = [
-    'Aerothermodynamics & Cycle', 'Compressor Aerodynamics', 'Combustion & Fuel Systems', 'Axial Turbine Design',
-    'Rotordynamics & Bearings', 'CAD & Mechanical Packaging', 'CFD & Conjugate Heat Transfer', 'Structural FEA & Vibration',
-    'Materials & Thermal Management', 'Control Electronics & FADEC', 'Test Cell & Data Acquisition', 'Manufacturing & CNC Fabrication'
+    'Performance Cycle', 'Compressor and Intake', 'Electrical Generator and Power System', 'Combustor Design',
+    'Turbine and Exhaust Nozzle', 'CFD Aerodynamic Analysis', 'Structural & Rotordynamics', 'Materials & Thermal Management',
+    'Systems Engineering', 'Controls and Instrumentation', 'CAD, Integration & Manufacturing', 'Manufacturing'
   ];
 
   /* ---------- tiny utils ---------- */
