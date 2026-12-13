@@ -1623,3 +1623,34 @@ svg text, svg tspan {
   font-size: 12px !important;
   line-height: 1.35;
 }
+
+/* Dark-theme schedule badges & action contrast override */
+.event-date {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--ink, #f4f4f5);
+}
+.event-date span {
+  color: var(--orange, #ff5b35);
+}
+.event.is-rsvp .event-date {
+  background: rgba(255, 91, 53, 0.14);
+  border-color: var(--orange, #ff5b35);
+  color: #fff;
+}
+.event.is-rsvp .event-date span {
+  color: #ffb09c;
+}
+.event-actions .link-arrow,
+.event-actions .add-calendar {
+  color: var(--ink, #e5e7eb);
+  border-bottom-color: rgba(255, 255, 255, 0.28);
+}
+.event-actions .link-arrow:hover,
+.event-actions .add-calendar:hover {
+  color: var(--orange, #ff5b35);
+  border-bottom-color: var(--orange, #ff5b35);
+}
+.rsvp-count {
+  color: var(--muted, #a1a1aa);
+}
