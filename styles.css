@@ -1514,3 +1514,112 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
 .drawing-frame {
   min-height: 0;
 }
+
+
+/* === Mobile & Small-Laptop Layout Fixes === */
+@media (max-width: 768px) {
+  .hero-grid,
+  .engine-layout,
+  .sim-layout,
+  main > section,
+  .section-wrap {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .engine-card,
+  .engine-stage,
+  .viewer-box,
+  [class*="engine-wrap"],
+  [id*="engine-view"] {
+    order: 1 !important;
+    min-height: auto !important;
+    margin-bottom: 0 !important;
+  }
+
+  [class*="throttle"],
+  [id*="throttle"],
+  .throttle-wrap,
+  .throttle-control,
+  .sim-controls,
+  .controls-panel {
+    order: 2 !important;
+    position: static !important;
+    float: none !important;
+    clear: both !important;
+    top: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    transform: none !important;
+    margin-top: 8px !important;
+    margin-bottom: 12px !important;
+    padding-top: 8px !important;
+  }
+
+  .spacer,
+  [class*="spacer"] {
+    display: none !important;
+  }
+}
+
+/* Keep hero buttons visible on small laptops */
+@media (max-width: 1366px) and (max-height: 820px) {
+  header,
+  .topbar,
+  .site-header,
+  .section-tabs,
+  .tab-bar,
+  [class*="section-tab"],
+  [class*="nav-tabs"] {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    margin-top: 0 !important;
+    margin-bottom: 6px !important;
+  }
+
+  .hero,
+  .hero-section,
+  section.hero {
+    padding-top: 12px !important;
+    padding-bottom: 16px !important;
+    min-height: auto !important;
+  }
+
+  .hero h1,
+  .hero-title {
+    margin-top: 4px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .hero p,
+  .hero-subtitle,
+  .hero-copy {
+    margin-top: 4px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .hero-actions,
+  .hero-cta,
+  .cta-group,
+  .btn-group {
+    margin-top: 8px !important;
+    gap: 10px !important;
+  }
+}
+
+/* Enforce >= 12px minimum across all UI and SVG labels */
+body, p, span, a, button, label, li, td, th, div,
+small, caption, .hint, .frame-hint, .muted,
+[class*="label"], [class*="badge"], [class*="tag"], [class*="meta"],
+svg text, svg tspan {
+  font-size: max(12px, 1em);
+}
+
+small, .caption, .hint, .frame-hint, .muted,
+[class*="label"], [class*="badge"], [class*="tag"], [class*="meta"],
+svg text, svg tspan {
+  font-size: 12px !important;
+  line-height: 1.35;
+}
