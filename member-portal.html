@@ -131,7 +131,8 @@
             </section>
 
             <section id="meetingsView" data-portal-view="meetings" aria-labelledby="meetingsTitle" hidden>
-              <div class="portal-view-head"><div><h2 id="meetingsTitle">Meeting sessions</h2><p>Division reviews, technical sessions and full-team meetings in IST.</p></div><div class="filter-tabs" role="group" aria-label="Filter meetings"><button class="is-active" type="button" data-meeting-filter="upcoming" aria-pressed="true">Upcoming</button><button type="button" data-meeting-filter="past" aria-pressed="false">Past</button><button type="button" data-meeting-filter="all" aria-pressed="false">All</button></div></div>
+              <div class="portal-view-head">
+  <button class="btn btn-primary" id="quickScheduleMeetingBtn" type="button">Schedule session</button><div><h2 id="meetingsTitle">Meeting sessions</h2><p>Division reviews, technical sessions and full-team meetings in IST.</p></div><div class="filter-tabs" role="group" aria-label="Filter meetings"><button class="is-active" type="button" data-meeting-filter="upcoming" aria-pressed="true">Upcoming</button><button type="button" data-meeting-filter="past" aria-pressed="false">Past</button><button type="button" data-meeting-filter="all" aria-pressed="false">All</button></div></div>
               <div class="meeting-list" id="meetingList"></div>
             </section>
 
@@ -175,7 +176,18 @@
       <div class="dialog-body">
         <div class="field"><label for="assignmentTitle">Assignment title</label><input id="assignmentTitle" name="title" maxlength="140" required placeholder="e.g. Impeller mesh independence study"></div>
         <div class="field"><label for="assignmentDescription">Scope and deliverable</label><textarea id="assignmentDescription" name="description" maxlength="4000" required placeholder="Required analysis, expected file format, acceptance criteria and references"></textarea></div>
-        <div class="field-row"><div class="field"><label for="assignmentDue">Deadline (IST)</label><input id="assignmentDue" name="dueAt" type="datetime-local" required></div><div class="field"><label for="assignmentAudience">Audience</label><select id="assignmentAudience" name="division" required></select></div></div>
+        <div class="field-row"><div class="field"><label for="assignmentDue">Deadline (IST)</label><input id="assignmentDue" name="dueAt" type="datetime-local" required></div><div class="field"><label for="assignmentAudience">Audience</label><div class="field">
+  <label>Domains (pick one or more)</label>
+  <div id="assignDomainsGroup" class="domain-checkbox-group">
+    <label class="domain-chip"><input type="checkbox" name="assignDomain" value="Turbine"> Turbine</label>
+    <label class="domain-chip"><input type="checkbox" name="assignDomain" value="CAD"> CAD</label>
+    <label class="domain-chip"><input type="checkbox" name="assignDomain" value="Compressor"> Compressor</label>
+    <label class="domain-chip"><input type="checkbox" name="assignDomain" value="Combustor"> Combustor</label>
+    <label class="domain-chip"><input type="checkbox" name="assignDomain" value="Materials & Thermal"> Materials &amp; Thermal</label>
+    <label class="domain-chip"><input type="checkbox" name="assignDomain" value="Performance & Cycle"> Performance &amp; Cycle</label>
+    <label class="domain-chip"><input type="checkbox" name="assignDomain" value="All"> All</label>
+  </div>
+</div></div></div>
         <p class="form-status" id="assignmentStatus" role="status" aria-live="polite"></p>
         <div class="dialog-actions"><button class="btn" type="button" data-close-dialog>Cancel</button><button class="btn btn-primary" id="assignmentPublishButton" type="submit">Publish assignment</button></div>
       </div>

@@ -349,12 +349,12 @@ async function requireVerifiedMember(supabaseClient) {
         const { data: comps } = await cloud.client.from('assignment_completions').select('*').eq('member_id', member.id);
         const doneMap = {};
         (comps || []).forEach(c => { doneMap[c.assignment_id] = c; });
-        mine = data.filter(row => visibleTo(member, row.division)).map(row => ({ ...row, author: (row.author_profile && row.author_profile.name) || 'Officer', completion: doneMap[row.id] || null }));
+        mine = data.filter(row => matchesDomainList(member, row)).map(row => ({ ...row, author: (row.author_profile && row.author_profile.name) || 'Officer', completion: doneMap[row.id] || null }));
       }
       return mine;
     }
     const store = readLocal();
-    return (store.assignments.length ? store.assignments : SAMPLE_ASSIGNMENTS).filter(a => visibleTo(member, a.division))
+    return (store.assignments.length ? store.assignments : SAMPLE_ASSIGNMENTS).filter(a => matchesDomainList(member, a))
       .map(a => ({ ...a, completion: (a.doneBy || {})[member.userid] || null }));
   }
 
@@ -487,6 +487,11 @@ async function requireVerifiedMember(supabaseClient) {
       <p>${escapeHtml(item.body)}</p></article>`;
   }
 
+  function matchesDomainList(member, item) {
+    const list = Array.isArray(item.domains) && item.domains.length ? item.domains : [item.division];
+    return list.some(d => d && visibleTo(member, d));
+  }
+
   function renderAssignments(member) {
     const box = $('#assignmentList');
     const items = cache.assignments;
@@ -495,7 +500,7 @@ async function requireVerifiedMember(supabaseClient) {
       return `<article class="item-card${done ? ' is-done' : ''}" data-id="${escapeHtml(a.id)}">
         <div class="item-top">
           <span class="item-title">${escapeHtml(a.title)}</span>
-          <span class="item-tags"><span class="tag">${escapeHtml(divisionLabel(a.division))}</span>${tagForDue(a.due_date, done)}</span>
+          <span class="item-tags">${(Array.isArray(a.domains) && a.domains.length ? a.domains : [a.division]).filter(Boolean).map(d => `<span class="tag">${escapeHtml(divisionLabel(d))}</span>`).join('')}${tagForDue(a.due_date, done)}</span>
         </div>
         ${a.body ? `<p class="item-body">${escapeHtml(a.body)}</p>` : ''}
         <div class="item-meta">
@@ -697,23 +702,36 @@ async function requireVerifiedMember(supabaseClient) {
     $('#newDeadlineBtn').addEventListener('click', () => show('#deadlineForm'));
     $('#deadlineCancel').addEventListener('click', () => hide('#deadlineForm'));
     $('#newMeetingBtn').addEventListener('click', () => show('#meetingForm'));
+    const quickScheduleBtn = $('#quickScheduleMeetingBtn');
+    if (quickScheduleBtn) {
+      quickScheduleBtn.addEventListener('click', () => {
+        show('#meetingForm');
+        const form = $('#meetingForm');
+        if (form) form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
     $('#meetingCancel').addEventListener('click', () => hide('#meetingForm'));
 
     $('#assignmentForm').addEventListener('submit', async e => {
       const member = currentMember();
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target).entries());
-      if (!d.title.trim() || !d.due) { showToast('Title and due date are required.'); return; }
+      const dueVal = d.due || d.dueAt;
+      const selectedDomains = Array.from(
+        e.target.querySelectorAll('input[name="assignDomain"]:checked')
+      ).map(box => box.value);
+      if (!d.title.trim() || !dueVal) { showToast('Title and due date are required.'); return; }
+      if (!selectedDomains.length) { showToast('Pick at least one domain.'); return; }
       try {
         if (isCloud()) {
           const { error } = await cloud.client.from('assignments')
-            .insert({ title: d.title.trim(), body: (d.body || '').trim(), division: d.division, due_date: toIso(d.due), created_by: member.id });
+            .insert({ title: d.title.trim(), body: (d.body || '').trim(), division: selectedDomains[0], domains: selectedDomains, due_date: toIso(dueVal), created_by: member.id });
           if (error) throw error;
         } else {
           const store = readLocal();
           store.assignments.unshift({
             id: `loc-${Date.now()}`, title: d.title.trim(), body: (d.body || '').trim(),
-            division: d.division, due_date: toIso(d.due), author: member.name, doneBy: {}
+            division: selectedDomains[0], domains: selectedDomains, due_date: toIso(dueVal), author: member.name, doneBy: {}
           });
           writeLocal(store);
         }
@@ -731,11 +749,11 @@ async function requireVerifiedMember(supabaseClient) {
       try {
         if (isCloud()) {
           const { error } = await cloud.client.from('deadlines')
-            .insert({ title: d.title.trim(), division: d.division, due_date: toIso(d.due), created_by: member.id, member_id: null });
+            .insert({ title: d.title.trim(), division: d.division, due_date: toIso(dueVal), created_by: member.id, member_id: null });
           if (error) throw error;
         } else {
           const store = readLocal();
-          store.deadlines.push({ id: `loc-${Date.now()}`, title: d.title.trim(), division: d.division, due_date: toIso(d.due), done: false, userid: null });
+          store.deadlines.push({ id: `loc-${Date.now()}`, title: d.title.trim(), division: d.division, due_date: toIso(dueVal), done: false, userid: null });
           writeLocal(store);
         }
         showToast('Deadline assigned.');
