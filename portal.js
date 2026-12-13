@@ -266,7 +266,7 @@ async function requireVerifiedMember(supabaseClient) {
       if (password.length < 6) { status.textContent = 'Password must be at least 6 characters.'; return; }
 
       const email = (data.email || '').trim().toLowerCase();
-      if (cloud.ready && (email || registerMode)) {
+      if (cloud.ready && email) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = 'Please add a valid email for your cloud account.'; return; }
         try {
           submit.disabled = true;
@@ -282,27 +282,13 @@ const { error } = await cloud.client.auth.signInWithPassword({ email, password }
       }
 
       const db = readMembers();
-      if (registerMode) {
-        const name = (data.name || '').trim();
-        if (name.length < 2) { status.textContent = 'Please add your full name.'; return; }
-        if (db.members[userid]) { status.textContent = 'That user ID is already taken in this browser.'; return; }
-        const salt = makeSalt();
-        db.members[userid] = {
-          userid, name, division: data.division || '1', avatar: '#ff5b35', salt,
-          hash: await hashPassword(password, salt), id: `GTDC-26-${Math.floor(1000 + Math.random() * 9000)}`,
-          joined: new Date().toISOString()
-        };
-        db.session = userid;
-        writeMembers(db);
-        showToast(`Welcome to GTDC, ${name.split(' ')[0]}!`);
-      } else {
-        const member = db.members[userid];
+const member = db.members[userid];
         const hash = await hashPassword(password, member ? member.salt : 'nosalt');
         if (!member || member.hash !== hash) { status.textContent = 'Wrong user ID or password.'; return; }
         db.session = userid;
         writeMembers(db);
         showToast(`Signed in as ${member.name.split(' ')[0]}.`);
-      }
+      
       boot();
     });
   }
