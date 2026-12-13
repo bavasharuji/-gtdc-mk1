@@ -121,7 +121,7 @@
             <div class="field-grid">
               <label><span>Title</span><input name="title" maxlength="90" required placeholder="e.g. Impeller CFD mesh v2"></label>
               <label><span>Due date</span><input name="due" type="datetime-local" required></label>
-              <label class="wide"><span>Division</span><select name="division" id="assignmentDivision"></select></label>
+              <div class="wide"><span>Domains (select one or more)</span><div class="domain-picker" id="assignmentDomains" role="group" aria-label="Assignment domains"></div></div>
             </div>
             <label class="wide"><span>Details</span><textarea name="body" maxlength="600" rows="3" placeholder="What needs to be delivered, in what format."></textarea></label>
             <div class="submit-row">
