@@ -101,11 +101,7 @@ async function requireVerifiedMember(supabaseClient) {
     return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
   };
 
-  async function seedDemoMember() {
-    if (cloud.ready && cloud.member) return;
-    const db = readMembers();
-    writeMembers(db);
-  }
+  async function seedDemoMember() {}
 
   /* ---------- cloud (Supabase) ---------- */
   const cloud = { client: null, ready: false, failed: false, member: null };
@@ -221,7 +217,13 @@ async function requireVerifiedMember(supabaseClient) {
       $('#emailField').hidden = false;
       $('#authForgot').hidden = false;
       note.textContent = 'Club portal connected — sign in with your Supabase member email and password.';
-    } else if (cloud.failed) {
+    
+    ['#signupTab', '#createAccountTab', '#demoBox', '#demoAccess', '#demoFill', '#demoButton',
+     '#loginUserIdField', '#signupUserIdField', '#signupPasswordField', '#signupFullNameField', '#signupDivisionField'
+    ].forEach(sel => {
+      document.querySelectorAll(sel).forEach(el => { el.hidden = true; el.style.display = 'none'; });
+    });
+  } else if (cloud.failed) {
       note.textContent = 'Cloud unreachable right now — accounts work locally in this browser.';
     } else {
       note.textContent = 'Sign in requires an active account in Supabase Users.';
@@ -896,7 +898,7 @@ async function requireVerifiedMember(supabaseClient) {
   function init() {
     fillDivisionSelects();
     bindAuth();
-    seedDemoMember();
+    // seedDemoMember() disabled for strict Supabase auth
     initCloud().then(connected => {
       if (!connected) boot();
       // when connected, boot() is triggered by the auth state callbacks
