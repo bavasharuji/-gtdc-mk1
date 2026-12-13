@@ -81,12 +81,6 @@ async function requireVerifiedMember(supabaseClient) {
   async function seedDemoMember() {
     if (cloud.ready && cloud.member) return;
     const db = readMembers();
-    if (db.members.demo_pilot) return;
-    const salt = makeSalt();
-    db.members.demo_pilot = {
-      userid: 'demo_pilot', name: 'Demo Pilot', division: '1', avatar: '#8ce9ef',
-      salt, hash: await hashPassword('gtdc2026', salt), id: 'GTDC-26-0420', joined: new Date().toISOString()
-    };
     writeMembers(db);
   }
 
@@ -150,7 +144,7 @@ async function requireVerifiedMember(supabaseClient) {
   const visibleTo = (m, division) => division === 'all' || String(division) === String(m.division) || canPublish(m);
 
   /* ---------- local fallback store (portal tables, no cloud) ---------- */
-  const localKey = 'gtdc-portal-local-v1';
+  const localKey = null;
   const readLocal = () => {
     try { const p = JSON.parse(localStorage.getItem(localKey)); if (p) return p; } catch (e) { /* empty */ }
     return { assignments: [], deadlines: [], meetings: [], files: [] };
