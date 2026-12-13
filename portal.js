@@ -189,18 +189,21 @@ async function requireVerifiedMember(supabaseClient) {
   const status = $('#authStatus');
   const submit = $('#authSubmit');
 
+  function renderAssignmentDomains() {
+    const assignBox = document.getElementById('assignmentDomains');
+    if (!assignBox) return;
+    assignBox.innerHTML = [
+      `<label class="domain-chip"><input type="checkbox" name="assignDomain" value="all"><span>Club-wide (all 12)</span></label>`
+    ].concat(DIVISION_SHORT.map((name, i) =>
+      `<label class="domain-chip"><input type="checkbox" name="assignDomain" value="${i + 1}"><span>${pad2(i + 1)} · ${name}</span></label>`
+    )).join('');
+  }
+
   function fillDivisionSelects() {
     const all = [`<option value="all">Club-wide (all 12 divisions)</option>`]
       .concat(DIVISION_SHORT.map((name, i) => `<option value="${i + 1}">${pad2(i + 1)} · ${name}</option>`)).join('');
     ['authDivision', 'deadlineDivision', 'meetingDivision'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = all; });
-    const assignBox = document.getElementById('assignmentDomains');
-    if (assignBox) {
-      assignBox.innerHTML = [
-        `<label class="domain-chip"><input type="checkbox" name="assignDomain" value="all"><span>Club-wide (all 12)</span></label>`
-      ].concat(DIVISION_SHORT.map((name, i) =>
-        `<label class="domain-chip"><input type="checkbox" name="assignDomain" value="${i + 1}"><span>${pad2(i + 1)} · ${name}</span></label>`
-      )).join('');
-    }
+    renderAssignmentDomains();
     const fileDiv = $('#fileDivision');
     if (fileDiv) fileDiv.innerHTML = DIVISION_SHORT.map((name, i) => `<option value="${i + 1}">${pad2(i + 1)} · ${name}</option>`).join('');
     const authDiv = $('#authDivision');
@@ -888,3 +891,9 @@ const member = db.members[userid];
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', renderAssignmentDomains);
+} else {
+  renderAssignmentDomains();
+}
