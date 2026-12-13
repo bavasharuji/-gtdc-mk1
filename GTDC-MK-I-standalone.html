@@ -2582,14 +2582,14 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
     compressorExit: 486,
     time: 0,
     overtemp: 0,
-    selectedStation: 2
+    selectedStation: 1
   };
 
   const REDLINE_K = 1150;   // ICD-500N hot-section limit
   const CUTOFF_K = 1180;    // FADEC automatic fuel-cut threshold
   const CUTOFF_S = 5;       // seconds above threshold before cutoff
   // Cutaway reference lines sit at these x positions (percent of the 1200-wide SVG)
-  const stationMarkers = { 2: 15.83, 3: 31.5, 4: 48.75, 5: 66.08, 8: 83.33 };
+  const stationMarkers = { 1: 15.83, 2: 31.5, 3: 48.75, 4: 66.08, 5: 83.33 };
 
   const presets = {
     idle: { throttle: 0.16, label: 'Idle stabilization' },
@@ -2599,11 +2599,11 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
   };
 
   const stations = {
-    2: { code: 'STN 02', name: 'Bellmouth intake', temperature: () => 298, pressure: () => 101 },
-    3: { code: 'STN 03', name: 'Centrifugal compressor', temperature: () => Math.round(engine.compressorExit), pressure: () => Math.round(101.3 * engine.pressureRatio) },
-    4: { code: 'STN 04', name: 'Annular combustor', temperature: () => Math.round(engine.tit), pressure: () => Math.round(101.3 * engine.pressureRatio * 0.96) },
-    5: { code: 'STN 05', name: 'Axial turbine', temperature: () => Math.round(298 + (engine.tit - 298) * 0.76), pressure: () => Math.round(101.3 + (101.3 * engine.pressureRatio - 101.3) * 0.36) },
-    8: { code: 'STN 08', name: 'Exhaust nozzle', temperature: () => Math.round(298 + (engine.tit - 298) * 0.68), pressure: () => 105 }
+    1: { code: 'STN 01', name: 'Bellmouth intake', temperature: () => 298, pressure: () => 101 },
+    2: { code: 'STN 02', name: 'Centrifugal compressor', temperature: () => Math.round(engine.compressorExit), pressure: () => Math.round(101.3 * engine.pressureRatio) },
+    3: { code: 'STN 03', name: 'Annular combustor', temperature: () => Math.round(engine.tit), pressure: () => Math.round(101.3 * engine.pressureRatio * 0.96) },
+    4: { code: 'STN 04', name: 'Axial turbine', temperature: () => Math.round(298 + (engine.tit - 298) * 0.76), pressure: () => Math.round(101.3 + (101.3 * engine.pressureRatio - 101.3) * 0.36) },
+    5: { code: 'STN 05', name: 'Exhaust nozzle', temperature: () => Math.round(298 + (engine.tit - 298) * 0.68), pressure: () => 105 }
   };
 
   const sim = {
