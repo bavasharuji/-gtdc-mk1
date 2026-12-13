@@ -799,7 +799,7 @@
                     <button class="hud-pill" type="button" data-cam="compressor">02 Comp</button>
                     <button class="hud-pill" type="button" data-cam="combustor">03 Comb</button>
                     <button class="hud-pill" type="button" data-cam="turbine">04 Turb</button>
-                    <button class="hud-pill" type="button" data-cam="nozzle">04 Nozzle</button>
+                    <button class="hud-pill" type="button" data-cam="nozzle">05 Nozzle</button>
                     <button class="hud-pill is-active" type="button" id="airflowToggle" aria-pressed="true">Airflow: on</button>
                   </div>
                 `;
@@ -1627,10 +1627,10 @@
 
             <div class="station-strip" role="group" aria-label="Engine station inspection">
               <button class="station-button is-active" type="button" data-station="1" aria-pressed="true"><span>01</span>Intake</button>
-              <button class="station-button" type="button" data-station="2" aria-pressed="false"><span>01</span>Compressor</button>
-              <button class="station-button" type="button" data-station="3" aria-pressed="false"><span>02</span>Combustor</button>
-              <button class="station-button" type="button" data-station="4" aria-pressed="false"><span>03</span>Turbine</button>
-              <button class="station-button" type="button" data-station="5" aria-pressed="false"><span>04</span>Nozzle</button>
+              <button class="station-button" type="button" data-station="2" aria-pressed="false"><span>02</span>Compressor</button>
+              <button class="station-button" type="button" data-station="3" aria-pressed="false"><span>03</span>Combustor</button>
+              <button class="station-button" type="button" data-station="4" aria-pressed="false"><span>04</span>Turbine</button>
+              <button class="station-button" type="button" data-station="5" aria-pressed="false"><span>05</span>Nozzle</button>
             </div>
 
             <div class="station-readout" aria-live="polite">
@@ -1748,14 +1748,14 @@
 
         <div class="division-grid" id="divisionGrid">
           <article class="division-card" data-category="aero"><span class="division-no">01</span><h3>Performance Cycle</h3><p>0D/1D Brayton-cycle modeling, station matching and thrust-specific fuel-consumption optimization.</p><a href="#join" data-division="1">Find your place<span aria-hidden="true">→</span></a></article>
-          <article class="division-card" data-category="aero"><span class="division-no">01</span><h3>Compressor and Intake</h3><p>Backswept centrifugal impeller profiling, radial vaned diffuser sizing and surge-margin control.</p><a href="#join" data-division="2">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="aero"><span class="division-no">02</span><h3>Compressor and Intake</h3><p>Backswept centrifugal impeller profiling, radial vaned diffuser sizing and surge-margin control.</p><a href="#join" data-division="2">Find your place<span aria-hidden="true">→</span></a></article>
           <article class="division-card" data-category="aero"><span class="division-no">03</span><h3>Electrical Generator and Power System</h3><p>Reverse-flow annular liner aerodynamics, primary-zone flame stabilization and fuel atomization.</p><a href="#join" data-division="3">Find your place<span aria-hidden="true">→</span></a></article>
-          <article class="division-card" data-category="aero"><span class="division-no">03</span><h3>Combustor Design</h3><p>Nozzle-guide-vane and axial-rotor velocity triangles for compressor shaft power extraction.</p><a href="#join" data-division="4">Find your place<span aria-hidden="true">→</span></a></article>
-          <article class="division-card" data-category="hardware"><span class="division-no">04</span><h3>Turbine and Exhaust Nozzle</h3><p>High-speed shaft critical-speed mapping, dynamic balancing and ceramic angular-contact bearings.</p><a href="#join" data-division="5">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="aero"><span class="division-no">04</span><h3>Combustor Design</h3><p>Nozzle-guide-vane and axial-rotor velocity triangles for compressor shaft power extraction.</p><a href="#join" data-division="4">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="hardware"><span class="division-no">05</span><h3>Turbine and Exhaust Nozzle</h3><p>High-speed shaft critical-speed mapping, dynamic balancing and ceramic angular-contact bearings.</p><a href="#join" data-division="5">Find your place<span aria-hidden="true">→</span></a></article>
           <article class="division-card" data-category="hardware"><span class="division-no">06</span><h3>CFD Aerodynamic Analysis</h3><p>Parametric 3D assembly architecture, tolerance stack-up and modular casing interfaces.</p><a href="#join" data-division="6">Find your place<span aria-hidden="true">→</span></a></article>
           <article class="division-card" data-category="analysis"><span class="division-no">07</span><h3>Structural &amp; Rotordynamics</h3><p>3D RANS internal flow simulation, tip-clearance leakage modeling and thermal-wall prediction.</p><a href="#join" data-division="7">Find your place<span aria-hidden="true">→</span></a></article>
           <article class="division-card" data-category="analysis"><span class="division-no">08</span><h3>Systems Engineering</h3><p>Centrifugal burst-margin verification, modal frequency separation and thermal-structural stress.</p><a href="#join" data-division="8">Find your place<span aria-hidden="true">→</span></a></article>
-          <article class="division-card" data-category="analysis"><span class="division-no">09</span><h3>Systems Engineering</h3><p>Superalloy selection, thermal-barrier coatings and internal cooling-bleed distribution.</p><a href="#join" data-division="9">Find your place<span aria-hidden="true">→</span></a></article>
+          <article class="division-card" data-category="analysis"><span class="division-no">08</span><h3>Systems Engineering</h3><p>Superalloy selection, thermal-barrier coatings and internal cooling-bleed distribution.</p><a href="#join" data-division="9">Find your place<span aria-hidden="true">→</span></a></article>
           <article class="division-card" data-category="systems"><span class="division-no">10</span><h3>Controls and Instrumentation</h3><p>Closed-loop shaft-speed governing, high-energy spark ignition sequencing and redline protection.</p><a href="#join" data-division="10">Find your place<span aria-hidden="true">→</span></a></article>
           <article class="division-card" data-category="systems"><span class="division-no">11</span><h3>CAD, Integration &amp; Manufacturing</h3><p>Static thrust load cells, multi-channel K-type thermocouple rakes and 10 kHz telemetry logging.</p><a href="#join" data-division="11">Find your place<span aria-hidden="true">→</span></a></article>
           <article class="division-card" data-category="hardware"><span class="division-no">12</span><h3>Manufacturing</h3><p>5-axis CNC impeller machining, precision sheet-metal forming and metrological inspection.</p><a href="#join" data-division="12">Find your place<span aria-hidden="true">→</span></a></article>
