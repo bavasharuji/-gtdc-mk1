@@ -183,7 +183,6 @@ async function requireVerifiedMember(supabaseClient) {
   }
 
   /* ================= AUTH UI ================= */
-  let registerMode = false;
   const authSection = $('#authSection');
   const appSection = $('#appSection');
   const form = $('#authForm');
@@ -198,17 +197,6 @@ async function requireVerifiedMember(supabaseClient) {
     if (fileDiv) fileDiv.innerHTML = DIVISION_SHORT.map((name, i) => `<option value="${i + 1}">${pad2(i + 1)} · ${name}</option>`).join('');
     const authDiv = $('#authDivision');
     if (authDiv) authDiv.innerHTML = DIVISION_SHORT.map((name, i) => `<option value="${i + 1}">${pad2(i + 1)} · ${name}</option>`).join('');
-  }
-
-  function setMode(isRegister) {
-    registerMode = isRegister;
-    $('#registerExtra').hidden = !isRegister;
-    $('#authTitle').textContent = isRegister ? 'Create member account' : 'Member access';
-    submit.textContent = isRegister ? 'Create account' : 'Sign in';
-    $('#tabLogin').classList.toggle('is-active', !isRegister);
-    $('#tabRegister').classList.toggle('is-active', !!isRegister);
-    status.textContent = '';
-    status.classList.remove('is-ok');
   }
 
   function updateAuthModeUI() {
@@ -256,7 +244,6 @@ async function requireVerifiedMember(supabaseClient) {
 
   function bindAuth() {
     $('#tabLogin').addEventListener('click', () => setMode(false));
-    $('#tabRegister').addEventListener('click', () => setMode(true));
     $('#authForgot').addEventListener('click', async () => {
       if (!cloud.ready) return;
       const email = (form.querySelector('input[name=email]').value || '').trim();
@@ -284,29 +271,11 @@ async function requireVerifiedMember(supabaseClient) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = 'Please add a valid email for your cloud account.'; return; }
         try {
           submit.disabled = true;
-          if (registerMode) {
-            const name = (data.name || '').trim();
-            if (name.length < 2) { status.textContent = 'Please add your full name.'; return; }
-            const { data: signUp, error } = await cloud.client.auth.signUp({
-              email, password, options: { data: { userid, name, division: data.division || '1' } }
-            });
-            if (error) throw error;
-            if (signUp.user) {
-              await cloud.client.from('profiles').upsert({ id: signUp.user.id, userid, name, division: data.division || '1', avatar: '#ff5b35' });
-            }
-            await refreshCloudMember();
-            if (!cloud.member) {
-              status.textContent = 'Account created! Confirm your email address, then sign in.';
-              status.classList.add('is-ok');
-              return;
-            }
-            showToast(`Welcome to GTDC, ${(cloud.member.name || userid).split(' ')[0]}!`);
-          } else {
-            const { error } = await cloud.client.auth.signInWithPassword({ email, password });
+const { error } = await cloud.client.auth.signInWithPassword({ email, password });
             if (error) { status.textContent = 'Wrong email or password.'; return; }
             await refreshCloudMember();
             showToast(`Signed in as ${(cloud.member.name || userid).split(' ')[0]}.`);
-          }
+          
         } catch (error) {
           status.textContent = (error && error.message) || 'Cloud sign-in failed — try again.';
         } finally { submit.disabled = false; }
