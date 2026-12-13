@@ -662,7 +662,21 @@ const member = db.members[userid];
       $('#newMeetingBtn').hidden = false;
     }
 
-    $('#newAssignmentBtn').addEventListener('click', () => show('#assignmentForm'));
+    $('#newAssignmentBtn').addEventListener('click', () => {
+      if (typeof renderAssignmentDomains === 'function') {
+        renderAssignmentDomains();
+      } else {
+        const assignBox = document.getElementById('assignmentDomains');
+        if (assignBox && typeof DIVISION_SHORT !== 'undefined' && typeof pad2 === 'function') {
+          assignBox.innerHTML = [
+            '<label class="domain-chip"><input type="checkbox" name="assignDomain" value="all"><span>Club-wide (all 12)</span></label>'
+          ].concat(DIVISION_SHORT.map((name, i) =>
+            `<label class="domain-chip"><input type="checkbox" name="assignDomain" value="${i + 1}"><span>${pad2(i + 1)} · ${name}</span></label>`
+          )).join('');
+        }
+      }
+      show('#assignmentForm');
+    });
     $('#assignmentCancel').addEventListener('click', () => hide('#assignmentForm'));
     $('#newDeadlineBtn').addEventListener('click', () => show('#deadlineForm'));
     $('#deadlineCancel').addEventListener('click', () => hide('#deadlineForm'));
