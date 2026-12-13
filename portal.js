@@ -59,7 +59,7 @@ async function requireVerifiedMember(supabaseClient) {
     try { const p = JSON.parse(localStorage.getItem(membersKey)); if (p && typeof p.members === 'object') return p; } catch (e) { /* empty */ }
     return { members: {}, session: null };
   };
-  const writeMembers = db => { try { localStorage.setItem(membersKey, JSON.stringify(db)); } catch (e) { /* full */ } };
+  const writeMembers = db => {};
 
   async function hashPassword(password, salt) {
     const bytes = new TextEncoder().encode(`${salt}::${password}`);
@@ -155,7 +155,7 @@ async function requireVerifiedMember(supabaseClient) {
     try { const p = JSON.parse(localStorage.getItem(localKey)); if (p) return p; } catch (e) { /* empty */ }
     return { assignments: [], deadlines: [], meetings: [], files: [] };
   };
-  const writeLocal = data => { try { localStorage.setItem(localKey, JSON.stringify(data)); } catch (e) { /* full */ } };
+  const writeLocal = data => {};
 
   const SAMPLE_ASSIGNMENTS = [
     { id: 's1', title: 'Combustor CFD — mesh independence study', division: 'all', body: 'Run the baseline case at 1.6M / 3.1M cells. Report pressure loss and exit pattern factor.', due_date: new Date(Date.now() + 6 * 86400000).toISOString(), author: 'Faculty mentor' },
@@ -238,12 +238,6 @@ async function requireVerifiedMember(supabaseClient) {
   function bindAuth() {
     $('#tabLogin').addEventListener('click', () => setMode(false));
     $('#tabRegister').addEventListener('click', () => setMode(true));
-    $('#demoFill').addEventListener('click', () => {
-      setMode(false);
-      form.querySelector('input[name=userid]').value = 'demo_pilot';
-      $('#authPassword').value = 'gtdc2026';
-      status.textContent = '';
-    });
     $('#authForgot').addEventListener('click', async () => {
       if (!cloud.ready) return;
       const email = (form.querySelector('input[name=email]').value || '').trim();
