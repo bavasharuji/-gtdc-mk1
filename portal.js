@@ -197,11 +197,11 @@ async function requireVerifiedMember(supabaseClient) {
     if (cloud.ready) {
       $('#emailField').hidden = false;
       $('#authForgot').hidden = false;
-      note.textContent = 'Club portal connected — sign in with email + password, or use the local demo: demo_pilot · gtdc2026.';
+      note.textContent = 'Club portal connected — sign in with your Supabase member email and password.';
     } else if (cloud.failed) {
       note.textContent = 'Cloud unreachable right now — accounts work locally in this browser.';
     } else {
-      note.textContent = 'Accounts live only in this browser. Use the demo — user ID demo_pilot · password gtdc2026.';
+      note.textContent = 'Sign in requires an active account in Supabase Users.';
     }
   }
 
