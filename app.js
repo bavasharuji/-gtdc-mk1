@@ -234,7 +234,7 @@
         'CH02,K-type thermocouple,STN 04,temperature,0-1300,K,BNC-2,combustor exit (TIT)',
         'CH03,K-type thermocouple,STN 05,temperature,0-1100,K,BNC-3,turbine exit',
         'CH04,Piezo-resistive,STN 03,pressure,0-500,kPa,D9-1,OPR derivation',
-        'CH05,Piezo-resistive,STN 08,pressure,0-200,kPa,D9-2,nozzle static',
+        'CH05,Piezo-resistive,STN 05,pressure,0-200,kPa,D9-2,nozzle static',
         'CH06,Load cell S-type,THRUST FRAME,force,0-1000,N,D9-3,calibrated Jan 2026',
         'CH07,Optical RPM,ZERO-SPEED PICKUP,speed,0-120000,RPM,BNC-4,target wheel 60T',
         'CH08,Fuel flow turbine meter,FUEL LINE,flow,0-15,g/s,BNC-5,LPG vapor line'

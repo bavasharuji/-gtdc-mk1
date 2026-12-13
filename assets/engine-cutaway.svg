@@ -74,15 +74,15 @@
     <path d="M190 118V494M378 118V494M585 118V494M793 118V494M1000 118V494"/>
   </g>
   <g text-anchor="middle">
-    <text class="station" x="190" y="91">02</text>
+    <text class="station" x="190" y="91">01</text>
     <text class="station-name" x="190" y="109">INTAKE</text>
-    <text class="station" x="378" y="91">03</text>
+    <text class="station" x="378" y="91">02</text>
     <text class="station-name" x="378" y="109">COMPRESSOR</text>
-    <text class="station" x="585" y="91">04</text>
+    <text class="station" x="585" y="91">03</text>
     <text class="station-name" x="585" y="109">COMBUSTOR</text>
-    <text class="station" x="793" y="91">05</text>
+    <text class="station" x="793" y="91">04</text>
     <text class="station-name" x="793" y="109">TURBINE</text>
-    <text class="station" x="1000" y="91">08</text>
+    <text class="station" x="1000" y="91">05</text>
     <text class="station-name" x="1000" y="109">NOZZLE</text>
   </g>
 
