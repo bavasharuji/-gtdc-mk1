@@ -1761,14 +1761,164 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 7px s
     </section>
 
     <!-- SCHEDULE -->
-    <section class="section light" id="schedule" aria-labelledby="schedule-title">
+    <section class="section dark" id="schedule" aria-labelledby="schedule-title">
       <div class="container">
         <div class="section-intro two-col reveal">
           
-          <p class="lead">Sessions repeat weekly during term. RSVPs are stored only in your browser, and calendar files use Asia/Kolkata time.</p>
+          <p class="lead">Upcoming Testing, Design, and Lab sessions in IST. Toggle your RSVP directly below.</p>
         </div>
 
         
+              <div class="schedule-board" id="mainScheduleBoard" aria-live="polite"></div>
+        <script>
+        (() => {
+          const board = document.getElementById('mainScheduleBoard');
+          if (!board || board.dataset.init === '1') return;
+          board.dataset.init = '1';
+
+          const RSVP_KEY = 'gtdc_main_rsvps_v1';
+          const PORTAL_KEY = 'gtdc_portal_v1';
+          const TRACK_LABEL = { testing: 'Testing', design: 'Design', lab: 'Lab', general: 'General' };
+
+          const defaultSessions = [
+            {
+              id: 'session-testing-1',
+              title: 'Combustor & sensor rig calibration check',
+              session_type: 'testing',
+              starts_at: '2026-12-18T16:30:00+05:30',
+              location: 'Propulsion & Turbomachinery Bay · SRMIST KTR',
+              capacity: 20,
+              baseGoing: 6
+            },
+            {
+              id: 'session-design-1',
+              title: 'Radial compressor & hot-section thermal review',
+              session_type: 'design',
+              starts_at: '2026-12-20T16:30:00+05:30',
+              location: 'Aerospace Engineering Block · SRMIST KTR',
+              capacity: 18,
+              baseGoing: 9
+            },
+            {
+              id: 'session-lab-1',
+              title: 'Instrumentation & test-cell bay prep',
+              session_type: 'lab',
+              starts_at: '2026-12-23T16:30:00+05:30',
+              location: 'Propulsion & Turbomachinery Bay · SRMIST KTR',
+              capacity: 24,
+              baseGoing: 11
+            }
+          ];
+
+          const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+          }[c]));
+
+          const fmtWhen = (iso) => {
+            const dt = new Date(iso);
+            if (Number.isNaN(dt.getTime())) return 'Schedule TBA · IST';
+            return dt.toLocaleString('en-IN', {
+              timeZone: 'Asia/Kolkata',
+              weekday: 'short',
+              day: '2-digit',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false
+            }) + ' IST';
+          };
+
+          const readRsvps = () => {
+            try { return JSON.parse(localStorage.getItem(RSVP_KEY) || '{}') || {}; }
+            catch (_) { return {}; }
+          };
+
+          const writeRsvps = (obj) => {
+            try { localStorage.setItem(RSVP_KEY, JSON.stringify(obj)); } catch (_) {}
+          };
+
+          const getSessions = () => {
+            try {
+              const raw = JSON.parse(localStorage.getItem(PORTAL_KEY) || 'null');
+              if (raw && Array.isArray(raw.meetings) && raw.meetings.length) {
+                return raw.meetings.map((m, idx) => ({
+                  id: String(m.id || `portal-m-${idx}`),
+                  title: m.title || 'Club session',
+                  session_type: (m.session_type || m.sessionType || 'general').toLowerCase(),
+                  starts_at: m.starts_at || m.startsAt || '',
+                  location: m.location || 'SRMIST Kattankulathur',
+                  capacity: Number(m.capacity) || 24,
+                  baseGoing: Array.isArray(m.rsvps) ? m.rsvps.length : 0
+                }));
+              }
+            } catch (_) {}
+            return defaultSessions;
+          };
+
+          let activeTrack = 'all';
+
+          const render = () => {
+            const rsvps = readRsvps();
+            const all = getSessions();
+            const list = activeTrack === 'all'
+              ? all
+              : all.filter((s) => (s.session_type || 'general') === activeTrack);
+
+            const tracks = ['all', 'testing', 'design', 'lab'];
+            const filterHtml = `<div class="filter-row" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;">` +
+              tracks.map((t) => {
+                const label = t === 'all' ? 'All sessions' : (TRACK_LABEL[t] || t);
+                const pressed = activeTrack === t ? 'true' : 'false';
+                const cls = activeTrack === t ? 'filter-button is-active' : 'filter-button';
+                return `<button class="${cls}" type="button" data-track="${t}" aria-pressed="${pressed}">${label}</button>`;
+              }).join('') + `</div>`;
+
+            const cardsHtml = list.length ? list.map((s) => {
+              const goingFlag = Boolean(rsvps[s.id]);
+              const count = (s.baseGoing || 0) + (goingFlag ? 1 : 0);
+              const cap = s.capacity ? `/${s.capacity}` : '';
+              const badge = TRACK_LABEL[s.session_type] || 'Session';
+              return `
+                <article class="event" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;border:1px solid var(--line);border-radius:10px;background:rgba(14,17,18,0.72);margin-bottom:12px;">
+                  <div>
+                    <p class="event-time mono" style="margin:0 0 4px;font-size:12px;opacity:0.8;">${esc(badge.toUpperCase())} · ${esc(fmtWhen(s.starts_at))}</p>
+                    <h3 style="margin:0 0 4px;font-size:18px;">${esc(s.title)}</h3>
+                    <p style="margin:0;font-size:14px;opacity:0.75;">${esc(s.location)}</p>
+                  </div>
+                  <div class="event-actions" style="display:flex;align-items:center;gap:12px;">
+                    <span class="rsvp-count mono" style="font-size:13px;opacity:0.85;">${count}${cap} going</span>
+                    <button class="cta cta-ghost rsvp-button" type="button" data-rsvp-id="${esc(s.id)}" aria-pressed="${goingFlag ? 'true' : 'false'}">${goingFlag ? 'Going ✓' : 'RSVP'}</button>
+                  </div>
+                </article>`;
+            }).join('') : `<p style="opacity:0.75;">No ${esc(TRACK_LABEL[activeTrack] || '')} sessions scheduled right now.</p>`;
+
+            board.innerHTML = filterHtml + cardsHtml;
+
+            board.querySelectorAll('[data-track]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                activeTrack = btn.dataset.track || 'all';
+                render();
+              });
+            });
+
+            board.querySelectorAll('[data-rsvp-id]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const id = btn.dataset.rsvpId;
+                const next = readRsvps();
+                if (next[id]) delete next[id];
+                else next[id] = true;
+                writeRsvps(next);
+                render();
+              });
+            });
+          };
+
+          render();
+          window.addEventListener('storage', (e) => {
+            if (e.key === RSVP_KEY || e.key === PORTAL_KEY) render();
+          });
+        })();
+        </script>
       </div>
     </section>
 
