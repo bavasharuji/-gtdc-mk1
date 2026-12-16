@@ -350,7 +350,7 @@ const member = db.members[userid];
     if (isCloud()) {
       const { data, error } = await cloud.client.from('meetings').select('*').order('starts_at', { ascending: true });
       if (error) { showToast('Could not load meetings.'); return []; }
-      const rows = (data || []).filter(row => visibleTo(member, row.division));
+      const rows = (data || []).filter(row => Array.isArray(row.domains) && row.domains.length ? row.domains.some(d => visibleTo(member, d)) : visibleTo(member, row.division));
       if (!rows.length || !cloud.client) return rows;
       const ids = rows.map(r => r.id).filter(Boolean);
       const { data: rsvpRows } = await cloud.client.from('meeting_rsvps').select('*').in('meeting_id', ids);
@@ -364,7 +364,7 @@ const member = db.members[userid];
       return rows.map(r => ({ ...r, rsvps: byMeeting.get(String(r.id)) || [] }));
     }
     const store = readLocal();
-    return (store.meetings.length ? store.meetings : SAMPLE_MEETINGS).filter(m => visibleTo(member, m.division));
+    return (store.meetings.length ? store.meetings : SAMPLE_MEETINGS).filter(m => Array.isArray(m.domains) && m.domains.length ? m.domains.some(d => visibleTo(member, d)) : visibleTo(member, m.division));
   }
 
   async function loadFiles() {
