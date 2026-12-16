@@ -350,7 +350,18 @@ const member = db.members[userid];
     if (isCloud()) {
       const { data, error } = await cloud.client.from('meetings').select('*').order('starts_at', { ascending: true });
       if (error) { showToast('Could not load meetings.'); return []; }
-      return (data || []).filter(row => visibleTo(member, row.division));
+      const rows = (data || []).filter(row => visibleTo(member, row.division));
+      if (!rows.length || !cloud.client) return rows;
+      const ids = rows.map(r => r.id).filter(Boolean);
+      const { data: rsvpRows } = await cloud.client.from('meeting_rsvps').select('*').in('meeting_id', ids);
+      const byMeeting = new Map();
+      (rsvpRows || []).forEach(r => {
+        if (r.status && r.status !== 'going') return;
+        const arr = byMeeting.get(String(r.meeting_id)) || [];
+        arr.push(r);
+        byMeeting.set(String(r.meeting_id), arr);
+      });
+      return rows.map(r => ({ ...r, rsvps: byMeeting.get(String(r.id)) || [] }));
     }
     const store = readLocal();
     return (store.meetings.length ? store.meetings : SAMPLE_MEETINGS).filter(m => visibleTo(member, m.division));
