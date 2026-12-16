@@ -106,7 +106,7 @@ ul { padding: 0; list-style: none; }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 .section:last-child { border-bottom: 0; }
 .section.light { background: var(--paper); color: var(--ink-dark); border-color: var(--dark-line); }
-.section.dark { background: #07090a; }
+.section.dark { background: rgba(7, 9, 10, 0.72); }
 .section.join { background: linear-gradient(145deg, #ff5b35 0%, #ef4c24 100%); color: #fffdf8; border: 0; }
 
 .section-number {

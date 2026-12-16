@@ -98,7 +98,99 @@
     </div>
   </header>
 
-  <main id="main">
+  <canvas id="gtdcMeshBg" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0.6;"></canvas>
+<script>
+(() => {
+  const canvas = document.getElementById('gtdcMeshBg');
+  if (!canvas || canvas.dataset.init === '1') return;
+  canvas.dataset.init = '1';
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pointer = { x: null, y: null, active: false };
+  let nodes = [], w = 0, h = 0, dpr = 1;
+
+  const resize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.max(24, Math.min(68, Math.floor((w * h) / 27000)));
+    nodes = Array.from({ length: count }, (_, i) => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.32,
+      vy: (Math.random() - 0.5) * 0.32,
+      r: i % 6 === 0 ? 2.0 : 1.35,
+      warm: i % 5 === 0
+    }));
+  };
+
+  const draw = () => {
+    ctx.clearRect(0, 0, w, h);
+    const maxDist = Math.min(150, Math.max(100, Math.hypot(w, h) * 0.11));
+
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      if (!reduced) {
+        a.x += a.vx;
+        a.y += a.vy;
+        if (a.x < -10) a.x = w + 10;
+        if (a.x > w + 10) a.x = -10;
+        if (a.y < -10) a.y = h + 10;
+        if (a.y > h + 10) a.y = -10;
+
+        if (pointer.active && pointer.x !== null) {
+          const dx = pointer.x - a.x;
+          const dy = pointer.y - a.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (dist < 135) {
+            const force = (1 - dist / 135) * 0.016;
+            a.vx += (dx / dist) * force;
+            a.vy += (dy / dist) * force;
+          }
+        }
+        a.vx *= 0.992;
+        a.vy *= 0.992;
+      }
+
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist < maxDist) {
+          const alpha = (1 - dist / maxDist) * 0.18;
+          ctx.strokeStyle = `rgba(236, 242, 241, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+
+      ctx.fillStyle = a.warm ? 'rgba(255, 91, 53, 0.58)' : 'rgba(236, 242, 241, 0.45)';
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (!reduced) requestAnimationFrame(draw);
+  };
+
+  window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener('pointermove', (e) => {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.active = true;
+  }, { passive: true });
+  window.addEventListener('pointerleave', () => { pointer.active = false; }, { passive: true });
+
+  resize();
+  draw();
+})();
+</script>
+<main id="main">
 <!-- HERO -->
     <section class="hero section" id="home" aria-labelledby="hero-title">
       <div class="hero-backdrop" aria-hidden="true"></div>
