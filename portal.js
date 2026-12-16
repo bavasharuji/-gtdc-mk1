@@ -175,6 +175,9 @@ async function requireVerifiedMember(supabaseClient) {
     { id: 's2', title: 'Rotor Campbell diagram refresh', division: '5', body: 'Add the measured bearing stiffness values and re-check the 1T margin at 85k RPM.', due_date: new Date(Date.now() + 13 * 86400000).toISOString(), author: 'Division 05 lead' }
   ];
   const SAMPLE_MEETINGS = [
+    { id: 'sample-test-1', title: 'Combustor & sensor rig calibration check', agenda: 'Verify pressure transducers and thermocouple channels before cold-flow run.', division: 'all', domains: ['all'], session_type: 'testing', starts_at: '2026-12-18T16:30:00+05:30', location: 'Propulsion & Turbomachinery Bay', link: '', rsvps: [] },
+    { id: 'sample-design-1', title: 'Radial compressor & hot-section thermal review', agenda: 'Sign off impeller blade tip clearance and Inconel liner wall temps.', division: 'all', domains: ['all'], session_type: 'design', starts_at: '2026-12-20T16:30:00+05:30', location: 'Aerospace Engineering Block', link: '', rsvps: [] },
+    { id: 'sample-lab-1', title: 'Instrumentation & test-cell bay prep', agenda: 'Assemble fuel feed line and safety interlock checklist.', division: 'all', domains: ['all'], session_type: 'lab', starts_at: '2026-12-23T16:30:00+05:30', location: 'Propulsion & Turbomachinery Bay', link: '', rsvps: [] },
     { id: 'm1', title: 'Weekly lab session — static test cell', division: 'all', agenda: 'Load cell calibration review, hot-fire observer briefing.', starts_at: nextWed(16, 30), location: 'Propulsion & Turbomachinery Bay', link: '' },
     { id: 'm2', title: 'Division 05 sync — bearings & rotordynamics', division: '5', agenda: 'Bring your Campbell tables. Decide on damper spec.', starts_at: nextWed(18, 0), location: 'CAD lab 2', link: '' }
   ];
@@ -351,7 +354,8 @@ const member = db.members[userid];
       const { data, error } = await cloud.client.from('meetings').select('*').order('starts_at', { ascending: true });
       if (error) { showToast('Could not load meetings.'); return []; }
       const rows = (data || []).filter(row => Array.isArray(row.domains) && row.domains.length ? row.domains.some(d => visibleTo(member, d)) : visibleTo(member, row.division));
-      if (!rows.length || !cloud.client) return rows;
+      if (!rows.length) return SAMPLE_MEETINGS.filter(m => Array.isArray(m.domains) && m.domains.length ? m.domains.some(d => visibleTo(member, d)) : visibleTo(member, m.division));
+      if (!cloud.client) return rows;
       const ids = rows.map(r => r.id).filter(Boolean);
       const { data: rsvpRows } = await cloud.client.from('meeting_rsvps').select('*').in('meeting_id', ids);
       const byMeeting = new Map();
@@ -677,11 +681,20 @@ const member = db.members[userid];
     renderMeetings(member);
   }
 
+  let activeMeetingTrack = 'all';
+
   function renderMeetings(member) {
     const box = $('#meetingList');
     const now = Date.now();
-    const sorted = cache.meetings.slice().sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
-    box.innerHTML = sorted.length ? sorted.map(m => {
+    const filtered = activeMeetingTrack === 'all'
+      ? cache.meetings
+      : cache.meetings.filter(m => String(m.session_type || m.sessionType || 'general').toLowerCase() === activeMeetingTrack);
+    const sorted = filtered.slice().sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+    const trackBar = `<div class="filter-row" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">` +
+      [['all', 'All'], ['testing', 'Testing'], ['design', 'Design'], ['lab', 'Lab']].map(([key, label]) =>
+        `<button class="mini-btn${activeMeetingTrack === key ? ' is-active' : ''}" type="button" data-meeting-track="${key}">${label}</button>`
+      ).join('') + `</div>`;
+    box.innerHTML = trackBar + (sorted.length ? sorted.map(m => {
       const past = new Date(m.starts_at).getTime() < now;
       const rsvps = meetingRsvpsFor(m);
       const uid = String((member && (member.id || member.email || member.name)) || '');
@@ -708,7 +721,12 @@ const member = db.members[userid];
           ${canPublish(member) ? `<button class="mini-btn is-danger" data-del-meeting type="button">Delete</button>` : ''}
         </div>
       </article>`;
-    }).join('') : '<p class="list-empty">No meetings scheduled.</p>';
+    }).join('') : '<p class="list-empty">No sessions in this track.</p>');
+
+    $$('[data-meeting-track]', box).forEach(btn => btn.addEventListener('click', () => {
+      activeMeetingTrack = btn.dataset.meetingTrack || 'all';
+      renderMeetings(member);
+    }));
 
     $$('[data-rsvp-meeting]', box).forEach(btn => btn.addEventListener('click', () => {
       const id = btn.closest('.item-card').dataset.id;
