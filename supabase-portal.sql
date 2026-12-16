@@ -301,3 +301,38 @@ commit;
 -- update public.profiles set is_admin = true where userid = 'OFFICER_USERID';
 -- update public.profiles set is_division_lead = true where userid = 'DIVISION_LEAD_USERID';
 -- Verify a member's division before making them a division lead.
+
+-- Multi-domain support, session tracks (testing/design/lab), and member RSVPs
+alter table if exists public.meetings
+  add column if not exists domains text[] not null default array['all']::text[],
+  add column if not exists session_type text not null default 'general'
+    check (session_type in ('general', 'testing', 'design', 'lab'));
+
+create table if not exists public.meeting_rsvps (
+  meeting_id uuid not null references public.meetings(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  member_name text not null default '',
+  status text not null default 'going' check (status in ('going', 'maybe', 'declined')),
+  updated_at timestamptz not null default now(),
+  primary key (meeting_id, user_id)
+);
+
+alter table public.meeting_rsvps enable row level security;
+
+drop policy if exists "members read meeting rsvps" on public.meeting_rsvps;
+create policy "members read meeting rsvps" on public.meeting_rsvps
+  for select to authenticated using (true);
+
+drop policy if exists "members upsert own rsvp" on public.meeting_rsvps;
+create policy "members upsert own rsvp" on public.meeting_rsvps
+  for insert to authenticated with check (auth.uid() = user_id);
+
+drop policy if exists "members update own rsvp" on public.meeting_rsvps;
+create policy "members update own rsvp" on public.meeting_rsvps
+  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "members delete own rsvp" on public.meeting_rsvps;
+create policy "members delete own rsvp" on public.meeting_rsvps
+  for delete to authenticated using (auth.uid() = user_id);
+
+grant select, insert, update, delete on public.meeting_rsvps to authenticated;

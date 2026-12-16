@@ -199,11 +199,23 @@ async function requireVerifiedMember(supabaseClient) {
     )).join('');
   }
 
+  function renderMeetingDomains() {
+    const box = document.getElementById('meetingDomains');
+    if (!box || typeof DIVISION_SHORT === 'undefined' || typeof pad2 !== 'function') return;
+    box.innerHTML = [
+      '<label class="domain-chip"><input type="checkbox" name="meetingDomain" value="all"><span>Club-wide (all 12)</span></label>'
+    ].concat(DIVISION_SHORT.map((name, i) =>
+      `<label class="domain-chip"><input type="checkbox" name="meetingDomain" value="${i + 1}"><span>${pad2(i + 1)} · ${name}</span></label>`
+    )).join('');
+  }
+
+
   function fillDivisionSelects() {
     const all = [`<option value="all">Club-wide (all 12 divisions)</option>`]
       .concat(DIVISION_SHORT.map((name, i) => `<option value="${i + 1}">${pad2(i + 1)} · ${name}</option>`)).join('');
     ['authDivision', 'deadlineDivision', 'meetingDivision'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = all; });
     renderAssignmentDomains();
+    renderMeetingDomains();
     const fileDiv = $('#fileDivision');
     if (fileDiv) fileDiv.innerHTML = DIVISION_SHORT.map((name, i) => `<option value="${i + 1}">${pad2(i + 1)} · ${name}</option>`).join('');
     const authDiv = $('#authDivision');
@@ -594,26 +606,103 @@ const member = db.members[userid];
     renderAll(member);
   }
 
+  
+  const SESSION_TYPE_LABELS = {
+    testing: 'Testing',
+    design: 'Design',
+    lab: 'Lab',
+    general: 'Meeting'
+  };
+
+  function meetingRsvpsFor(m) {
+    if (Array.isArray(m.rsvps)) return m.rsvps;
+    return [];
+  }
+
+  async function toggleMeetingRsvp(member, meetingId) {
+    if (!member) return;
+    const target = cache.meetings.find(item => String(item.id) === String(meetingId));
+    if (!target) return;
+    const currentList = meetingRsvpsFor(target);
+    const uid = String(member.id || member.email || member.name || 'member');
+    const existingIdx = currentList.findIndex(r => String(r.user_id || r.id) === uid);
+    const going = existingIdx === -1;
+
+    try {
+      if (isCloud() && cloud.client) {
+        if (going) {
+          const { error } = await cloud.client.from('meeting_rsvps').upsert({
+            meeting_id: meetingId,
+            user_id: member.id,
+            member_name: member.name || member.email || 'Member',
+            status: 'going'
+          });
+          if (error) throw error;
+        } else {
+          const { error } = await cloud.client.from('meeting_rsvps').delete().eq('meeting_id', meetingId).eq('user_id', member.id);
+          if (error) throw error;
+        }
+      } else {
+        const store = readLocal();
+        const list = (store.meetings || []).map(item => {
+          if (String(item.id) !== String(meetingId)) return item;
+          const prev = meetingRsvpsFor(item).filter(r => String(r.user_id || r.id) !== uid);
+          if (going) prev.push({ user_id: uid, member_name: member.name || 'Member', status: 'going' });
+          return { ...item, rsvps: prev };
+        });
+        store.meetings = list;
+        writeLocal(store);
+      }
+      if (going) {
+        target.rsvps = currentList.concat([{ user_id: uid, member_name: member.name || 'Member', status: 'going' }]);
+        showToast('RSVP confirmed.');
+      } else {
+        target.rsvps = currentList.filter(r => String(r.user_id || r.id) !== uid);
+        showToast('RSVP removed.');
+      }
+    } catch (err) {
+      showToast('Could not update RSVP — check permissions.');
+    }
+    renderMeetings(member);
+  }
+
   function renderMeetings(member) {
     const box = $('#meetingList');
     const now = Date.now();
     const sorted = cache.meetings.slice().sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
     box.innerHTML = sorted.length ? sorted.map(m => {
       const past = new Date(m.starts_at).getTime() < now;
+      const rsvps = meetingRsvpsFor(m);
+      const uid = String((member && (member.id || member.email || member.name)) || '');
+      const isGoing = rsvps.some(r => String(r.user_id || r.id) === uid);
+      const trackLabel = SESSION_TYPE_LABELS[(m.session_type || m.sessionType || 'general').toLowerCase()] || 'Meeting';
+      const domainList = Array.isArray(m.domains) && m.domains.length ? m.domains : [m.division];
+      const domainBadges = domainList.map(d => `<span class="tag">${escapeHtml(divisionLabel(d))}</span>`).join('');
+      const rsvpNames = rsvps.slice(0, 4).map(r => escapeHtml(r.member_name || r.name || 'Member')).join(', ');
+      const extraCount = rsvps.length > 4 ? ` +${rsvps.length - 4}` : '';
       return `<article class="item-card${past ? ' is-done' : ''}" data-id="${escapeHtml(m.id)}">
         <div class="item-top">
           <span class="item-title">${escapeHtml(m.title)}</span>
-          <span class="item-tags"><span class="tag">${escapeHtml(divisionLabel(m.division))}</span>${past ? '<span class="tag">past</span>' : ''}</span>
+          <span class="item-tags"><span class="tag">${escapeHtml(trackLabel)}</span>${domainBadges}${past ? '<span class="tag">past</span>' : ''}</span>
         </div>
         ${m.agenda ? `<p class="item-body">${escapeHtml(m.agenda)}</p>` : ''}
         <div class="item-meta">
           <span>${fmtDate(m.starts_at)}</span>
           ${m.location ? `<span>📍 ${escapeHtml(m.location)}</span>` : ''}
           ${m.link ? `<a href="${escapeHtml(m.link)}" target="_blank" rel="noopener">Join meeting ↗</a>` : ''}
+          <span>${rsvps.length} RSVP${rsvps.length === 1 ? '' : 's'}${rsvps.length ? ` (${rsvpNames}${extraCount})` : ''}</span>
         </div>
-        ${canPublish(member) ? `<div class="item-actions"><button class="mini-btn is-danger" data-del-meeting type="button">Delete</button></div>` : ''}
+        <div class="item-actions">
+          <button class="mini-btn${isGoing ? ' is-active' : ''}" data-rsvp-meeting type="button">${isGoing ? 'Going ✓' : 'RSVP'}</button>
+          ${canPublish(member) ? `<button class="mini-btn is-danger" data-del-meeting type="button">Delete</button>` : ''}
+        </div>
       </article>`;
     }).join('') : '<p class="list-empty">No meetings scheduled.</p>';
+
+    $$('[data-rsvp-meeting]', box).forEach(btn => btn.addEventListener('click', () => {
+      const id = btn.closest('.item-card').dataset.id;
+      toggleMeetingRsvp(member, id);
+    }));
 
     $$('[data-del-meeting]', box).forEach(btn => btn.addEventListener('click', async () => {
       const id = btn.closest('.item-card').dataset.id;
@@ -680,7 +769,7 @@ const member = db.members[userid];
     $('#assignmentCancel').addEventListener('click', () => hide('#assignmentForm'));
     $('#newDeadlineBtn').addEventListener('click', () => show('#deadlineForm'));
     $('#deadlineCancel').addEventListener('click', () => hide('#deadlineForm'));
-    $('#newMeetingBtn').addEventListener('click', () => show('#meetingForm'));
+    $('#newMeetingBtn').addEventListener('click', () => { renderMeetingDomains(); show('#meetingForm'); });
     const quickScheduleBtn = $('#quickScheduleMeetingBtn');
     if (quickScheduleBtn) {
       quickScheduleBtn.addEventListener('click', () => {
@@ -745,17 +834,21 @@ const member = db.members[userid];
       const member = currentMember();
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target).entries());
+      const checkedDomains = Array.from(e.target.querySelectorAll('input[name="meetingDomain"]:checked')).map(b => b.value);
+      const selectedDomains = checkedDomains.length ? checkedDomains : (d.division ? [d.division] : ['all']);
+      const primaryDivision = selectedDomains.includes('all') ? 'all' : selectedDomains[0];
+      const sessionType = (d.sessionType || 'general').toLowerCase();
       if (!d.title.trim() || !d.starts) { showToast('Title and start time are required.'); return; }
       try {
         if (isCloud()) {
           const { error } = await cloud.client.from('meetings')
-            .insert({ title: d.title.trim(), agenda: (d.agenda || '').trim(), division: d.division, starts_at: toIso(d.starts), location: (d.location || '').trim(), link: (d.link || '').trim(), created_by: member.id });
+            .insert({ title: d.title.trim(), agenda: (d.agenda || '').trim(), division: primaryDivision, domains: selectedDomains, session_type: sessionType, starts_at: toIso(d.starts), location: (d.location || '').trim(), link: (d.link || '').trim(), created_by: member.id });
           if (error) throw error;
         } else {
           const store = readLocal();
           store.meetings.unshift({
             id: `loc-${Date.now()}`, title: d.title.trim(), agenda: (d.agenda || '').trim(),
-            division: d.division, starts_at: toIso(d.starts), location: (d.location || '').trim(), link: (d.link || '').trim()
+            division: primaryDivision, domains: selectedDomains, session_type: sessionType, starts_at: toIso(d.starts), location: (d.location || '').trim(), link: (d.link || '').trim(), rsvps: []
           });
           writeLocal(store);
         }
