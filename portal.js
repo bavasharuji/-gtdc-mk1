@@ -291,7 +291,7 @@ async function requireVerifiedMember(supabaseClient) {
   }
 
   function bindAuth() {
-    $('#authForgot').addEventListener('click', async () => {
+    $('#authForgot')?.addEventListener('click', async () => {
       if (!cloud.ready) return;
       const email = (form.querySelector('input[name=email]').value || '').trim();
       if (!email) { status.textContent = 'Enter your email above first.'; return; }
@@ -301,9 +301,9 @@ async function requireVerifiedMember(supabaseClient) {
         status.classList.toggle('is-ok', !error);
       } catch (e) { status.textContent = 'Could not send the reset email.'; }
     });
-    $('#portalLogout').addEventListener('click', doLogout);
+    $('#portalLogout')?.addEventListener('click', doLogout);
 
-    form.addEventListener('submit', async event => {
+    form?.addEventListener('submit', async event => {
       event.preventDefault();
       const data = Object.fromEntries(new FormData(form).entries());
       const userid = (data.userid || '').trim().toLowerCase();
