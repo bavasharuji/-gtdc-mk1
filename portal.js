@@ -110,24 +110,46 @@ async function requireVerifiedMember(supabaseClient) {
     const config = window.GTDC_CONFIG || {};
     if (!config.supabaseUrl || !config.supabaseAnonKey) return Promise.resolve(false);
     return new Promise(resolve => {
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(ok);
+      };
+      const timer = setTimeout(() => {
+        cloud.failed = true;
+        done(false);
+      }, 6000);
+
       const script = document.createElement('script');
       script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
       script.onload = () => {
         try {
+          if (!window.supabase || !window.supabase.createClient) {
+            cloud.failed = true;
+            return done(false);
+          }
           cloud.client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
           cloud.ready = true;
           cloud.client.auth.onAuthStateChange((event, session) => {
             if (!session) { cloud.member = null; boot(); }
-            else refreshCloudMember().then(boot);
+            else refreshCloudMember().finally(boot);
           });
-          cloud.client.auth.getSession().then(({ data }) => {
+          Promise.race([
+            cloud.client.auth.getSession(),
+            new Promise(r => setTimeout(() => r({ data: { session: null } }), 5000))
+          ]).then(({ data }) => {
             if (data && data.session) refreshCloudMember().finally(boot);
             else boot();
-          });
-          resolve(true);
-        } catch (error) { cloud.failed = true; resolve(false); }
+          }).catch(() => boot());
+          done(true);
+        } catch (error) {
+          cloud.failed = true;
+          done(false);
+        }
       };
-      script.onerror = () => { cloud.failed = true; resolve(false); };
+      script.onerror = () => { cloud.failed = true; done(false); };
       document.head.appendChild(script);
     });
   }
@@ -1020,8 +1042,8 @@ const member = db.members[userid];
     // seedDemoMember() disabled for strict Supabase auth
     initCloud().then(connected => {
       if (!connected) boot();
-      // when connected, boot() is triggered by the auth state callbacks
-    });
+      setTimeout(boot, 1500);
+    }).catch(() => boot());
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
