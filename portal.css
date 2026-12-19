@@ -731,3 +731,57 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
   .auth-story { border-right: none; border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.08)); padding: 28px 24px; }
   .auth-panel { padding: 28px 20px 44px; }
 }
+
+/* ============================================================
+   Auth Background Texture (Subtle Telemetry Grid & Rotor Motif)
+   ============================================================ */
+.auth-screen {
+  position: relative;
+  overflow-x: clip;
+  background:
+    radial-gradient(circle at 18% 24%, rgba(255, 86, 48, 0.14), transparent 44%),
+    radial-gradient(circle at 82% 72%, rgba(255, 86, 48, 0.08), transparent 48%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    var(--ink, #0a0c0d);
+  background-size: auto, auto, 48px 48px, 48px 48px, auto;
+}
+
+.auth-story {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, rgba(255, 86, 48, 0.05), transparent 55%);
+}
+
+.auth-story::after {
+  content: "";
+  position: absolute;
+  right: -140px;
+  bottom: -140px;
+  width: 520px;
+  height: 520px;
+  pointer-events: none;
+  opacity: 0.09;
+  background:
+    repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 255, 255, 0.45) 0deg 3deg,
+      transparent 3deg 24deg
+    );
+  -webkit-mask: radial-gradient(circle, transparent 0 28%, #000 29% 68%, transparent 69%);
+  mask: radial-gradient(circle, transparent 0 28%, #000 29% 68%, transparent 69%);
+  border-radius: 50%;
+}
+
+.auth-panel {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 86, 48, 0.09), transparent 58%),
+    rgba(16, 19, 21, 0.88);
+}
+
+.auth-story > *,
+.auth-panel > * {
+  position: relative;
+  z-index: 1;
+}
