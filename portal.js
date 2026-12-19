@@ -321,7 +321,9 @@ async function requireVerifiedMember(supabaseClient) {
 const { error } = await cloud.client.auth.signInWithPassword({ email, password });
             if (error) { status.textContent = 'Wrong email or password.'; return; }
             await refreshCloudMember();
-            showToast(`Signed in as ${(cloud.member.name || userid).split(' ')[0]}.`);
+            const displayName = (cloud.member && (cloud.member.name || cloud.member.userid)) || userid || email;
+            showToast(`Signed in as ${String(displayName).split(' ')[0]}.`);
+            boot();
           
         } catch (error) {
           status.textContent = (error && error.message) || 'Cloud sign-in failed — try again.';
