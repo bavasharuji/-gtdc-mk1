@@ -251,7 +251,7 @@ async function requireVerifiedMember(supabaseClient) {
     const note = $('#authModeNote');
     if (cloud.ready) {
       $('#emailField').hidden = false;
-      $('#authForgot').hidden = false;
+      const forgot = $('#authForgot'); if (forgot) forgot.hidden = false;
       note.textContent = 'Club portal connected — sign in with your Supabase member email and password.';
     
     ['#signupTab', '#createAccountTab', '#demoBox', '#demoAccess', '#demoFill', '#demoButton',
