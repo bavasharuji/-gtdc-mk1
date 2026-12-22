@@ -210,9 +210,9 @@ async function requireVerifiedMember(supabaseClient) {
   /* ================= AUTH UI ================= */
   const authSection = $('#authSection');
   const appSection = $('#appSection');
-  const form = $('#authForm');
-  const status = $('#authStatus');
-  const submit = $('#authSubmit');
+  const form = $('#authForm') || $('#loginForm');
+  const status = $('#authStatus') || $('#loginStatus');
+  const submit = $('#authSubmit') || $('#loginButton');
 
   function renderAssignmentDomains() {
     const assignBox = document.getElementById('assignmentDomains');
@@ -1028,7 +1028,12 @@ const member = db.members[userid];
       return;
     }
     authSection.hidden = true;
-    appSection.hidden = false;
+    if (authSection) authSection.hidden = true;
+    const loginCard = document.getElementById('loginForm')?.closest('.auth-card, .auth-shell, section');
+    if (loginCard && !document.getElementById('authSection')) loginCard.hidden = true;
+    const portalView = document.getElementById('portalView');
+    if (portalView) portalView.hidden = false;
+    if (appSection) appSection.hidden = false;
     $('#welcomeTitle').textContent = `Welcome back, ${member.name.split(' ')[0]}`;
     $('#welcomeSub').textContent = `${divisionLabel(member.division)} · Member ID ${member.id}`;
     if (!booted) {
