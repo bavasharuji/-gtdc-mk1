@@ -315,11 +315,12 @@ async function requireVerifiedMember(supabaseClient) {
 
       const email = (data.email || '').trim().toLowerCase();
       const authEmail = email || (userid.includes('@') ? userid : `${userid}@srmist.edu.in`);
-      if (cloud.ready && (userid || email)) {
+      if (!cloud.ready || !cloud.client) { status.textContent = 'Account service not ready — check config/Supabase.'; return; }
+      if (userid || email) {
         try {
           submit.disabled = true;
           const { error } = await cloud.client.auth.signInWithPassword({ email: authEmail, password });
-          if (error) { status.textContent = 'Wrong user ID or password.'; return; }
+          if (error) { status.textContent = error.message || 'Wrong user ID or password.'; return; }
           await refreshCloudMember();
           const displayName = (cloud.member && (cloud.member.name || cloud.member.userid)) || userid || authEmail;
           showToast(`Signed in as ${String(displayName).split(' ')[0]}.`);
