@@ -1027,15 +1027,17 @@ const member = db.members[userid];
     if (!member) {
       const lv = document.getElementById('loginView');
       const pv = document.getElementById('portalView');
-      if (lv) { lv.hidden = false; lv.style.display = ''; }
-      if (pv) { pv.hidden = true; pv.style.display = 'none'; }
+      document.body.classList.remove('is-authenticated');
+      if (lv) lv.hidden = false;
+      if (pv) pv.hidden = true;
       updateAuthModeUI();
       return;
     }
     const lv = document.getElementById('loginView');
     const pv = document.getElementById('portalView');
-    if (lv) { lv.hidden = true; lv.style.display = 'none'; }
-    if (pv) { pv.hidden = false; pv.style.display = ''; }
+    document.body.classList.add('is-authenticated');
+    if (lv) lv.hidden = true;
+    if (pv) pv.hidden = false;
     const welcomeTitle = $('#welcomeTitle'); if (welcomeTitle) welcomeTitle.textContent = `Welcome back, ${member.name.split(' ')[0]}`;
     const welcomeSub = $('#welcomeSub'); if (welcomeSub) welcomeSub.textContent = `${divisionLabel(member.division)} · Member ID ${member.id}`;
     if (!booted) {

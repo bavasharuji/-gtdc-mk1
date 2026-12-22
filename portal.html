@@ -12,6 +12,11 @@
   <link rel="stylesheet" href="portal.css">
   <script src="config.js"></script>
   <script src="portal.js" defer></script>
+<style>
+  [hidden] { display: none !important; }
+  body.is-authenticated #loginView { display: none !important; }
+  body:not(.is-authenticated) #portalView { display: none !important; }
+</style>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -57,6 +62,7 @@
             </div>
             <p class="form-status" id="loginStatus" role="status" aria-live="polite"></p>
             <button class="btn btn-primary auth-submit" id="loginButton" type="submit">Open member dashboard</button>
+            <button class="auth-back" id="authForgot" type="button" style="margin-top:8px;background:none;border:0;cursor:pointer;padding:0;">Forgot password? Reset via official email</button>
             </form>
 
           <p class="small muted" id="cloudStatus">Connecting to the club account service…</p>
