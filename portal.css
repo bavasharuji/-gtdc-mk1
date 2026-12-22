@@ -786,7 +786,7 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
   z-index: 1;
 }
 
-/* Scoped portalView layout fix */
+/* Consolidated portalView layout overrides */
 #portalView .portal-header {
   display: flex;
   align-items: center;
@@ -798,52 +798,18 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
   align-items: center;
   gap: 10px;
 }
+#portalView .portal-header-actions .btn,
+#portalView .portal-header-actions a.btn {
+  display: inline-flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 8px;
+  white-space: nowrap;
+}
 #portalView .brand-mark {
   width: 32px;
   height: 32px;
   flex: 0 0 auto;
-}
-#portalView .btn svg,
-#portalView .portal-nav button svg,
-#portalView .stat-card svg {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-}
-#portalView .portal-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-#portalView .portal-nav button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  border-radius: 10px;
-}
-#portalView #welcomeTitle {
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  line-height: 1.15;
-}
-@media (min-width: 900px) {
-  #portalView .portal-shell {
-    display: grid;
-    grid-template-columns: 260px minmax(0, 1fr);
-    align-items: start;
-    gap: 24px;
-  }
-}
-
-/* Portal polish pass 2 */
-#portalView .portal-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 12px !important;
-  padding: 0 !important;
 }
 #portalView .member-card {
   display: flex;
@@ -853,13 +819,39 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
 #portalView .member-card small {
   display: block;
 }
-#portalView .portal-header-actions .btn,
-#portalView .portal-header-actions a.btn {
-  display: inline-flex;
+#portalView .portal-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  padding: 0;
+}
+#portalView .portal-nav button {
+  display: flex;
   align-items: center;
-  flex-direction: row;
-  gap: 8px;
-  white-space: nowrap;
+  gap: 10px;
+  width: 100%;
+  border-radius: 10px;
+}
+#portalView .btn svg,
+#portalView .portal-nav button svg,
+#portalView .stat-card svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  opacity: 0.85;
+  overflow: visible;
+}
+#portalView #welcomeTitle {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.15;
+}
+#portalView .portal-content h2,
+#portalView .portal-content h3 {
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  line-height: 1.2;
 }
 #portalView .stats-grid {
   display: grid;
@@ -869,47 +861,11 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
 #portalView .stat-card {
   text-align: left;
 }
-#portalView .portal-content h2,
-#portalView .portal-content h3 {
-  font-size: clamp(1.25rem, 2vw, 1.75rem);
-  line-height: 1.2;
-}
-
-/* Portal polish pass 3 */
-#portalView .section-head,
-#portalView .panel-head,
-#portalView .portal-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
 #portalView .stat-label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
-#portalView .stat-card svg {
-  width: 16px;
-  height: 16px;
-  opacity: 0.85;
-  overflow: visible;
-}
-
-/* Portal polish pass 4 */
-#portalView .portal-content > section > div:has(> h2):has(> a),
-#portalView .portal-content > section > header:has(> h2):has(> a),
-#portalView .section-header,
-#portalView .view-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-/* Exact panel & dashboard-grid layout */
 #portalView .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -926,11 +882,14 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
 #portalView .dashboard-grid .panel {
   margin-top: 0;
 }
-#portalView .panel-head {
+#portalView .panel-head,
+#portalView .section-head,
+#portalView .portal-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
   margin-bottom: 14px;
 }
 #portalView .panel-head h2 {
@@ -950,4 +909,12 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
 }
 #portalView .panel-link:hover {
   text-decoration: underline;
+}
+@media (min-width: 900px) {
+  #portalView .portal-shell {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+  }
 }
