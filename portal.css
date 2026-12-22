@@ -908,3 +908,46 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
   gap: 16px;
   flex-wrap: wrap;
 }
+
+/* Exact panel & dashboard-grid layout */
+#portalView .dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+#portalView .panel {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 20px;
+  margin-top: 16px;
+}
+#portalView .dashboard-grid .panel {
+  margin-top: 0;
+}
+#portalView .panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+#portalView .panel-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+#portalView .panel-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: #f97316;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#portalView .panel-link:hover {
+  text-decoration: underline;
+}
