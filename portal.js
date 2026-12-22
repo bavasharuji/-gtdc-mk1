@@ -440,11 +440,25 @@ const member = db.members[userid];
     const open = cache.assignments.filter(a => !a.completion).length;
     const upcoming = cache.deadlines.filter(d => !d.done && daysUntil(d.due_date) >= 0);
     const nextMeeting = cache.meetings.find(m => new Date(m.starts_at) > new Date());
-    $('#statGrid').innerHTML = `
-      <div class="stat-card"><dt>Open assignments</dt><dd>${open}</dd><small>${cache.assignments.length} total in view</small></div>
-      <div class="stat-card"><dt>Active deadlines</dt><dd>${upcoming.length}</dd><small>${upcoming[0] ? `next: ${fmtDay(upcoming[0].due_date)}` : 'none pending'}</small></div>
-      <div class="stat-card"><dt>Next meeting</dt><dd style="font-size:20px">${nextMeeting ? fmtDay(nextMeeting.starts_at) : '—'}</dd><small>${nextMeeting ? escapeHtml(nextMeeting.title) : 'nothing scheduled'}</small></div>
-      <div class="stat-card"><dt>Files filed</dt><dd>${cache.files.length}</dd><small>club Drive &amp; portal storage</small></div>`;
+    const setText = (sel, val) => { const el = $(sel); if (el) el.textContent = val; };
+
+    setText('#openStat', String(open));
+    setText('#openStatNote', `${cache.assignments.length} total in view`);
+    setText('#deadlineStat', upcoming[0] ? fmtDay(upcoming[0].due_date) : '—');
+    setText('#deadlineStatNote', upcoming[0] ? `${upcoming.length} active deadline${upcoming.length === 1 ? '' : 's'}` : 'No upcoming deadline');
+    setText('#meetingStat', nextMeeting ? fmtDay(nextMeeting.starts_at) : '—');
+    setText('#meetingStatNote', nextMeeting ? nextMeeting.title : 'No session scheduled');
+    setText('#fileStat', String(cache.files.length));
+    setText('#fileStatNote', 'Visible to your account');
+
+    const grid = $('#statGrid');
+    if (grid) {
+      grid.innerHTML = `
+        <div class="stat-card"><dt>Open assignments</dt><dd>${open}</dd><small>${cache.assignments.length} total in view</small></div>
+        <div class="stat-card"><dt>Active deadlines</dt><dd>${upcoming.length}</dd><small>${upcoming[0] ? `next: ${fmtDay(upcoming[0].due_date)}` : 'none pending'}</small></div>
+        <div class="stat-card"><dt>Next meeting</dt><dd style="font-size:20px">${nextMeeting ? fmtDay(nextMeeting.starts_at) : '—'}</dd><small>${nextMeeting ? escapeHtml(nextMeeting.title) : 'nothing scheduled'}</small></div>
+        <div class="stat-card"><dt>Files filed</dt><dd>${cache.files.length}</dd><small>club Drive &amp; portal storage</small></div>`;
+    }
   }
 
   function renderNext() {
@@ -455,7 +469,7 @@ const member = db.members[userid];
     if (as) rows.push(`<div class="next-item"><span><strong>${escapeHtml(as.title)}</strong><small>Assignment · ${escapeHtml(divisionLabel(as.division))}</small></span><span class="when">${fmtDate(as.due_date)}</span></div>`);
     const mt = cache.meetings.find(m => new Date(m.starts_at) > new Date());
     if (mt) rows.push(`<div class="next-item"><span><strong>${escapeHtml(mt.title)}</strong><small>Meeting</small></span><span class="when">${fmtDate(mt.starts_at)}</span></div>`);
-    $('#dashNext').innerHTML = rows.join('') || '<p class="next-empty">All clear — nothing scheduled.</p>';
+    const dashNext = $('#dashNext'); if (dashNext) dashNext.innerHTML = rows.join('') || '<p class="next-empty">All clear — nothing scheduled.</p>';
   }
 
   const SAMPLE_ANNOUNCEMENTS = [
