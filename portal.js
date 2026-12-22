@@ -268,7 +268,7 @@ async function requireVerifiedMember(supabaseClient) {
 
   function updateUserChrome(member) {
     const chip = $('#portalUserChip');
-    const logout = $('#portalLogout');
+    const logout = $('#portalLogout') || $('#logoutButton');
     if (member) {
       if (chip) chip.hidden = false; if (logout) logout.hidden = false;
       if (chip) if (chip) chip.textContent = `@${member.userid}`;
@@ -300,7 +300,7 @@ async function requireVerifiedMember(supabaseClient) {
         status.classList.toggle('is-ok', !error);
       } catch (e) { status.textContent = 'Could not send the reset email.'; }
     });
-    $('#portalLogout')?.addEventListener('click', doLogout);
+    ($('#portalLogout') || $('#logoutButton'))?.addEventListener('click', doLogout);
 
     form?.addEventListener('submit', async event => {
       event.preventDefault();
@@ -434,6 +434,7 @@ const member = db.members[userid];
     renderMeetings(member);
     renderFiles();
     bindSectionTabs();
+    bindPortalActions();
   }
 
   function renderStats(member) {
@@ -1015,6 +1016,28 @@ const member = db.members[userid];
   }
 
   /* ================= SHELL ================= */
+/* GTDC data-go-view & sync bindings */
+  function bindPortalActions() {
+    document.querySelectorAll('[data-go-view]').forEach(btn => {
+      if (btn.dataset.boundGoView) return;
+      btn.dataset.boundGoView = '1';
+      btn.addEventListener('click', () => {
+        const view = btn.getAttribute('data-go-view');
+        const tab = document.querySelector(`[data-tab="${view}"], [data-view="${view}"]`);
+        if (tab) { tab.click(); return; }
+        const sec = document.getElementById(view) || document.querySelector(`[data-section="${view}"]`);
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    const syncBtn = document.querySelector('#syncBtn, #portalSync, [data-sync]');
+    if (syncBtn && !syncBtn.dataset.boundSync) {
+      syncBtn.dataset.boundSync = '1';
+      syncBtn.addEventListener('click', async () => {
+        if (typeof renderAll === 'function' && cloud?.member) await renderAll(cloud.member);
+      });
+    }
+  }
+
   function bindTabs() {
     $$('.portal-tab').forEach(tab => tab.addEventListener('click', () => {
       $$('.portal-tab').forEach(t => t.classList.toggle('is-active', t === tab));
