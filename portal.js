@@ -820,41 +820,42 @@ const member = db.members[userid];
     const member = currentMember();
     const show = id => { const el = $(id); if (el) el.hidden = false; };
     const hide = id => { const el = $(id); if (el) el.hidden = true; };
+    const closeDialogs = () => $$('.dialog[open]').forEach(d => d.close());
 
     if (canPublish(member)) {
-      const b1 = $('#newAssignmentBtn'); if (b1) b1.hidden = false;
-      const b2 = $('#newDeadlineBtn'); if (b2) b2.hidden = false;
-      const b3 = $('#newMeetingBtn'); if (b3) b3.hidden = false;
+      const b1 = $('#newAssignmentButton'); if (b1) b1.hidden = false;
+      const b2 = $('#newMeetingButton'); if (b2) b2.hidden = false;
     }
 
-    $('#newAssignmentBtn')?.addEventListener('click', () => {
-      if (typeof renderAssignmentDomains === 'function') {
-        renderAssignmentDomains();
-      } else {
-        const assignBox = document.getElementById('assignmentDomains');
-        if (assignBox && typeof DIVISION_SHORT !== 'undefined' && typeof pad2 === 'function') {
-          assignBox.innerHTML = [
-            '<label class="domain-chip"><input type="checkbox" name="assignDomain" value="all"><span>Club-wide (all 12)</span></label>'
-          ].concat(DIVISION_SHORT.map((name, i) =>
-            `<label class="domain-chip"><input type="checkbox" name="assignDomain" value="${i + 1}"><span>${pad2(i + 1)} · ${name}</span></label>`
-          )).join('');
-        }
-      }
+    $('#newAssignmentButton')?.addEventListener('click', () => {
+      renderAssignmentDomains();
       show('#assignmentForm');
+      const d = $('#assignmentDialog');
+      if (d && typeof d.showModal === 'function') d.showModal();
     });
-    $('#assignmentCancel')?.addEventListener('click', () => hide('#assignmentForm'));
-    $('#newDeadlineBtn')?.addEventListener('click', () => show('#deadlineForm'));
-    $('#deadlineCancel')?.addEventListener('click', () => hide('#deadlineForm'));
-    $('#newMeetingBtn')?.addEventListener('click', () => { renderMeetingDomains(); show('#meetingForm'); });
+    $('#newMeetingButton')?.addEventListener('click', () => {
+      renderMeetingDomains();
+      show('#meetingForm');
+      const d = $('#meetingDialog');
+      if (d && typeof d.showModal === 'function') d.showModal();
+    });
     const quickScheduleBtn = $('#quickScheduleMeetingBtn');
     if (quickScheduleBtn) {
       quickScheduleBtn.addEventListener('click', () => {
+        renderMeetingDomains();
         show('#meetingForm');
-        const form = $('#meetingForm');
-        if (form) form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        const d = $('#meetingDialog');
+        if (d && typeof d.showModal === 'function') d.showModal();
       });
     }
-    $('#meetingCancel')?.addEventListener('click', () => hide('#meetingForm'));
+
+    // Close any dialog via the close-dialog buttons
+    $$('[data-close-dialog]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const d = btn.closest('.dialog');
+        if (d && typeof d.close === 'function') d.close();
+      });
+    });
 
     $('#assignmentForm')?.addEventListener('submit', async e => {
       const member = currentMember();
@@ -880,29 +881,8 @@ const member = db.members[userid];
           writeLocal(store);
         }
         showToast('Assignment published.');
-        e.target.reset(); hide('#assignmentForm');
+        e.target.reset(); closeDialogs();
       } catch (err) { showToast('Could not publish — check table permissions.'); }
-      renderAll(member);
-    });
-
-    $('#deadlineForm')?.addEventListener('submit', async e => {
-      const member = currentMember();
-      e.preventDefault();
-      const d = Object.fromEntries(new FormData(e.target).entries());
-      if (!d.title.trim() || !d.due) { showToast('Title and due date are required.'); return; }
-      try {
-        if (isCloud()) {
-          const { error } = await cloud.client.from('deadlines')
-            .insert({ title: d.title.trim(), division: d.division, due_date: toIso(dueVal), created_by: member.id, member_id: null });
-          if (error) throw error;
-        } else {
-          const store = readLocal();
-          store.deadlines.push({ id: `loc-${Date.now()}`, title: d.title.trim(), division: d.division, due_date: toIso(dueVal), done: false, userid: null });
-          writeLocal(store);
-        }
-        showToast('Deadline assigned.');
-        e.target.reset(); hide('#deadlineForm');
-      } catch (err) { showToast('Could not assign — check table permissions.'); }
       renderAll(member);
     });
 
@@ -929,7 +909,7 @@ const member = db.members[userid];
           writeLocal(store);
         }
         showToast('Meeting scheduled.');
-        e.target.reset(); hide('#meetingForm');
+        e.target.reset(); closeDialogs();
       } catch (err) { showToast('Could not schedule — check table permissions.'); }
       renderAll(member);
     });
@@ -1021,18 +1001,34 @@ const member = db.members[userid];
   /* ================= SHELL ================= */
 /* GTDC data-go-view & sync bindings */
   function bindPortalActions() {
+    // View switching for sidebar nav + panel "→" links
+    const views = ['overview', 'assignments', 'meetings', 'files', 'manage'];
+    const showView = name => {
+      views.forEach(v => {
+        const sec = document.getElementById(`${v}View`) || document.querySelector(`[data-portal-view="${v}"]`);
+        if (sec) sec.hidden = v !== name;
+      });
+      $$('[data-view]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.view === name);
+        btn.setAttribute('aria-pressed', btn.dataset.view === name);
+      });
+    };
+    $$('[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => showView(btn.dataset.view));
+    });
     document.querySelectorAll('[data-go-view]').forEach(btn => {
       if (btn.dataset.boundGoView) return;
       btn.dataset.boundGoView = '1';
       btn.addEventListener('click', () => {
         const view = btn.getAttribute('data-go-view');
+        if (views.includes(view)) { showView(view); return; }
         const tab = document.querySelector(`[data-tab="${view}"], [data-view="${view}"]`);
         if (tab) { tab.click(); return; }
         const sec = document.getElementById(view) || document.querySelector(`[data-section="${view}"]`);
         if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     });
-    const syncBtn = document.querySelector('#syncBtn, #portalSync, [data-sync]');
+    const syncBtn = document.querySelector('#refreshButton, #syncBtn, #portalSync, [data-sync]');
     if (syncBtn && !syncBtn.dataset.boundSync) {
       syncBtn.dataset.boundSync = '1';
       syncBtn.addEventListener('click', async () => {

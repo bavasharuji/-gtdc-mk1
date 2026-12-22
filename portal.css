@@ -886,12 +886,20 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
   align-items: center !important;
   justify-content: space-between !important;
   gap: 12px !important;
+  margin-bottom: 14px !important;
 }
 #portalView .panel-head .panel-link {
   margin-left: auto !important;
   float: none !important;
   position: static !important;
+  white-space: nowrap;
 }
+#portalView .panel-head > h2,
+#portalView .panel-head > h3 {
+  margin: 0 !important;
+  min-width: 0;
+}
+
 /* Grid lock for panel-head */
 #portalView .dashboard-grid {
   display: grid;
@@ -903,23 +911,4 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
   #portalView .dashboard-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-#portalView .panel-head {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  align-items: center !important;
-  column-gap: 16px !important;
-  row-gap: 8px !important;
-  margin-bottom: 14px !important;
-}
-#portalView .panel-head > h2,
-#portalView .panel-head > h3 {
-  margin: 0 !important;
-  min-width: 0;
-}
-#portalView .panel-head > .panel-link {
-  justify-self: end;
-  white-space: nowrap;
-  float: none !important;
-  position: static !important;
 }
