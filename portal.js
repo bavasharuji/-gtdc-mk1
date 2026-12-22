@@ -250,7 +250,7 @@ async function requireVerifiedMember(supabaseClient) {
   function updateAuthModeUI() {
     const note = $('#authModeNote');
     if (cloud.ready) {
-      $('#emailField').hidden = false;
+      const emailField = $('#emailField'); if (emailField) emailField.hidden = false;
       const forgot = $('#authForgot'); if (forgot) forgot.hidden = false;
       note.textContent = 'Club portal connected — sign in with your Supabase member email and password.';
     
@@ -270,13 +270,12 @@ async function requireVerifiedMember(supabaseClient) {
     const chip = $('#portalUserChip');
     const logout = $('#portalLogout');
     if (member) {
-      chip.hidden = false; logout.hidden = false;
+      if (chip) chip.hidden = false; if (logout) logout.hidden = false;
       chip.textContent = `@${member.userid}`;
       const role = $('#roleBadge');
-      if (canPublish(member)) { role.hidden = false; role.textContent = member.isAdmin ? 'Officer' : 'Division lead'; }
-      else role.hidden = true;
+      if (role) { if (canPublish(member)) { role.hidden = false; role.textContent = member.isAdmin ? 'Officer' : 'Division lead'; } else role.hidden = true; }
     } else {
-      chip.hidden = true; logout.hidden = true; $('#roleBadge').hidden = true;
+      if (chip) chip.hidden = true; if (logout) logout.hidden = true; const roleBadge = $('#roleBadge'); if (roleBadge) roleBadge.hidden = true;
     }
   }
 
@@ -797,13 +796,13 @@ const member = db.members[userid];
   /* ================= PUBLISH FORMS (officers & leads) ================= */
   function bindPublishForms() {
     const member = currentMember();
-    const show = id => { $(id).hidden = false; };
-    const hide = id => { $(id).hidden = true; };
+    const show = id => { const el = $(id); if (el) el.hidden = false; };
+    const hide = id => { const el = $(id); if (el) el.hidden = true; };
 
     if (canPublish(member)) {
-      $('#newAssignmentBtn').hidden = false;
-      $('#newDeadlineBtn').hidden = false;
-      $('#newMeetingBtn').hidden = false;
+      const b1 = $('#newAssignmentBtn'); if (b1) b1.hidden = false;
+      const b2 = $('#newDeadlineBtn'); if (b2) b2.hidden = false;
+      const b3 = $('#newMeetingBtn'); if (b3) b3.hidden = false;
     }
 
     $('#newAssignmentBtn').addEventListener('click', () => {
@@ -1002,7 +1001,7 @@ const member = db.members[userid];
     $$('.portal-tab').forEach(tab => tab.addEventListener('click', () => {
       $$('.portal-tab').forEach(t => t.classList.toggle('is-active', t === tab));
       ['dashboard', 'assignments', 'meetings', 'files'].forEach(name => {
-        $(`#panel-${name}`).hidden = name !== tab.dataset.tab;
+        const panelEl = $(`#panel-${name}`); if (panelEl) panelEl.hidden = name !== tab.dataset.tab;
       });
     }));
   }
