@@ -328,7 +328,7 @@ async function requireVerifiedMember(supabaseClient) {
           status.textContent = (error && error.message) || 'Cloud sign-in failed — try again.';
         } finally {
           submit.disabled = false;
-        } finally { submit.disabled = false; }
+        }
         return;
       }
 
