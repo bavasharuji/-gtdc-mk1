@@ -896,3 +896,15 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
   opacity: 0.85;
   overflow: visible;
 }
+
+/* Portal polish pass 4 */
+#portalView .portal-content > section > div:has(> h2):has(> a),
+#portalView .portal-content > section > header:has(> h2):has(> a),
+#portalView .section-header,
+#portalView .view-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
