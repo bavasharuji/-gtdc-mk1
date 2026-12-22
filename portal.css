@@ -963,3 +963,87 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
   float: none !important;
   position: static !important;
 }
+/* Final submission polish */
+#portalView .portal-shell {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+}
+#portalView .portal-sidebar {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px;
+}
+#portalView .member-card {
+  padding: 8px 10px 14px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 12px;
+}
+#portalView .portal-nav {
+  gap: 4px;
+}
+#portalView .portal-nav button,
+#portalView .portal-nav a {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  font-size: 0.92rem;
+}
+#portalView .portal-nav button:hover,
+#portalView .portal-nav button[aria-current="page"],
+#portalView .portal-nav button.is-active {
+  background: rgba(249, 115, 22, 0.12) !important;
+  border-color: rgba(249, 115, 22, 0.35) !important;
+}
+#portalView .stats-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+@media (max-width: 1100px) {
+  #portalView .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 640px) {
+  #portalView .stats-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+#portalView .stat-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 118px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+#portalView .stat-card svg {
+  width: 15px !important;
+  height: 15px !important;
+  opacity: 0.9 !important;
+  color: #f97316;
+  flex-shrink: 0;
+}
+#portalView .panel {
+  min-height: 148px;
+  display: flex;
+  flex-direction: column;
+}
+#portalView .panel-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+#portalView .item-list,
+#portalView #overviewFiles {
+  flex: 1 1 auto;
+}
