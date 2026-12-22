@@ -964,7 +964,7 @@ const member = db.members[userid];
 
   function bindUpload() {
     const cfg = window.GTDC_CONFIG || {};
-    $('#filesModeNote').textContent = (cfg.driveEndpoint && cfg.driveToken)
+    const _el_filesModeNote = $('#filesModeNote'); if (_el_filesModeNote) _el_filesModeNote.textContent = (cfg.driveEndpoint && cfg.driveToken)
       ? 'Uploads are filed automatically into the club Google Drive: academic year → division → category.'
       : 'Google Drive not connected yet — uploads go to portal storage (Supabase). See README-PORTAL.md for the Drive hookup.';
 
