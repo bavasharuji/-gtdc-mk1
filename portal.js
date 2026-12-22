@@ -1031,11 +1031,12 @@ const member = db.members[userid];
       return;
     }
     const loginFormEl = document.getElementById('loginForm');
-const loginWrap = loginFormEl ? loginFormEl.closest('section') : null;
-if (loginWrap) loginWrap.hidden = true;
+const loginCard = loginFormEl ? loginFormEl.closest('.auth-card, .auth-shell, .auth-panel') : null;
+if (loginFormEl) { loginFormEl.hidden = false; loginFormEl.style.display = ''; }
+if (loginCard) { loginCard.hidden = true; loginCard.style.display = 'none'; }
 if (authSection) authSection.hidden = true;
 const portalView = document.getElementById('portalView');
-if (portalView) portalView.hidden = false;
+if (portalView) { portalView.hidden = false; portalView.style.display = ''; }
     if (appSection) appSection.hidden = false;
     const welcomeTitle = $('#welcomeTitle'); if (welcomeTitle) welcomeTitle.textContent = `Welcome back, ${member.name.split(' ')[0]}`;
     const welcomeSub = $('#welcomeSub'); if (welcomeSub) welcomeSub.textContent = `${divisionLabel(member.division)} · Member ID ${member.id}`;
