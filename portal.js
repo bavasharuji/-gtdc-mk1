@@ -293,7 +293,7 @@ async function requireVerifiedMember(supabaseClient) {
   function bindAuth() {
     $('#authForgot')?.addEventListener('click', async () => {
       if (!cloud.ready) return;
-      const email = (form.querySelector('input[name=email]').value || '').trim();
+      const email = ((form.querySelector('input[name=email]') || form.querySelector('input[name=userid]'))?.value || '').trim();
       if (!email) { status.textContent = 'Enter your email above first.'; return; }
       try {
         const { error } = await cloud.client.auth.resetPasswordForEmail(email);
@@ -318,7 +318,8 @@ async function requireVerifiedMember(supabaseClient) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = 'Please add a valid email for your cloud account.'; return; }
         try {
           submit.disabled = true;
-const { error } = await cloud.client.auth.signInWithPassword({ email, password });
+const authEmail = (email && email.trim()) || (userid.includes('@') ? userid : `${userid}@srmist.edu.in`);
+            const { error } = await cloud.client.auth.signInWithPassword({ email: authEmail, password });
             if (error) { status.textContent = 'Wrong email or password.'; return; }
             await refreshCloudMember();
             const displayName = (cloud.member && (cloud.member.name || cloud.member.userid)) || userid || email;
