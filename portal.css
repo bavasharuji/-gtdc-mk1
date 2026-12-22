@@ -785,3 +785,52 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
   position: relative;
   z-index: 1;
 }
+
+/* Scoped portalView layout fix */
+#portalView .portal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+#portalView .portal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#portalView .brand-mark {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+}
+#portalView .btn svg,
+#portalView .portal-nav button svg,
+#portalView .stat-card svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+#portalView .portal-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#portalView .portal-nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border-radius: 10px;
+}
+#portalView #welcomeTitle {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.15;
+}
+@media (min-width: 900px) {
+  #portalView .portal-shell {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+  }
+}
