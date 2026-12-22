@@ -1022,8 +1022,8 @@ const member = db.members[userid];
     const member = currentMember();
     updateUserChrome(member);
     if (!member) {
-      authSection.hidden = false;
-      appSection.hidden = true;
+      if (authSection) authSection.hidden = false;
+      if (appSection) appSection.hidden = true;
       updateAuthModeUI();
       return;
     }
