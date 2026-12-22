@@ -314,20 +314,20 @@ async function requireVerifiedMember(supabaseClient) {
       if (password.length < 6) { status.textContent = 'Password must be at least 6 characters.'; return; }
 
       const email = (data.email || '').trim().toLowerCase();
-      if (cloud.ready && email) {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = 'Please add a valid email for your cloud account.'; return; }
+      const authEmail = email || (userid.includes('@') ? userid : `${userid}@srmist.edu.in`);
+      if (cloud.ready && (userid || email)) {
         try {
           submit.disabled = true;
-const authEmail = (email && email.trim()) || (userid.includes('@') ? userid : `${userid}@srmist.edu.in`);
-            const { error } = await cloud.client.auth.signInWithPassword({ email: authEmail, password });
-            if (error) { status.textContent = 'Wrong user ID or password.'; return; }
-            await refreshCloudMember();
-            const displayName = (cloud.member && (cloud.member.name || cloud.member.userid)) || userid || email;
-            showToast(`Signed in as ${String(displayName).split(' ')[0]}.`);
-            boot();
-          
+          const { error } = await cloud.client.auth.signInWithPassword({ email: authEmail, password });
+          if (error) { status.textContent = 'Wrong user ID or password.'; return; }
+          await refreshCloudMember();
+          const displayName = (cloud.member && (cloud.member.name || cloud.member.userid)) || userid || authEmail;
+          showToast(`Signed in as ${String(displayName).split(' ')[0]}.`);
+          boot();
         } catch (error) {
           status.textContent = (error && error.message) || 'Cloud sign-in failed — try again.';
+        } finally {
+          submit.disabled = false;
         } finally { submit.disabled = false; }
         return;
       }
