@@ -66,7 +66,7 @@ async function requireVerifiedMember(supabaseClient) {
   const pad2 = n => String(n).padStart(2, '0');
   const divisionLabel = d => d === 'all' ? 'Club-wide' : `${pad2(Number(d))} · ${DIVISION_SHORT[Number(d) - 1] || '?'}`;
 
-  const toast = $('#toast');
+  const toast = $('#toastRegion');
   let toastTimer;
   function showToast(message) {
     if (!toast) return;
@@ -248,9 +248,8 @@ async function requireVerifiedMember(supabaseClient) {
   }
 
   function updateAuthModeUI() {
-    const note = $('#authModeNote');
+    const note = $('#authModeEyebrow');
     if (cloud.ready) {
-      const emailField = $('#emailField'); if (emailField) emailField.hidden = false;
       const forgot = $('#authForgot'); if (forgot) forgot.hidden = false;
       if (note) note.textContent = 'Club portal connected — sign in with your Supabase member email and password.';
     
@@ -267,15 +266,19 @@ async function requireVerifiedMember(supabaseClient) {
   }
 
   function updateUserChrome(member) {
-    const chip = $('#portalUserChip');
+    const nameEl = $('#memberName');
+    const useridEl = $('#memberUserid');
+    const roleEl = $('#memberRole');
+    const avatarEl = $('#memberAvatar');
     const logout = $('#portalLogout') || $('#logoutButton');
     if (member) {
-      if (chip) chip.hidden = false; if (logout) logout.hidden = false;
-      if (chip) if (chip) chip.textContent = `@${member.userid}`;
-      const role = $('#roleBadge');
-      if (role) { if (canPublish(member)) { role.hidden = false; role.textContent = member.isAdmin ? 'Officer' : 'Division lead'; } else role.hidden = true; }
+      if (nameEl) nameEl.hidden = false; if (logout) logout.hidden = false;
+      if (nameEl) nameEl.textContent = member.name || 'Member';
+      if (useridEl) useridEl.textContent = `@${member.userid}`;
+      if (avatarEl) avatarEl.textContent = (member.name || 'GT').slice(0, 2).toUpperCase();
+      if (roleEl) { if (canPublish(member)) { roleEl.hidden = false; roleEl.textContent = member.isAdmin ? 'Officer' : 'Division lead'; } else roleEl.hidden = true; }
     } else {
-      if (chip) chip.hidden = true; if (logout) logout.hidden = true; const roleBadge = $('#roleBadge'); if (roleBadge) roleBadge.hidden = true;
+      if (logout) logout.hidden = true; if (roleEl) roleEl.hidden = true;
     }
   }
 
@@ -1076,7 +1079,7 @@ const member = db.members[userid];
     if (lv) lv.hidden = true;
     if (pv) pv.hidden = false;
     const welcomeTitle = $('#welcomeTitle'); if (welcomeTitle) welcomeTitle.textContent = `Welcome back, ${member.name.split(' ')[0]}`;
-    const welcomeSub = $('#welcomeSub'); if (welcomeSub) welcomeSub.textContent = `${divisionLabel(member.division)} · Member ID ${member.id}`;
+    const welcomeSub = $('#welcomeSubtitle'); if (welcomeSub) welcomeSub.textContent = `${divisionLabel(member.division)} · Member ID ${member.id}`;
     if (!booted) {
       booted = true;
       bindTabs();
