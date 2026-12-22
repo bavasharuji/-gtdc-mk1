@@ -260,9 +260,9 @@ async function requireVerifiedMember(supabaseClient) {
       document.querySelectorAll(sel).forEach(el => { el.hidden = true; el.style.display = 'none'; });
     });
   } else if (cloud.failed) {
-      note.textContent = 'Cloud unreachable right now — accounts work locally in this browser.';
+      if (note) note.textContent = 'Cloud unreachable right now — accounts work locally in this browser.';
     } else {
-      note.textContent = 'Sign in requires an active account in Supabase Users.';
+      if (note) note.textContent = 'Sign in requires an active account in Supabase Users.';
     }
   }
 
@@ -805,7 +805,7 @@ const member = db.members[userid];
       const b3 = $('#newMeetingBtn'); if (b3) b3.hidden = false;
     }
 
-    $('#newAssignmentBtn').addEventListener('click', () => {
+    $('#newAssignmentBtn')?.addEventListener('click', () => {
       if (typeof renderAssignmentDomains === 'function') {
         renderAssignmentDomains();
       } else {
@@ -821,9 +821,9 @@ const member = db.members[userid];
       show('#assignmentForm');
     });
     $('#assignmentCancel').addEventListener('click', () => hide('#assignmentForm'));
-    $('#newDeadlineBtn').addEventListener('click', () => show('#deadlineForm'));
+    $('#newDeadlineBtn')?.addEventListener('click', () => show('#deadlineForm'));
     $('#deadlineCancel').addEventListener('click', () => hide('#deadlineForm'));
-    $('#newMeetingBtn').addEventListener('click', () => { renderMeetingDomains(); show('#meetingForm'); });
+    $('#newMeetingBtn')?.addEventListener('click', () => { renderMeetingDomains(); show('#meetingForm'); });
     const quickScheduleBtn = $('#quickScheduleMeetingBtn');
     if (quickScheduleBtn) {
       quickScheduleBtn.addEventListener('click', () => {
@@ -1033,8 +1033,8 @@ if (authSection) authSection.hidden = true;
 const portalView = document.getElementById('portalView');
 if (portalView) portalView.hidden = false;
     if (appSection) appSection.hidden = false;
-    $('#welcomeTitle').textContent = `Welcome back, ${member.name.split(' ')[0]}`;
-    $('#welcomeSub').textContent = `${divisionLabel(member.division)} · Member ID ${member.id}`;
+    const welcomeTitle = $('#welcomeTitle'); if (welcomeTitle) welcomeTitle.textContent = `Welcome back, ${member.name.split(' ')[0]}`;
+    const welcomeSub = $('#welcomeSub'); if (welcomeSub) welcomeSub.textContent = `${divisionLabel(member.division)} · Member ID ${member.id}`;
     if (!booted) {
       booted = true;
       bindTabs();
