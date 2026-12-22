@@ -320,7 +320,7 @@ async function requireVerifiedMember(supabaseClient) {
           submit.disabled = true;
 const authEmail = (email && email.trim()) || (userid.includes('@') ? userid : `${userid}@srmist.edu.in`);
             const { error } = await cloud.client.auth.signInWithPassword({ email: authEmail, password });
-            if (error) { status.textContent = 'Wrong email or password.'; return; }
+            if (error) { status.textContent = 'Wrong user ID or password.'; return; }
             await refreshCloudMember();
             const displayName = (cloud.member && (cloud.member.name || cloud.member.userid)) || userid || email;
             showToast(`Signed in as ${String(displayName).split(' ')[0]}.`);
