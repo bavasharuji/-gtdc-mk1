@@ -1031,7 +1031,7 @@ const member = db.members[userid];
       return;
     }
     const loginFormEl = document.getElementById('loginForm');
-const loginWrap = loginFormEl ? loginFormEl.closest('section, .auth-card, .auth-shell, .auth-panel, [id*="auth"], [id*="login"]') : null;
+const loginWrap = loginFormEl ? loginFormEl.closest('section') : null;
 if (loginWrap) loginWrap.hidden = true;
 if (authSection) authSection.hidden = true;
 const portalView = document.getElementById('portalView');
