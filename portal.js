@@ -271,7 +271,7 @@ async function requireVerifiedMember(supabaseClient) {
     const logout = $('#portalLogout');
     if (member) {
       if (chip) chip.hidden = false; if (logout) logout.hidden = false;
-      if (chip) chip.textContent = `@${member.userid}`;
+      if (chip) if (chip) chip.textContent = `@${member.userid}`;
       const role = $('#roleBadge');
       if (role) { if (canPublish(member)) { role.hidden = false; role.textContent = member.isAdmin ? 'Officer' : 'Division lead'; } else role.hidden = true; }
     } else {
