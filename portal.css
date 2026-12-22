@@ -834,3 +834,43 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
     gap: 24px;
   }
 }
+
+/* Portal polish pass 2 */
+#portalView .portal-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  padding: 0 !important;
+}
+#portalView .member-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#portalView .member-card small {
+  display: block;
+}
+#portalView .portal-header-actions .btn,
+#portalView .portal-header-actions a.btn {
+  display: inline-flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 8px;
+  white-space: nowrap;
+}
+#portalView .stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+#portalView .stat-card {
+  text-align: left;
+}
+#portalView .portal-content h2,
+#portalView .portal-content h3 {
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  line-height: 1.2;
+}
