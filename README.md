@@ -3,7 +3,7 @@
 
 A dependency-free, responsive web portal and member platform for the **GTDC MK-I** 500N micro gas turbine program.
 
-**Live Site:** [https://bavasharuji.github.io/-gtdc-mk1/](https://bavasharuji.github.io/-gtdc-mk1/)
+**Live Site:** [https://srmgtclub.me/](https://srmgtclub.me/)
 
 ## Open
 
