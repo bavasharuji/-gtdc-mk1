@@ -874,3 +874,25 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
   font-size: clamp(1.25rem, 2vw, 1.75rem);
   line-height: 1.2;
 }
+
+/* Portal polish pass 3 */
+#portalView .section-head,
+#portalView .panel-head,
+#portalView .portal-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+#portalView .stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#portalView .stat-card svg {
+  width: 16px;
+  height: 16px;
+  opacity: 0.85;
+  overflow: visible;
+}
