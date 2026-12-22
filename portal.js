@@ -252,7 +252,7 @@ async function requireVerifiedMember(supabaseClient) {
     if (cloud.ready) {
       const emailField = $('#emailField'); if (emailField) emailField.hidden = false;
       const forgot = $('#authForgot'); if (forgot) forgot.hidden = false;
-      note.textContent = 'Club portal connected — sign in with your Supabase member email and password.';
+      if (note) note.textContent = 'Club portal connected — sign in with your Supabase member email and password.';
     
     ['#signupTab', '#createAccountTab', '#demoBox', '#demoAccess', '#demoFill', '#demoButton',
      '#loginUserIdField', '#signupUserIdField', '#signupPasswordField', '#signupFullNameField', '#signupDivisionField'
@@ -271,7 +271,7 @@ async function requireVerifiedMember(supabaseClient) {
     const logout = $('#portalLogout');
     if (member) {
       if (chip) chip.hidden = false; if (logout) logout.hidden = false;
-      chip.textContent = `@${member.userid}`;
+      if (chip) chip.textContent = `@${member.userid}`;
       const role = $('#roleBadge');
       if (role) { if (canPublish(member)) { role.hidden = false; role.textContent = member.isAdmin ? 'Officer' : 'Division lead'; } else role.hidden = true; }
     } else {
@@ -593,7 +593,11 @@ const member = db.members[userid];
     } catch (e) {
       showToast('Action failed — check permissions.');
     }
-    renderAll(member);
+    try {
+      renderAll(member);
+    } catch (err) {
+      console.error('renderAll partial error:', err);
+    }
   }
 
   function renderDeadlines(member) {
@@ -820,9 +824,9 @@ const member = db.members[userid];
       }
       show('#assignmentForm');
     });
-    $('#assignmentCancel').addEventListener('click', () => hide('#assignmentForm'));
+    $('#assignmentCancel')?.addEventListener('click', () => hide('#assignmentForm'));
     $('#newDeadlineBtn')?.addEventListener('click', () => show('#deadlineForm'));
-    $('#deadlineCancel').addEventListener('click', () => hide('#deadlineForm'));
+    $('#deadlineCancel')?.addEventListener('click', () => hide('#deadlineForm'));
     $('#newMeetingBtn')?.addEventListener('click', () => { renderMeetingDomains(); show('#meetingForm'); });
     const quickScheduleBtn = $('#quickScheduleMeetingBtn');
     if (quickScheduleBtn) {
@@ -832,9 +836,9 @@ const member = db.members[userid];
         if (form) form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     }
-    $('#meetingCancel').addEventListener('click', () => hide('#meetingForm'));
+    $('#meetingCancel')?.addEventListener('click', () => hide('#meetingForm'));
 
-    $('#assignmentForm').addEventListener('submit', async e => {
+    $('#assignmentForm')?.addEventListener('submit', async e => {
       const member = currentMember();
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target).entries());
@@ -863,7 +867,7 @@ const member = db.members[userid];
       renderAll(member);
     });
 
-    $('#deadlineForm').addEventListener('submit', async e => {
+    $('#deadlineForm')?.addEventListener('submit', async e => {
       const member = currentMember();
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target).entries());
@@ -884,7 +888,7 @@ const member = db.members[userid];
       renderAll(member);
     });
 
-    $('#meetingForm').addEventListener('submit', async e => {
+    $('#meetingForm')?.addEventListener('submit', async e => {
       const member = currentMember();
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target).entries());
@@ -964,7 +968,7 @@ const member = db.members[userid];
       ? 'Uploads are filed automatically into the club Google Drive: academic year → division → category.'
       : 'Google Drive not connected yet — uploads go to portal storage (Supabase). See README-PORTAL.md for the Drive hookup.';
 
-    $('#fileUploadForm').addEventListener('submit', async e => {
+    $('#fileUploadForm')?.addEventListener('submit', async e => {
       const member = currentMember();
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target).entries());
