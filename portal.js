@@ -1027,12 +1027,12 @@ const member = db.members[userid];
       updateAuthModeUI();
       return;
     }
-    authSection.hidden = true;
-    if (authSection) authSection.hidden = true;
-    const loginCard = document.getElementById('loginForm')?.closest('.auth-card, .auth-shell, section');
-    if (loginCard && !document.getElementById('authSection')) loginCard.hidden = true;
-    const portalView = document.getElementById('portalView');
-    if (portalView) portalView.hidden = false;
+    const loginFormEl = document.getElementById('loginForm');
+const loginWrap = loginFormEl ? loginFormEl.closest('section, .auth-card, .auth-shell, .auth-panel, [id*="auth"], [id*="login"]') : null;
+if (loginWrap) loginWrap.hidden = true;
+if (authSection) authSection.hidden = true;
+const portalView = document.getElementById('portalView');
+if (portalView) portalView.hidden = false;
     if (appSection) appSection.hidden = false;
     $('#welcomeTitle').textContent = `Welcome back, ${member.name.split(' ')[0]}`;
     $('#welcomeSub').textContent = `${divisionLabel(member.division)} · Member ID ${member.id}`;
