@@ -1025,19 +1025,17 @@ const member = db.members[userid];
     const member = currentMember();
     updateUserChrome(member);
     if (!member) {
-      if (authSection) authSection.hidden = false;
-      if (appSection) appSection.hidden = true;
+      const lv = document.getElementById('loginView');
+      const pv = document.getElementById('portalView');
+      if (lv) { lv.hidden = false; lv.style.display = ''; }
+      if (pv) { pv.hidden = true; pv.style.display = 'none'; }
       updateAuthModeUI();
       return;
     }
-    const loginFormEl = document.getElementById('loginForm');
-const loginCard = loginFormEl ? loginFormEl.closest('.auth-card, .auth-shell, .auth-panel') : null;
-if (loginFormEl) { loginFormEl.hidden = false; loginFormEl.style.display = ''; }
-if (loginCard) { loginCard.hidden = true; loginCard.style.display = 'none'; }
-if (authSection) authSection.hidden = true;
-const portalView = document.getElementById('portalView');
-if (portalView) { portalView.hidden = false; portalView.style.display = ''; }
-    if (appSection) appSection.hidden = false;
+    const lv = document.getElementById('loginView');
+    const pv = document.getElementById('portalView');
+    if (lv) { lv.hidden = true; lv.style.display = 'none'; }
+    if (pv) { pv.hidden = false; pv.style.display = ''; }
     const welcomeTitle = $('#welcomeTitle'); if (welcomeTitle) welcomeTitle.textContent = `Welcome back, ${member.name.split(' ')[0]}`;
     const welcomeSub = $('#welcomeSub'); if (welcomeSub) welcomeSub.textContent = `${divisionLabel(member.division)} · Member ID ${member.id}`;
     if (!booted) {
