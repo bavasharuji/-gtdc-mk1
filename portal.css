@@ -932,3 +932,34 @@ h1, h2, h3, h4 { line-height: 1.15; margin: 0 0 0.4em; }
   float: none !important;
   position: static !important;
 }
+/* Grid lock for panel-head */
+#portalView .dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+@media (max-width: 899px) {
+  #portalView .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+#portalView .panel-head {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  column-gap: 16px !important;
+  row-gap: 8px !important;
+  margin-bottom: 14px !important;
+}
+#portalView .panel-head > h2,
+#portalView .panel-head > h3 {
+  margin: 0 !important;
+  min-width: 0;
+}
+#portalView .panel-head > .panel-link {
+  justify-self: end;
+  white-space: nowrap;
+  float: none !important;
+  position: static !important;
+}
