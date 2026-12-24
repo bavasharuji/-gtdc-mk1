@@ -153,6 +153,16 @@
 
     .login-back { display: inline-flex; align-items: center; gap: 6px; margin-top: 20px; font-size: 0.9rem; color: var(--accent); }
 
+    /* Cloud status chip */
+    .cloud-chip {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 0.72rem;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+      margin-top: 14px;
+    }
+    .cloud-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .cloud-dot.ok { background: var(--ok); box-shadow: 0 0 0 6px rgba(74,222,128,0.18); }
+    .cloud-dot.bad { background: var(--hot); box-shadow: 0 0 0 6px rgba(255,107,107,0.18); }
+
     /* Toast */
     .toast {
       position: fixed; left: 50%; bottom: 24px; z-index: 9999; transform: translateX(-50%);
@@ -309,6 +319,7 @@
         </form>
 
         <button class="login-forgot" id="forgotBtn" type="button">Forgot password? Reset via email</button>
+        <div class="cloud-chip" id="cloudChip"><span class="cloud-dot" id="cloudDot"></span><span id="cloudLabel">Connecting to club account service…</span></div>
         <a class="login-back" href="index.html">← Return to the main website</a>
       </div>
     </div>
@@ -399,63 +410,154 @@
   </dialog>
 
   <script>
-    // ============ UTILITIES ============
-    const $ = (sel, root=document) => root.querySelector(sel);
-    const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
+    /* ============ GTDC Member Login Portal ============
+     * Self-contained member portal.
+     * - Cloud (Supabase) auth + data when config is present and tables exist.
+     * - Falls back to localStorage sample data when cloud is unavailable,
+     *   so the portal never shows a blank/broken screen.
+     * ============ */
+
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
     const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const fmtDate = d => { const dt = new Date(d); return isNaN(dt) ? '' : new Intl.DateTimeFormat('en-GB', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(dt); };
     const fmtDay = d => { const dt = new Date(d); return isNaN(dt) ? '' : new Intl.DateTimeFormat('en-GB', {weekday:'short',day:'2-digit',month:'short'}).format(dt); };
-    const daysUntil = d => Math.ceil((new Date(d)-Date.now())/86400000);
-    const relDue = d => { const n=daysUntil(d); if(isNaN(n))return''; if(n<0)return `${-n}d overdue`; if(n===0)return'due today'; if(n===1)return'due tomorrow'; return`in ${n} days`; };
-    const tagForDue = (due,done) => done ? '<span class="tag ok">done</span>' : (n=>n<0?'<span class="tag hot">overdue</span>':n<=2?'<span class="tag hot">'+relDue(due)+'</span>':'<span class="tag">'+relDue(due)+'</span>')(daysUntil(due));
-    const divisionLabel = d => d==='all'?'Club-wide':`${String(d).padStart(2,'0')} · ${['Performance Cycle','Compressor and Intake','Electrical Generator and Power System','Combustor Design','Turbine and Exhaust Nozzle','CFD Aerodynamic Analysis','Structural & Rotordynamics','Materials & Thermal Management','Systems Engineering','Controls and Instrumentation','CAD, Integration & Manufacturing','Manufacturing'][Number(d)-1]||'?'}`;
+    const daysUntil = d => Math.ceil((new Date(d) - Date.now()) / 86400000);
+    const relDue = d => { const n = daysUntil(d); if (isNaN(n)) return ''; if (n < 0) return `${-n}d overdue`; if (n === 0) return 'due today'; if (n === 1) return 'due tomorrow'; return `in ${n} days`; };
+    const tagForDue = (due, done) => done ? '<span class="tag ok">done</span>' : (n => n < 0 ? `<span class="tag hot">${-n}d overdue</span>` : n <= 2 ? `<span class="tag hot">${relDue(d)}</span>` : `<span class="tag">${relDue(d)}</span>`)(daysUntil(due));
+    const DIVISION_LABELS = [
+      'Performance Cycle', 'Compressor and Intake', 'Electrical Generator and Power System', 'Combustor Design',
+      'Turbine and Exhaust Nozzle', 'CFD Aerodynamic Analysis', 'Structural & Rotordynamics', 'Materials & Thermal Management',
+      'Systems Engineering', 'Controls and Instrumentation', 'CAD, Integration & Manufacturing', 'Manufacturing'
+    ];
+    const divisionLabel = d => d === 'all' ? 'Club-wide' : `${String(d).padStart(2, '0')} · ${DIVISION_LABELS[Number(d) - 1] || '?'}`;
     const toIso = local => local ? new Date(local).toISOString() : null;
 
-    // Toast
+    /* ---- UI elements ---- */
     const toast = $('#toast');
     let toastTimer;
-    function showToast(msg) { toast.textContent=msg; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2800); }
+    function showToast(msg) {
+      toast.textContent = msg; toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+    function setStatus(el, msg, ok = false) { if (!el) return; el.textContent = msg; el.classList.toggle('ok', ok); }
 
-    // Supabase
+    const cloudChip = $('#cloudChip');
+    const cloudDot = $('#cloudDot');
+    const cloudLabel = $('#cloudLabel');
+    function setCloudStatus(ready, label) {
+      if (!cloudChip) return;
+      cloudChip.hidden = false;
+      cloudDot.className = 'cloud-dot ' + (ready ? 'ok' : 'bad');
+      cloudLabel.textContent = label;
+    }
+
+    /* ---- Cloud (Supabase) ---- */
     const cloud = { client: null, ready: false, member: null };
+
     async function initCloud() {
       const cfg = window.GTDC_CONFIG || {};
-      if(!cfg.supabaseUrl||!cfg.supabaseAnonKey) return false;
+      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+        setCloudStatus(false, 'Supabase not configured — running in local mode.');
+        return false;
+      }
       try {
-        if(!window.supabase) { const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; await new Promise((r,j)=>{s.onload=r;s.onerror=j;document.head.appendChild(s);}); }
+        if (!window.supabase) {
+          await new Promise((res, rej) => {
+            const s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+            s.onload = res; s.onerror = rej;
+            document.head.appendChild(s);
+          });
+        }
         cloud.client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
         cloud.ready = true;
-        cloud.client.auth.onAuthStateChange((e,sess)=>{ if(!sess){cloud.member=null; checkAuth();} else { refreshMember().finally(checkAuth); } });
-        const {data:{session}} = await cloud.client.auth.getSession();
-        if(session) await refreshMember();
+
+        cloud.client.auth.onAuthStateChange((event, session) => {
+          if (!session) { cloud.member = null; checkAuth(); }
+          else { refreshMember().finally(checkAuth); }
+        });
+
+        const { data: { session } } = await cloud.client.auth.getSession();
+        if (session) await refreshMember();
+        setCloudStatus(true, 'Club portal connected — sign in with your member email.');
         return true;
-      } catch(e) { console.error('Supabase init failed',e); return false; }
+      } catch (e) {
+        console.error('Supabase init failed', e);
+        setCloudStatus(false, 'Account service unreachable — running in local mode.');
+        return false;
+      }
     }
+
     async function refreshMember() {
-      if(!cloud.ready) return;
+      if (!cloud.ready) return;
       try {
-        const {data:{user}} = await cloud.client.auth.getUser();
-        if(!user){ cloud.member=null; return; }
-        const {data:prof} = await cloud.client.from('profiles').select('*').eq('id',user.id).maybeSingle();
+        const { data: { user } } = await cloud.client.auth.getUser();
+        if (!user) { cloud.member = null; return; }
+        const { data: prof } = await cloud.client.from('profiles').select('*').eq('id', user.id).maybeSingle();
         cloud.member = {
           id: user.id,
-          userid: (prof?.userid)||(user.user_metadata?.userid)||user.email.split('@')[0],
-          name: (prof?.name)||(user.user_metadata?.name)||user.email.split('@')[0],
-          division: String((prof?.division)||(user.user_metadata?.division)||'1'),
-          avatar: (prof?.avatar)||'#ff5b35',
-          isAdmin: !!prof?.is_admin, isLead: !!prof?.is_lead,
+          userid: (prof?.userid) || (user.user_metadata?.userid) || user.email.split('@')[0],
+          name: (prof?.name) || (user.user_metadata?.name) || user.email.split('@')[0],
+          division: String((prof?.division) || (user.user_metadata?.division) || '1'),
+          avatar: (prof?.avatar) || '#ff5b35',
+          isAdmin: !!prof?.is_admin,
+          isLead: !!prof?.is_lead,
           joined: prof?.joined || user.created_at
         };
-      } catch(e){ cloud.member=null; }
+      } catch (e) { cloud.member = null; }
     }
-    function currentMember() { return cloud.ready?cloud.member:null; }
-    const canPublish = m => m&&(m.isAdmin||m.isLead);
-    const visibleTo = (m,div)=> div==='all'||String(div)===String(m?.division)||canPublish(m);
+    function currentMember() { return cloud.ready ? cloud.member : null; }
+    const canPublish = m => m && (m.isAdmin || m.isLead);
+    const visibleTo = (m, div) => div === 'all' || String(div) === String(m?.division) || canPublish(m);
 
-    // State
-    let assignments=[], meetings=[], files=[];
+    /* ---- LocalStorage fallback (same shape as cloud data) ---- */
+    const LOCAL_KEY = 'gtdc-portal-local-v1';
+    function readLocal() {
+      try { const p = JSON.parse(localStorage.getItem(LOCAL_KEY)); if (p) return p; } catch (e) {}
+      return { members: {}, session: null, assignments: [], meetings: [], files: [], completions: {}, rsvps: {} };
+    }
+    function writeLocal(db) {
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(db)); } catch (e) {}
+    }
+    function currentLocalMember() {
+      const db = readLocal();
+      return (db.session && db.members[db.session]) || null;
+    }
+    function localCanPublish(m) { return m && (m.isAdmin || m.isLead); }
 
-    // ============ AUTH UI ============
+    /* ---- Demo account (works immediately without Supabase) ---- */
+    async function ensureDemo() {
+      const db = readLocal();
+      if (db.members.demo_pilot) return;
+      const salt = 'demopilot';
+      const encoder = new TextEncoder();
+      const data = await crypto.subtle.digest('SHA-256', encoder.encode(`${salt}::gtdc2026`));
+      const hash = Array.from(new Uint8Array(data)).map(b => b.toString(16).padStart(2, '0')).join('');
+      db.members.demo_pilot = {
+        id: 'local-demo-1', userid: 'demo_pilot', name: 'Demo Pilot', division: '1',
+        avatar: '#8ce9ef', salt, hash,
+        isAdmin: false, isLead: false, joined: new Date().toISOString()
+      };
+      const now = Date.now();
+      db.assignments = [
+        { id: 'a1', title: 'Combustor CFD — mesh independence study', division: 'all', body: 'Run the baseline case at 1.6M / 3.1M cells. Report pressure loss and exit pattern factor.', due_date: new Date(now + 6 * 86400000).toISOString(), author: 'Faculty mentor' },
+        { id: 'a2', title: 'Rotor Campbell diagram refresh', division: '5', body: 'Add the measured bearing stiffness values and re-check the 1T margin at 85k RPM.', due_date: new Date(now + 13 * 86400000).toISOString(), author: 'Division 05 lead' },
+        { id: 'a3', title: 'Nozzle cooling flow calibration', division: '3', body: 'Verify film-cooling hole discharge coefficients against the cold-flow rig.', due_date: new Date(now + 4 * 86400000).toISOString(), author: 'Division 03 lead' }
+      ];
+      db.meetings = [
+        { id: 'm1', title: 'Weekly lab session — static test cell', division: 'all', agenda: 'Load cell calibration review, hot-fire observer briefing.', starts_at: new Date(now + 2 * 86400000).toISOString(), ends_at: new Date(now + 2 * 86400000 + 3600000).toISOString(), location: 'Propulsion & Turbomachinery Bay', link: '', session_type: 'testing' },
+        { id: 'm2', title: 'Division 05 sync — bearings & rotordynamics', division: '5', agenda: 'Bring your Campbell tables. Decide on damper spec.', starts_at: new Date(now + 5 * 86400000).toISOString(), ends_at: new Date(now + 5 * 86400000 + 3600000).toISOString(), location: 'CAD lab 2', link: '', session_type: 'design' }
+      ];
+      db.files = [
+        { id: 'f1', name: 'MK-I_run-log-template.csv', kind: 'Template', folder: 'Operations', url: '#', size: 2048, created_at: new Date(now - 3 * 86400000).toISOString(), uploader: 'Demo Pilot' },
+        { id: 'f2', name: 'MK-I_machining-checklist.md', kind: 'Checklist', folder: 'Manufacturing', url: '#', size: 4096, created_at: new Date(now - 7 * 86400000).toISOString(), uploader: 'Division 12 lead' }
+      ];
+      writeLocal(db);
+    }
+
+    /* ---- Auth UI ---- */
     const loginForm = $('#loginForm');
     const loginStatus = $('#loginStatus');
     const loginBtn = $('#loginBtn');
@@ -463,85 +565,146 @@
     const loginView = $('#loginView');
     const dashView = $('#dashboardView');
 
-    function setLoginEyebrow(text) { $('#loginEyebrow').textContent = text; }
+    function setLoginEyebrow(text) { const el = $('#loginEyebrow'); if (el) el.textContent = text; }
+
+    async function attemptCloudSignIn(email, password) {
+      if (!cloud.ready || !cloud.client) throw new Error('Account service not ready.');
+      const { error } = await cloud.client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await refreshMember();
+    }
+
+    async function attemptLocalSignIn(userid, password) {
+      await ensureDemo();
+      const db = readLocal();
+      const member = Object.values(db.members).find(m => String(m.userid).toLowerCase() === userid.toLowerCase());
+      if (!member) throw new Error('Wrong user ID or password.');
+      const encoder = new TextEncoder();
+      const data = await crypto.subtle.digest('SHA-256', encoder.encode(`${member.salt}::${password}`));
+      const hash = Array.from(new Uint8Array(data)).map(b => b.toString(16).padStart(2, '0')).join('');
+      if (hash !== member.hash) throw new Error('Wrong user ID or password.');
+      db.session = member.userid;
+      writeLocal(db);
+      // Reflect into cloud.member-shaped object so dashboard rendering is uniform
+      cloud.member = { ...member, isAdmin: !!member.isAdmin, isLead: !!member.isLead };
+      cloud.ready = true; // treat local as "ready" so UI renders consistently
+    }
 
     loginForm.addEventListener('submit', async e => {
       e.preventDefault();
       const fd = new FormData(loginForm);
       const email = fd.get('email').trim().toLowerCase();
       const password = fd.get('password');
-      loginStatus.textContent = ''; loginStatus.classList.remove('ok');
-      if(!email||!password){ loginStatus.textContent='Enter email and password.'; return; }
-      if(password.length<6){ loginStatus.textContent='Password must be at least 6 characters.'; return; }
-      if(!cloud.ready||!cloud.client){ loginStatus.textContent='Auth service not ready.'; return; }
+      setStatus(loginStatus, '');
+      if (!email || !password) { setStatus(loginStatus, 'Enter email and password.'); return; }
+      if (password.length < 6) { setStatus(loginStatus, 'Password must be at least 6 characters.'); return; }
+
       loginBtn.disabled = true;
       try {
-        const {error} = await cloud.client.auth.signInWithPassword({email,password});
-        if(error){ loginStatus.textContent = error.message; return; }
-        await refreshMember();
-        showToast(`Signed in as ${cloud.member.name.split(' ')[0]}.`);
+        if (cloud.ready && cloud.client) {
+          await attemptCloudSignIn(email, password);
+        } else {
+          // local fallback: use email as userid
+          await attemptLocalSignIn(email.split('@')[0], password);
+        }
+        showToast(`Signed in as ${(currentMember() || currentLocalMember()).name.split(' ')[0]}.`);
         showDashboard();
-      } catch(err) { loginStatus.textContent = err.message||'Sign-in failed.'; }
-      finally { loginBtn.disabled = false; }
+      } catch (err) {
+        setStatus(loginStatus, err.message || 'Sign-in failed.');
+      } finally {
+        loginBtn.disabled = false;
+      }
     });
 
     forgotBtn.addEventListener('click', async () => {
-      if(!cloud.ready) return;
+      if (!cloud.ready || !cloud.client) { showToast('Password reset requires the club account service.'); return; }
       const email = $('#loginEmail').value.trim().toLowerCase();
-      if(!email){ showToast('Enter your email first.'); return; }
+      if (!email) { showToast('Enter your email first.'); return; }
       try {
-        const {error} = await cloud.client.auth.resetPasswordForEmail(email);
-        showToast(error?error.message:'Reset link sent — check your inbox.');
-      } catch(e){ showToast('Could not send reset email.'); }
+        const { error } = await cloud.client.auth.resetPasswordForEmail(email);
+        showToast(error ? error.message : 'Reset link sent — check your inbox.');
+      } catch (e) { showToast('Could not send reset email.'); }
     });
 
     $('#logoutBtn').addEventListener('click', async () => {
-      if(cloud.ready){ try{await cloud.client.auth.signOut();}catch{} }
+      if (cloud.ready && cloud.client) {
+        try { await cloud.client.auth.signOut(); } catch {}
+      }
       cloud.member = null;
+      const db = readLocal(); db.session = null; writeLocal(db);
       showToast('Logged out.');
       showLogin();
     });
 
     async function checkAuth() {
-      if(cloud.ready && cloud.member) showDashboard(); else showLogin();
+      const m = currentMember() || currentLocalMember();
+      if (m) showDashboard(); else showLogin();
     }
 
     function showLogin() {
-      loginView.hidden = false; dashView.classList.remove('active');
+      loginView.hidden = false;
+      dashView.classList.remove('active');
       document.body.style.overflow = '';
     }
     function showDashboard() {
-      loginView.hidden = true; dashView.classList.add('active');
+      loginView.hidden = true;
+      dashView.classList.add('active');
       renderDashboard();
     }
 
-    // ============ DATA LOADING ============
-    async function loadAll() {
-      if(!cloud.ready||!cloud.member){ assignments=[]; meetings=[]; files=[]; return; }
-      try {
-        const [{data:as},{data:ms},{data:fs}] = await Promise.all([
-          cloud.client.from('assignments').select('*, author_profile:created_by(name)').order('due_date',{ascending:true}),
-          cloud.client.from('meetings').select('*').order('starts_at',{ascending:true}),
-          cloud.client.from('drive_files').select('*, profiles:uploader(name,userid)').order('created_at',{ascending:false}).limit(60)
-        ]);
-        const {data:comps} = await cloud.client.from('assignment_completions').select('*').eq('member_id',cloud.member.id);
-        const done = {}; (comps||[]).forEach(c=>done[c.assignment_id]=c);
-        const {data:rsvps} = await cloud.client.from('meeting_rsvps').select('*').eq('user_id',cloud.member.id);
-        const going = new Set((rsvps||[]).filter(r=>r.status==='going').map(r=>r.meeting_id));
+    /* ---- Data loading (cloud or local) ---- */
+    let assignments = [], meetings = [], files = [];
 
-        assignments = (as||[]).filter(r=>visibleTo(cloud.member,r.division)).map(r=>({...r, author:(r.author_profile?.name)||'Officer', completion:done[r.id]||null}));
-        meetings = (ms||[]).filter(r=>visibleTo(cloud.member,r.division)).map(r=>({...r, going:going.has(r.id)}));
-        files = (fs||[]).map(r=>({id:r.id,name:r.name,kind:r.kind,folder:r.folder,url:r.web_url,size:r.size,when:r.created_at,uploader:(r.profiles?.name||r.profiles?.userid)||'Member'}));
-      } catch(e){ console.error('Load failed',e); assignments=[]; meetings=[]; files=[]; }
+    async function loadAll() {
+      const m = currentMember() || currentLocalMember();
+      if (!m) { assignments = []; meetings = []; files = []; return; }
+      try {
+        if (cloud.ready && cloud.client) {
+          const [{ data: as }, { data: ms }, { data: fs }] = await Promise.all([
+            cloud.client.from('assignments').select('*, author_profile:created_by(name)').order('due_at', { ascending: true }),
+            cloud.client.from('meetings').select('*').order('starts_at', { ascending: true }),
+            cloud.client.from('portal_documents').select('*, profiles:owner(name,userid)').order('created_at', { ascending: false }).limit(60)
+          ]);
+          const [{ data: comps }] = await Promise.all([cloud.client.from('assignment_submissions').select('*').eq('member_id', m.id)]);
+          const done = {}; (comps || []).forEach(c => { done[c.assignment_id] = c; });
+          const [{ data: rsvps }] = await Promise.all([cloud.client.from('meeting_rsvps').select('*').eq('user_id', m.id)]);
+          const going = new Set((rsvps || []).filter(r => r.status === 'going').map(r => r.meeting_id));
+
+          assignments = (as || []).filter(r => visibleTo(m, r.division)).map(r => ({
+            ...r, author: (r.author_profile?.name) || 'Officer',
+            completion: done[r.id] || null,
+            due_date: r.due_at || r.due_date
+          }));
+          meetings = (ms || []).filter(r => visibleTo(m, r.division)).map(r => ({ ...r, going: going.has(r.id) }));
+          files = (fs || []).map(r => ({
+            id: r.id, name: r.file_name || r.name, kind: r.category || 'General', folder: r.folder_path || '',
+            url: r.drive_url, size: r.size_bytes, when: r.created_at,
+            uploader: (r.profiles?.name || r.profiles?.userid) || 'Member'
+          }));
+        } else {
+          await ensureDemo();
+          const db = readLocal();
+          const lm = currentLocalMember();
+          const pub = localCanPublish(lm);
+          assignments = db.assignments.filter(a => visibleTo({ division: lm.division }, a.division)).map(a => ({ ...a, author: a.author || 'Officer', completion: (db.completions[a.id] && db.completions[a.id][lm.userid]) || null }));
+          meetings = db.meetings.filter(mm => visibleTo({ division: lm.division }, mm.division)).map(mm => ({ ...mm, going: !!(db.rsvps[mm.id] && db.rsvps[mm.id][lm.userid]) }));
+          files = db.files;
+        }
+      } catch (e) {
+        console.error('Load failed', e);
+        assignments = []; meetings = []; files = [];
+        showToast('Could not load portal data — showing empty workspace.');
+      }
     }
 
-    // ============ RENDER ============
+    /* ---- Render ---- */
     function renderDashboard() {
-      const m = cloud.member;
-      $('#dashAvatar').textContent = (m.name||'GT').slice(0,2).toUpperCase();
-      $('#dashName').textContent = m.name||'Member';
+      const m = currentMember() || currentLocalMember();
+      if (!m) return;
+      $('#dashAvatar').textContent = (m.name || 'GT').slice(0, 2).toUpperCase();
+      $('#dashName').textContent = m.name || 'Member';
       $('#dashUserid').textContent = `@${m.userid}`;
-      $('#dashRole').textContent = m.isAdmin?'Officer':m.isLead?'Division lead':'Member';
+      $('#dashRole').textContent = m.isAdmin ? 'Officer' : m.isLead ? 'Division lead' : 'Member';
       $('#dashRole').hidden = !canPublish(m);
       $('#welcomeMsg').textContent = `Welcome back, ${m.name.split(' ')[0]}.`;
       $('#welcomeSub').textContent = `${divisionLabel(m.division)} · ${m.id}`;
@@ -550,114 +713,133 @@
     }
 
     function renderStats() {
-      const open = assignments.filter(a=>!a.completion).length;
-      const upcoming = assignments.filter(a=>!a.completion&&daysUntil(a.due_date)>=0).sort((a,b)=>new Date(a.due_date)-new Date(b.due_date));
-      const nextMtg = meetings.find(m=>new Date(m.starts_at)>Date.now());
+      const open = assignments.filter(a => !a.completion).length;
+      const upcoming = assignments.filter(a => !a.completion && daysUntil(a.due_date) >= 0).sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
+      const nextMtg = meetings.find(m => new Date(m.starts_at) > Date.now());
 
       $('#statOpen').textContent = open;
       $('#statOpenNote').textContent = `${assignments.length} total in view`;
-      $('#statDeadline').textContent = upcoming[0]?fmtDay(upcoming[0].due_date):'—';
-      $('#statDeadlineNote').textContent = upcoming[0]?`${upcoming.length} active deadline${upcoming.length>1?'s':''}`:'No upcoming deadline';
-      $('#statMeeting').textContent = nextMtg?fmtDay(nextMtg.starts_at):'—';
-      $('#statMeetingNote').textContent = nextMtg?nextMtg.title:'No session scheduled';
+      $('#statDeadline').textContent = upcoming[0] ? fmtDay(upcoming[0].due_date) : '—';
+      $('#statDeadlineNote').textContent = upcoming[0] ? `${upcoming.length} active deadline${upcoming.length > 1 ? 's' : ''}` : 'No upcoming deadline';
+      $('#statMeeting').textContent = nextMtg ? fmtDay(nextMtg.starts_at) : '—';
+      $('#statMeetingNote').textContent = nextMtg ? nextMtg.title : 'No session scheduled';
       $('#statFiles').textContent = files.length;
       $('#statFilesNote').textContent = 'Visible to your account';
     }
 
     function renderLists() {
-      // Deadlines (from assignments)
-      const dl = assignments.filter(a=>!a.completion&&daysUntil(a.due_date)>=0).sort((a,b)=>new Date(a.due_date)-new Date(b.due_date)).slice(0,5);
-      $('#deadlinesList').innerHTML = dl.length?dl.map(a=>`
-        <article class="item-card"><div class="item-top"><span class="item-title">${escapeHtml(a.title)}</span><span class="item-tags">${tagForDue(a.due_date,false)}</span></div><div class="item-meta"><span>Due ${fmtDate(a.due_date)}</span></div></article>`).join(''):'<div class="item-card empty">No upcoming deadlines</div>';
+      // Deadlines
+      const dl = assignments.filter(a => !a.completion && daysUntil(a.due_date) >= 0).sort((a, b) => new Date(a.due_date) - new Date(b.due_date)).slice(0, 5);
+      $('#deadlinesList').innerHTML = dl.length ? dl.map(a => `
+        <article class="item-card"><div class="item-top"><span class="item-title">${escapeHtml(a.title)}</span><span class="item-tags">${tagForDue(a.due_date, false)}</span></div><div class="item-meta"><span>Due ${fmtDate(a.due_date)}</span><span>${divisionLabel(a.division)}</span></div></article>
+      `).join('') : '<div class="item-card empty">No upcoming deadlines</div>';
 
       // Meetings
-      const mtg = meetings.filter(m=>new Date(m.starts_at)>Date.now()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at)).slice(0,5);
-      $('#meetingsList').innerHTML = mtg.length?mtg.map(m=>`
-        <article class="item-card"><div class="item-top"><span class="item-title">${escapeHtml(m.title)}</span><span class="item-tags"><span class="tag">${['Testing','Design','Lab','General'][(m.session_type||'general')]||'Meeting'}</span></span></div><div class="item-meta"><span>${fmtDate(m.starts_at)}</span>${m.location?`<span>📍 ${escapeHtml(m.location)}</span>`:''}${m.link?`<a href="${escapeHtml(m.link)}" target="_blank" rel="noopener">Join ↗</a>`:''}</div></article>`).join(''):'<div class="item-card empty">No upcoming sessions</div>';
+      const mtg = meetings.filter(m => new Date(m.starts_at) > Date.now()).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)).slice(0, 5);
+      $('#meetingsList').innerHTML = mtg.length ? mtg.map(m => `
+        <article class="item-card"><div class="item-top"><span class="item-title">${escapeHtml(m.title)}</span><span class="item-tags"><span class="tag">${['Testing','Design','Lab','General'][(m.session_type || 'general')] || 'Meeting'}</span></span></div><div class="item-meta"><span>${fmtDate(m.starts_at)}</span>${m.location ? `📍 ${escapeHtml(m.location)}` : ''}${m.link ? `<a href="${escapeHtml(m.link)}" target="_blank" rel="noopener">Join ↗</a>` : ''}</div></article>
+      `).join('') : '<div class="item-card empty">No upcoming sessions</div>';
 
       // Files
-      $('#filesList').innerHTML = files.slice(0,5).length?files.slice(0,5).map(f=>`
-        <article class="item-card"><div class="item-top"><span class="item-title">${escapeHtml(f.name)}</span><span class="item-tags"><span class="tag">${escapeHtml(f.kind||'General')}</span></span></div><div class="item-meta"><span>${escapeHtml(f.uploader)} · ${fmtDay(f.when)}</span><a href="${escapeHtml(f.url)}" target="_blank" rel="noopener">Open ↗</a></div></article>`).join(''):'<div class="item-card empty">No files yet</div>';
+      $('#filesList').innerHTML = files.slice(0, 5).length ? files.slice(0, 5).map(f => `
+        <article class="item-card"><div class="item-top"><span class="item-title">${escapeHtml(f.name)}</span><span class="item-tags"><span class="tag">${escapeHtml(f.kind || 'General')}</span></span></div><div class="item-meta"><span>${escapeHtml(f.uploader)} · ${fmtDay(f.when)}</span><a href="${escapeHtml(f.url)}" target="_blank" rel="noopener">Open ↗</a></div></article>
+      `).join('') : '<div class="item-card empty">No files yet</div>';
 
       // Assignments
-      $('#assignmentsList').innerHTML = assignments.slice(0,5).length?assignments.slice(0,5).map(a=>`
-        <article class="item-card${a.completion?' is-done':''}"><div class="item-top"><span class="item-title">${escapeHtml(a.title)}</span><span class="item-tags">${tagForDue(a.due_date,!!a.completion)}</span></div><div class="item-meta"><span>Due ${fmtDate(a.due_date)} · ${relDue(a.due_date)}</span></div></article>`).join(''):'<div class="item-card empty">No assignments</div>';
+      $('#assignmentsList').innerHTML = assignments.slice(0, 5).length ? assignments.slice(0, 5).map(a => `
+        <article class="item-card${a.completion ? ' is-done' : ''}"><div class="item-top"><span class="item-title">${escapeHtml(a.title)}</span><span class="item-tags">${tagForDue(a.due_date, !!a.completion)}</span></div><div class="item-meta"><span>Due ${fmtDate(a.due_date)} · ${relDue(a.due_date)}</span></div></article>
+      `).join('') : '<div class="item-card empty">No assignments</div>';
     }
 
-    // ============ DIALOGS ============
-    function openDialog(id) { const d=$(id); if(d)d.showModal(); }
-    function closeDialog(id) { const d=$(id); if(d)d.close(); }
-    $$('[data-close-dialog]').forEach(b=>b.addEventListener('click',()=>closeDialog(b.closest('dialog').id)));
+    /* ---- Dialogs ---- */
+    function openDialog(id) { const d = $(id); if (d) d.showModal(); }
+    function closeDialog(id) { const d = $(id); if (d) d.close(); }
+    $$('[data-close-dialog]').forEach(b => b.addEventListener('click', () => closeDialog(b.closest('dialog').id)));
 
-    // Assignment dialog
     function renderAssignmentDomains() {
-      const box=$('#assignmentDomains');
+      const box = $('#assignmentDomains');
+      if (!box) return;
       box.innerHTML = ['<label class="domain-chip"><input type="checkbox" name="assignDomain" value="all"><span>Club-wide (all 12)</span></label>']
-        .concat(['Performance Cycle','Compressor and Intake','Electrical Generator and Power System','Combustor Design','Turbine and Exhaust Nozzle','CFD Aerodynamic Analysis','Structural & Rotordynamics','Materials & Thermal Management','Systems Engineering','Controls and Instrumentation','CAD, Integration & Manufacturing','Manufacturing'].map((n,i)=>`<label class="domain-chip"><input type="checkbox" name="assignDomain" value="${i+1}"><span>${String(i+1).padStart(2,'0')} · ${n}</span></label>`)).join('');
+        .concat(DIVISION_LABELS.map((n, i) => `<label class="domain-chip"><input type="checkbox" name="assignDomain" value="${i + 1}"><span>${String(i + 1).padStart(2, '0')} · ${n}</span></label>`)).join('');
     }
-    $('#newAssignmentBtn')?.addEventListener('click',()=>{ renderAssignmentDomains(); openDialog('assignmentDialog'); });
-    // We'll add the button after confirming it exists in HTML - but for now, hide if not officer
-
-    // Meeting dialog
     function renderMeetingDomains() {
-      const box=$('#meetingDomains');
+      const box = $('#meetingDomains');
+      if (!box) return;
       box.innerHTML = ['<label class="domain-chip"><input type="checkbox" name="meetingDomain" value="all"><span>Club-wide (all 12)</span></label>']
-        .concat(['Performance Cycle','Compressor and Intake','Electrical Generator and Power System','Combustor Design','Turbine and Exhaust Nozzle','CFD Aerodynamic Analysis','Structural & Rotordynamics','Materials & Thermal Management','Systems Engineering','Controls and Instrumentation','CAD, Integration & Manufacturing','Manufacturing'].map((n,i)=>`<label class="domain-chip"><input type="checkbox" name="meetingDomain" value="${i+1}"><span>${String(i+1).padStart(2,'0')} · ${n}</span></label>`)).join('');
+        .concat(DIVISION_LABELS.map((n, i) => `<label class="domain-chip"><input type="checkbox" name="meetingDomain" value="${i + 1}"><span>${String(i + 1).padStart(2, '0')} · ${n}</span></label>`)).join('');
     }
-    $('#quickScheduleBtn')?.addEventListener('click',()=>{ renderMeetingDomains(); openDialog('meetingDialog'); });
-    $('#newMeetingBtn')?.addEventListener('click',()=>{ renderMeetingDomains(); openDialog('meetingDialog'); });
 
-    // Publish assignment
     $('#assignmentForm').addEventListener('submit', async e => {
       e.preventDefault();
       const fd = new FormData(e.target);
       const title = fd.get('title').trim();
       const due = fd.get('dueAt');
-      const domains = [...e.target.querySelectorAll('input[name="assignDomain"]:checked')].map(i=>i.value);
-      if(!title||!due){ showToast('Title and due date required.'); return; }
-      if(!domains.length){ showToast('Pick at least one domain.'); return; }
+      const domains = [...e.target.querySelectorAll('input[name="assignDomain"]:checked')].map(i => i.value);
+      if (!title || !due) { showToast('Title and due date required.'); return; }
+      if (!domains.length) { showToast('Pick at least one domain.'); return; }
+      const m = currentMember() || currentLocalMember();
       try {
-        if(cloud.ready){
-          const {error} = await cloud.client.from('assignments').insert({title,body:fd.get('description').trim(),division:domains[0],domains,due_date:toIso(due),created_by:cloud.member.id});
-          if(error) throw error;
+        if (cloud.ready && cloud.client) {
+          const { error } = await cloud.client.from('assignments').insert({
+            title, body: fd.get('description').trim(), division: domains[0], domains,
+            due_date: toIso(due), created_by: m.id
+          });
+          if (error) throw error;
+        } else {
+          const db = readLocal();
+          db.assignments.unshift({
+            id: `loc-${Date.now()}`, title, body: fd.get('description').trim(),
+            division: domains[0], domains, due_date: toIso(due), author: m.name,
+            created_at: new Date().toISOString()
+          });
+          writeLocal(db);
         }
         showToast('Assignment published.');
         e.target.reset(); closeDialog('assignmentDialog'); renderDashboard();
-      } catch(err){ showToast('Could not publish.'); }
+      } catch (err) { showToast('Could not publish.'); }
     });
 
-    // Publish meeting
     $('#meetingForm').addEventListener('submit', async e => {
       e.preventDefault();
       const fd = new FormData(e.target);
       const title = fd.get('title').trim();
       const starts = fd.get('startsAt');
-      if(!title||!starts){ showToast('Title and start time required.'); return; }
-      const domains = [...e.target.querySelectorAll('input[name="meetingDomain"]:checked')].map(i=>i.value) || ['all'];
+      if (!title || !starts) { showToast('Title and start time required.'); return; }
+      const domains = [...e.target.querySelectorAll('input[name="meetingDomain"]:checked')].map(i => i.value) || ['all'];
+      const m = currentMember() || currentLocalMember();
       try {
-        if(cloud.ready){
-          const {error} = await cloud.client.from('meetings').insert({
-            title, agenda:fd.get('description').trim(), division:domains.includes('all')?'all':domains[0],
-            domains, session_type:fd.get('sessionType'), starts_at:toIso(starts), ends_at:toIso(fd.get('endsAt')),
-            location:fd.get('location').trim(), link:fd.get('meetingUrl').trim(), created_by:cloud.member.id
+        if (cloud.ready && cloud.client) {
+          const { error } = await cloud.client.from('meetings').insert({
+            title, agenda: fd.get('description').trim(), division: domains.includes('all') ? 'all' : domains[0],
+            domains, session_type: fd.get('sessionType'), starts_at: toIso(starts), ends_at: toIso(fd.get('endsAt')),
+            location: fd.get('location').trim(), meeting_url: fd.get('meetingUrl').trim(), created_by: m.id
           });
-          if(error) throw error;
+          if (error) throw error;
+        } else {
+          const db = readLocal();
+          db.meetings.push({
+            id: `loc-${Date.now()}`, title, agenda: fd.get('description').trim(),
+            division: domains.includes('all') ? 'all' : domains[0], domains,
+            session_type: fd.get('sessionType'), starts_at: toIso(starts), ends_at: toIso(fd.get('endsAt')),
+            location: fd.get('location').trim(), link: fd.get('meetingUrl').trim(), created_by: m.id
+          });
+          writeLocal(db);
         }
         showToast('Meeting scheduled.');
         e.target.reset(); closeDialog('meetingDialog'); renderDashboard();
-      } catch(err){ showToast('Could not schedule.'); }
+      } catch (err) { showToast('Could not schedule.'); }
     });
 
-    // Panel link navigation (scroll to section)
-    $$('[data-view]').forEach(btn=>btn.addEventListener('click',()=>{
+    /* Panel link navigation (scroll to section) */
+    $$('[data-view]').forEach(btn => btn.addEventListener('click', () => {
       const target = btn.dataset.view;
       const el = $(`#${target}List`) || $(`#${target}Section`);
-      if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }));
 
-    // ============ INIT ============
-    initCloud().then(ok=>{
-      if(!ok) setLoginEyebrow('Cloud unavailable — check Supabase config.');
+    /* ============ INIT ============ */
+    initCloud().then(ok => {
+      if (!ok) setLoginEyebrow('Cloud unavailable — local demo account active (demo_pilot / gtdc2026).');
       else setLoginEyebrow('Club portal connected — sign in with your member email.');
       checkAuth();
     });

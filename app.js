@@ -164,7 +164,7 @@
   const memberUiRefreshers = [];
   const openMembersPortal = () => {
     setTimeout(() => {
-      window.location.href = 'portal.html';
+      window.location.href = 'login.html';
     }, 450);
   };
 
@@ -1280,7 +1280,7 @@
     });
   }
 
-  /* Local member storage & demo account seeding (shared with portal.html) */
+  /* Local member storage & demo account seeding (shared with login.html portal) */
   const membersKey = 'gtdc-members-v1';
 
   function readMembers() {
@@ -1392,10 +1392,10 @@
         button.classList.toggle('is-authed', !!member);
         if (member) {
           button.textContent = member.userid;
-          button.href = 'portal.html';
+          button.href = 'login.html';
         } else {
           button.textContent = button.id === 'membersButtonMobile' ? 'Member login' : 'Members';
-          button.href = 'portal.html';
+          button.href = 'login.html';
         }
       });
       return member;
