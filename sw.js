@@ -1,8 +1,11 @@
 /* GTDC MK-I service worker — app shell caching for offline + install */
-const CACHE = 'gtdc-mk1-v2';
+const CACHE = 'gtdc-mk1-v3';
 const SHELL = [
   './',
   './index.html',
+  './login.html',
+  './dashboard.html',
+  './manage.html',
   './styles.css',
   './app.js',
   './manifest.webmanifest',
