@@ -636,6 +636,7 @@
         else await localSignIn(email.split('@')[0], password);
         const m = currentMember() || currentLocalMember();
         showToast(`Signed in as ${m.name.split(' ')[0]}.`, 'ok');
+        localStorage.setItem('gtdc_just_signed_in', '1');
         window.location.href = 'dashboard.html';
       } catch (err) { setStatus(loginStatus, err.message || 'Sign-in failed.'); }
       finally { loginBtn.disabled = false; }
@@ -850,10 +851,18 @@
     $$('[data-view]').forEach(btn => btn.addEventListener('click', () => { const el = $(`#${btn.dataset.view}List`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
 
     /* ---- init ---- */
+    const urlParams = new URLSearchParams(location.search);
     initCloud().then(ok => {
       if (!ok) setLoginEyebrow('Cloud unavailable — demo account active (demo_pilot / gtdc2026).');
       else setLoginEyebrow('Club portal connected — sign in with your member email.');
-      checkAuth();
+      const m = currentMember() || currentLocalMember();
+      if (m && urlParams.get('signedin') === '1') {
+        localStorage.removeItem('gtdc_just_signed_in');
+        window.location.href = 'dashboard.html';
+      } else {
+        showLogin();
+        if (m) setLoginEyebrow('Already signed in as ' + m.name + '. Use the form to sign in as another member.');
+      }
     });
   </script>
 </body>
