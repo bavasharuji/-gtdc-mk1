@@ -610,6 +610,13 @@
       await refreshMember();
       const m = cloud.member;
       if (m) {
+        const memberForDash = {
+          id: m.id, userid: m.userid, name: m.name, division: m.division,
+          avatar: m.avatar, isAdmin: !!m.isAdmin, isLead: !!m.isLead, joined: m.joined,
+          role: 'member'
+        };
+        localStorage.setItem('gtdc_dashboard_member', JSON.stringify(memberForDash));
+        // also persist to portal db for data reads
         const db = readLocal();
         db.session = m.userid;
         db.members[m.userid] = { id: m.id, userid: m.userid, name: m.name, division: m.division, avatar: m.avatar, isAdmin: !!m.isAdmin, isLead: !!m.isLead, joined: m.joined };
@@ -628,6 +635,11 @@
       db.session = member.userid; writeLocal(db);
       cloud.member = { ...member, isAdmin: !!member.isAdmin, isLead: !!member.isLead };
       cloud.ready = true;
+      localStorage.setItem('gtdc_dashboard_member', JSON.stringify({
+        id: member.id, userid: member.userid, name: member.name, division: member.division,
+        avatar: member.avatar, isAdmin: !!member.isAdmin, isLead: !!member.isLead,
+        joined: member.joined, role: 'member'
+      }));
     }
 
     loginForm.addEventListener('submit', async e => {
