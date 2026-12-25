@@ -605,24 +605,34 @@
 
     async function cloudSignIn(email, password) {
       if (!cloud.ready || !cloud.client) throw new Error('Account service not ready.');
-      const { error } = await cloud.client.auth.signInWithPassword({ email, password });
+      const { data: authData, error } = await cloud.client.auth.signInWithPassword({ email, password });
       if (error) throw error;
+      const user = authData.user;
+      if (!user) throw new Error('No user returned.');
       await refreshMember();
-      const m = cloud.member;
-      if (m) {
-        const memberForDash = {
-          id: m.id, userid: m.userid, name: m.name, division: m.division,
-          avatar: m.avatar, isAdmin: !!m.isAdmin, isLead: !!m.isLead, joined: m.joined,
+      let m = cloud.member;
+      // Robust fallback: build member from Supabase auth user if profile fetch failed
+      if (!m) {
+        m = {
+          id: user.id, userid: (user.user_metadata && user.user_metadata.userid) || user.email.split('@')[0],
+          name: (user.user_metadata && user.user_metadata.name) || user.email.split('@')[0],
+          division: (user.user_metadata && user.user_metadata.division) || '1',
+          avatar: '#ff6b35', isAdmin: false, isLead: false, joined: user.created_at,
           role: 'member'
         };
-        localStorage.setItem('gtdc_dashboard_member', JSON.stringify(memberForDash));
-        // also persist to portal db for data reads
-        const db = readLocal();
-        db.session = m.userid;
-        db.members[m.userid] = { id: m.id, userid: m.userid, name: m.name, division: m.division, avatar: m.avatar, isAdmin: !!m.isAdmin, isLead: !!m.isLead, joined: m.joined };
-        writeLocal(db);
-        cloud.ready = true;
+        cloud.member = m;
       }
+      const memberForDash = {
+        id: m.id, userid: m.userid, name: m.name, division: m.division,
+        avatar: m.avatar, isAdmin: !!m.isAdmin, isLead: !!m.isLead, joined: m.joined,
+        role: 'member'
+      };
+      localStorage.setItem('gtdc_dashboard_member', JSON.stringify(memberForDash));
+      const db = readLocal();
+      db.session = m.userid;
+      db.members[m.userid] = { id: m.id, userid: m.userid, name: m.name, division: m.division, avatar: m.avatar, isAdmin: !!m.isAdmin, isLead: !!m.isLead, joined: m.joined };
+      writeLocal(db);
+      cloud.ready = true;
     }
     async function localSignIn(userid, password) {
       await ensureDemo();
