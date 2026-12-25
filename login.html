@@ -608,6 +608,14 @@
       const { error } = await cloud.client.auth.signInWithPassword({ email, password });
       if (error) throw error;
       await refreshMember();
+      const m = cloud.member;
+      if (m) {
+        const db = readLocal();
+        db.session = m.userid;
+        db.members[m.userid] = { id: m.id, userid: m.userid, name: m.name, division: m.division, avatar: m.avatar, isAdmin: !!m.isAdmin, isLead: !!m.isLead, joined: m.joined };
+        writeLocal(db);
+        cloud.ready = true;
+      }
     }
     async function localSignIn(userid, password) {
       await ensureDemo();
