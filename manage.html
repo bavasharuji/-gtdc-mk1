@@ -275,9 +275,9 @@ function initCloud(){
 
 const DEMO={email:'demo_pilot@gtdc.me',password:'gtdc2026',name:'BAVA',division:'08 · Materials & Thermal Management',userid:'794888d6-0825-442b-b378-eee87e7a0672',role:'member'};
 function currentMember(){
-  try{ const r=localStorage.getItem('gtdc_manage_member'); if(r) return JSON.parse(r); }catch(e){} return null;
+  try{ const r=localStorage.getItem('gtdc_dashboard_member'); if(r) return JSON.parse(r); }catch(e){} return null;
 }
-function setMember(m){ localStorage.setItem('gtdc_manage_member',JSON.stringify(m)); cloud.member=m; }
+function setMember(m){ localStorage.setItem('gtdc_dashboard_member',JSON.stringify(m)); cloud.member=m; }
 async function attemptSignIn(email,password){
   if(cloud.ready&&cloud.client){
     try{
