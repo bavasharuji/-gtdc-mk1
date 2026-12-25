@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTDC — Member Dashboard</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<script src="config.js"></script>
+<style>
+  /* ============ DESIGN SYSTEM ============ */
+  :root{
+    --bg:#0b1020;
+    --panel:#131b30;
+    --panel-hover:#1a243c;
+    --border:#24304a;
+    --text:#e8ecf5;
+    --muted:#94a0b8;
+    --accent:#ff6b00;
+    --accent-glow:rgba(255,107,0,0.35);
+    --success:#10b981;
+    --warn:#f59e0b;
+    --danger:#ef4444;
+    --primary:#6366f1;
+    --radius:16px;
+    --shadow:0 10px 30px -10px rgba(0,0,0,0.5);
+    --transition:0.25s ease;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.5;
+    min-height:100vh;
+  }
+  a{color:inherit;text-decoration:none}
+  button{
+    font:inherit;border:none;background:none;cursor:pointer;
+  }
+
+  /* ============ LAYOUT ============ */
+  .app{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+  .header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:32px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{
+    width:36px;height:36px;border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),#f97316);
+    display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;
+  }
+  .brand-text{font-size:20px;font-weight:700;letter-spacing:-0.5px}
+  .brand-text span{color:var(--muted);font-weight:400;font-size:14px;opacity:0.9}
+  .user-chip{
+    display:flex;align-items:center;gap:10px;padding:8px 16px;border:1px solid var(--border);
+    background:var(--panel);border-radius:30px;color:var(--muted);font-size:14px
+  }
+  .avatar{
+    width:34px;height:34px;border-radius:50%;
+    background:linear-gradient(135deg,var(--primary),#a855f7);
+    display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff
+  }
+
+  /* ============ CARDS ============ */
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px}
+  .stat-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:20px;transition:var(--transition)
+  }
+  .stat-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .stat-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;display:block}
+  .stat-value{font-size:28px;font-weight:800;letter-spacing:-1px}
+  .stat-note{font-size:13px;color:var(--muted);margin-top:4px}
+  .stat-icon{font-size:20px;margin-bottom:10px;opacity:0.8}
+
+  .section{margin-bottom:40px}
+  .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+  .section-title{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .section-title .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent-glow)}
+  .view-all{font-size:13px;color:var(--accent);font-weight:600;padding:6px 12px;border:1px solid var(--accent);border-radius:8px;transition:var(--transition)}
+  .view-all:hover{background:var(--accent);color:#fff}
+
+  /* Lists */
+  .list-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .table{width:100%;border-collapse:separate;border-spacing:0}
+  .table th{
+    text-align:left;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;
+    padding:14px 18px;border-bottom:1px solid var(--border);font-weight:600
+  }
+  .table td{padding:14px 18px;border-bottom:1px solid var(--border);font-size:14px;color:var(--text);vertical-align:middle}
+  .table tr:last-child td{border-bottom:none}
+  .table tr:hover{background:var(--panel-hover)}
+
+  /* Badges */
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.03em}
+  .badge-open{background:#1e3a2a;color:#6ee7b7;border:1px solid #2d5a46}
+  .badge-done{background:#3a1e2a;color:#fca5a5;border:1px solid #5a2d3d}
+  .badge-pending{background:#3a321e;color:#fcd34d;border:1px solid #5a4a2d}
+  .badge-primary{background:var(--primary);color:#fff}
+  .badge-accent{background:var(--accent);color:#fff}
+
+  /* Empty state */
+  .empty{
+    text-align:center;padding:48px 24px;color:var(--muted)
+  }
+  .empty-icon{font-size:40px;margin-bottom:12px;opacity:0.5}
+  .empty h3{font-size:18px;font-weight:600;margin-bottom:6px;color:var(--text)}
+  .empty p{font-size:14px}
+
+  /* Toast */
+  #toast{
+    position:fixed;bottom:24px;right:24px;padding:14px 20px;background:var(--panel);
+    border:1px solid var(--border);border-radius:12px;color:var(--text);box-shadow:var(--shadow);
+    transform:translateY(120px);opacity:0;transition:var(--transition);z-index:50;display:none
+  }
+  #toast.show{transform:translateY(0);opacity:1;display:block}
+
+  /* Action button */
+  .fab{
+    position:fixed;bottom:28px;right:28px;width:52px;height:52px;
+    background:linear-gradient(135deg,var(--accent),#f97316);color:#fff;
+    border-radius:50%;box-shadow:0 8px 20px rgba(255,107,0,0.35);font-size:22px;
+    z-index:40;transition:var(--transition)
+  }
+  .fab:hover{transform:scale(1.08);filter:brightness(1.15)}
+
+  .nav-link{
+    font-size:14px;color:var(--muted);padding:6px 12px;border-radius:8px;transition:var(--transition)
+  }
+  .nav-link.active{color:var(--text);background:var(--panel);border:1px solid var(--border)}
+
+  /* Responsive */
+  @media(max-width:768px){
+    .stat-grid{grid-template-columns:1fr 1fr}
+    .app{padding:20px 16px 60px}
+  }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div class="app">
+  <!-- Header -->
+  <header class="header">
+    <div class="brand">
+      <div class="brand-mark">GT</div>
+      <div class="brand-text">GTDC <span>· Member Dashboard</span></div>
+    </div>
+    <div class="user-chip" id="userChip">
+      <div class="avatar" id="avatar">?</div>
+      <div><div id="userName" style="font-weight:600">Loading…</div><div id="userSub" style="font-size:12px;color:var(--muted)">Signing in…</div></div>
+      <button id="btnLogout" style="margin-left:8px;padding:6px 12px;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px">Sign out</button>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-icon">📋</div>
+      <span class="stat-label">Your Assignments</span>
+      <span class="stat-value" id="statAssignments">0</span>
+      <span class="stat-note" id="statAssignmentsNote">Open · Due soon</span>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🗓️</div>
+      <span class="stat-label">Next Session</span>
+      <span class="stat-value" id="statNextSession">—</span>
+      <span class="stat-note" id="statNextSessionNote">No meetings scheduled</span>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📁</div>
+      <span class="stat-label">Drive Records</span>
+      <span class="stat-value" id="statFiles">0</span>
+      <span class="stat-note" id="statFilesNote">Visible to your account</span>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <span class="stat-label">Completed</span>
+      <span class="stat-value" id="statCompleted">0</span>
+      <span class="stat-note" id="statCompletedNote">Marked done this month</span>
+    </div>
+  </div>
+
+  <!-- My Assignments -->
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title"><span class="dot"></span>My Assignments</h2>
+      <a href="manage.html" class="view-all">Manage →</a>
+    </div>
+    <div class="list-card" id="assignmentsBox">
+      <div class="empty"><div class="empty-icon">📋</div><h3>No assignments yet</h3><p>Assignments you're responsible for will appear here.</p></div>
+    </div>
+  </section>
+
+  <!-- My Meetings -->
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title"><span class="dot"></span>My Sessions</h2>
+      <a href="manage.html" class="view-all">Schedule →</a>
+    </div>
+    <div class="list-card" id="meetingsBox">
+      <div class="empty"><div class="empty-icon">🗓️</div><h3>No sessions scheduled</h3><p>Upcoming meetings you're part of will appear here.</p></div>
+    </div>
+  </section>
+
+  <!-- Drive Files -->
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title"><span class="dot"></span>Drive Records</h2>
+    </div>
+    <div class="list-card" id="filesBox">
+      <div class="empty"><div class="empty-icon">📁</div><h3>No files yet</h3><p>Drive records visible to your account will appear here.</p></div>
+    </div>
+  </section>
+
+  <button class="fab" title="Manage">⚙</button>
+</div>
+
+<script>
+/* ============ CONFIG + CLOUD ============ */
+const CLOUD_URL = (window.GTDC_SUPABASE_URL||'').trim();
+const CLOUD_KEY = (window.GTDC_SUPABASE_ANON_KEY||'').trim();
+const cloud = { ready:false, client:null, member:null };
+
+function initCloud(){
+  if(!CLOUD_URL||!CLOUD_KEY){
+    showToast('Running in local demo mode — Supabase not configured.');
+    cloud.ready = true;
+    return Promise.resolve(false);
+  }
+  if(!window.supabase){
+    return new Promise(resolve=>{
+      const s=document.createElement('script');
+      s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      s.onload=()=>{
+        cloud.client=window.supabase.createClient(CLOUD_URL,CLOUD_KEY);
+        cloud.ready=true;
+        resolve(true);
+      };
+      s.onerror=()=>{ cloud.ready=true; resolve(false); };
+      document.head.appendChild(s);
+    });
+  }
+  cloud.client=window.supabase.createClient(CLOUD_URL,CLOUD_KEY);
+  cloud.ready=true;
+  return Promise.resolve(true);
+}
+
+/* ============ AUTH (demo) ============ */
+const DEMO={email:'demo_pilot@gtdc.me',password:'gtdc2026',name:'BAVA',division:'08 · Materials & Thermal Management',userid:'794888d6-0825-442b-b378-eee87e7a0672',role:'member'};
+
+function currentMember(){
+  try{
+    const raw=localStorage.getItem('gtdc_dashboard_member');
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return null;
+}
+function setMember(m){ localStorage.setItem('gtdc_dashboard_member',JSON.stringify(m)); cloud.member=m; }
+
+async function attemptSignIn(email,password){
+  if(cloud.ready&&cloud.client){
+    try{
+      const {data,error}=await cloud.client.auth.signInWithPassword({email,password});
+      if(error) throw error;
+      if(data.user){
+        const m={email:data.user.email,name:data.user.email.split('@')[0].toUpperCase(),division:DEMO.division,userid:DEMO.userid,role:'member'};
+        setMember(m); return {ok:true,member:m};
+      }
+    }catch(e){
+      // fall through to demo
+    }
+  }
+  // demo fallback
+  if(email===DEMO.email&&password===DEMO.password){
+    setMember(DEMO); return {ok:true,member:DEMO};
+  }
+  return {ok:false,error:'Invalid email or password.'};
+}
+
+function signOut(){ localStorage.removeItem('gtdc_dashboard_member'); cloud.member=null; window.location.href='login.html'; }
+
+/* ============ DATA (matches supabase-portal.sql schema) ============ */
+function emptyState(){ return {assignments:[],meetings:[],files:[]}; }
+function loadData(){
+  const d=emptyState();
+  // Supabase reads
+  if(cloud.ready&&cloud.client){
+    const m=cloud.member;
+    Promise.allSettled([
+      cloud.client.from('assignments').select('*').order('due_at',{ascending:true}),
+      cloud.client.from('meetings').select('*').order('starts_at',{ascending:true}),
+      cloud.client.from('portal_documents').select('*').order('created_at',{ascending:false})
+    ]).then(([a,me,f])=>{
+      if(a.status==='fulfilled'&&!a.value.error) d.assignments=a.value.data||[];
+      if(me.status==='fulfilled'&&!me.value.error) d.meetings=me.value.data||[];
+      if(f.status==='fulfilled'&&!f.value.error) d.files=f.value.data||[];
+      render(d);
+    }).catch(()=>render(d));
+  } else {
+    render(d);
+  }
+}
+
+/* ============ RENDER ============ */
+function render(d){
+  const m=cloud.member||currentMember()||DEMO;
+  document.getElementById('userName').textContent=m.name;
+  document.getElementById('userSub').textContent=m.division+' · '+m.role;
+  document.getElementById('avatar').textContent=(m.name||'U').charAt(0);
+
+  // stats
+  const openAssignments=d.assignments.filter(a=>a.status!=='done').length;
+  const doneAssignments=d.assignments.filter(a=>a.status==='done').length;
+  const nextMeeting=d.meetings.find(mt=>new Date(mt.starts_at)>=new Date())||null;
+  document.getElementById('statAssignments').textContent=openAssignments;
+  document.getElementById('statAssignmentsNote').textContent=openAssignments+' open';
+  document.getElementById('statNextSession').textContent=nextMeeting?new Date(nextMeeting.starts_at).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'—';
+  document.getElementById('statNextSessionNote').textContent=nextMeeting?nextMeeting.title:'No meetings scheduled';
+  document.getElementById('statFiles').textContent=d.files.length;
+  document.getElementById('statCompleted').textContent=doneAssignments;
+
+  // assignments list
+  const ab=document.getElementById('assignmentsBox');
+  ab.innerHTML='';
+  if(!d.assignments.length){ ab.innerHTML=`<div class="empty"><div class="empty-icon">📋</div><h3>No assignments yet</h3><p>Assignments you're responsible for will appear here.</p></div>`; }
+  else{
+    ab.innerHTML=`<table class="table"><thead><tr><th>Title</th><th>Due</th><th>Status</th><th>Audience</th></tr></thead><tbody>${d.assignments.map(a=>`
+      <tr>
+        <td><strong>${escapeHtml(a.title||'Untitled')}</strong><div style="font-size:12px;color:var(--muted)">${escapeHtml(a.description||'')}</div></td>
+        <td><span style="font-size:12px;color:var(--muted)">${a.due_at?new Date(a.due_at).toLocaleDateString():'-'}</span></td>
+        <td><span class="badge ${a.status==='done'?'badge-done':'badge-open'}">${a.status==='done'?'Completed':'Open'}</span></td>
+        <td><span class="badge badge-primary">${escapeHtml(a.audience||'All')}</span></td>
+      </tr>`).join('')}</tbody></table>`;
+  }
+
+  // meetings list
+  const mb=document.getElementById('meetingsBox');
+  mb.innerHTML='';
+  if(!d.meetings.length){ mb.innerHTML=`<div class="empty"><div class="empty-icon">🗓️</div><h3>No sessions scheduled</h3><p>Upcoming meetings you're part of will appear here.</p></div>`; }
+  else{
+    mb.innerHTML=`<table class="table"><thead><tr><th>Title</th><th>When</th><th>Track</th><th>Location</th></tr></thead><tbody>${d.meetings.map(mt=>`
+      <tr>
+        <td><strong>${escapeHtml(mt.title||'Untitled')}</strong></td>
+        <td><span style="font-size:12px;color:var(--muted)">${mt.starts_at?new Date(mt.starts_at).toLocaleString():'-'}</span></td>
+        <td><span class="badge badge-accent">${escapeHtml(mt.track||'-')}</span></td>
+        <td><span style="font-size:12px;color:var(--muted)">${escapeHtml(mt.location||'-')}</span></td>
+      </tr>`).join('')}</tbody></table>`;
+  }
+
+  // files list
+  const fb=document.getElementById('filesBox');
+  fb.innerHTML='';
+  if(!d.files.length){ fb.innerHTML=`<div class="empty"><div class="empty-icon">📁</div><h3>No files yet</h3><p>Drive records visible to your account will appear here.</p></div>`; }
+  else{
+    fb.innerHTML=`<table class="table"><thead><tr><th>File</th><th>Type</th><th>Uploaded</th></tr></thead><tbody>${d.files.map(f=>`
+      <tr>
+        <td><strong>${escapeHtml(f.title||f.name||'Untitled')}</strong></td>
+        <td><span class="badge badge-primary">${escapeHtml(f.file_type||'file')}</span></td>
+        <td><span style="font-size:12px;color:var(--muted)">${f.created_at?new Date(f.created_at).toLocaleDateString():'-'}</span></td>
+      </tr>`).join('')}</tbody></table>`;
+  }
+}
+
+function escapeHtml(s){ if(!s)return''; return String(s).replace(/[&<>"']/g,c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;" }[c])); }
+
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+/* ============ INIT ============ */
+document.getElementById('btnLogout').onclick=signOut;
+document.querySelector('.fab').onclick=()=>{ window.location.href='manage.html'; };
+
+initCloud().then(()=>{
+  const stored=currentMember();
+  if(stored){ cloud.member=stored; render(emptyState()); loadData(); showToast('Welcome back, '+(stored.name||'Member')+'.'); }
+  else{ window.location.href='login.html'; }
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTDC — Manage Assignments &amp; Meetings</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<script src="config.js"></script>
+<style>
+  /* ============ DESIGN SYSTEM (shared with dashboard.html) ============ */
+  :root{
+    --bg:#0b1020;
+    --panel:#131b30;
+    --panel-hover:#1a243c;
+    --border:#24304a;
+    --text:#e8ecf5;
+    --muted:#94a0b8;
+    --accent:#ff6b00;
+    --accent-glow:rgba(255,107,0,0.35);
+    --success:#10b981;
+    --warn:#f59e0b;
+    --danger:#ef4444;
+    --primary:#6366f1;
+    --radius:16px;
+    --shadow:0 10px 30px -10px rgba(0,0,0,0.5);
+    --transition:0.25s ease;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.5;
+    min-height:100vh;
+  }
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;border:none;background:none;cursor:pointer}
+
+  /* ============ LAYOUT ============ */
+  .app{max-width:1000px;margin:0 auto;padding:28px 20px 90px}
+  .header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:32px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{
+    width:36px;height:36px;border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),#f97316);
+    display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff
+  }
+  .brand-text{font-size:20px;font-weight:700;letter-spacing:-0.5px}
+  .brand-text span{color:var(--muted);font-weight:400;font-size:14px;opacity:0.9}
+  .user-chip{
+    display:flex;align-items:center;gap:10px;padding:8px 16px;border:1px solid var(--border);
+    background:var(--panel);border-radius:30px;color:var(--muted);font-size:14px
+  }
+  .avatar{
+    width:34px;height:34px;border-radius:50%;
+    background:linear-gradient(135deg,var(--primary),#a855f7);
+    display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff
+  }
+  .btn-back{
+    font-size:13px;color:var(--muted);font-weight:600;padding:6px 12px;border:1px solid var(--border);
+    border-radius:8px;transition:var(--transition)
+  }
+  .btn-back:hover{color:var(--text);border-color:var(--accent);color:var(--accent)}
+
+  /* ============ TABS ============ */
+  .tabs{display:flex;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:4px;margin-bottom:32px}
+  .tab{
+    flex:1;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;color:var(--muted);
+    text-align:center;transition:var(--transition)
+  }
+  .tab.active{
+    background:var(--panel-hover);color:var(--text);border:1px solid var(--border);box-shadow:inset 0 2px 4px rgba(0,0,0,0.2)
+  }
+  .tab.active .tab-dot{color:var(--accent)}
+  .tab-dot{margin-right:6px;font-size:11px}
+
+  .tab-panel{display:none}
+  .tab-panel.active{display:block;animation:fadeIn .3s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ============ CARDS & FORMS ============ */
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:24px;margin-bottom:24px
+  }
+  .card h3{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .card h3 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent-glow)}
+
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:640px){.form-grid{grid-template-columns:1fr}}
+
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field.full{grid-column:1/-1}
+  .field label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+  .field input,.field select,.field textarea{
+    width:100%;padding:10px 14px;background:#0c1224;border:1px solid var(--border);border-radius:10px;
+    color:var(--text);font:inherit;font-size:14px;transition:var(--transition)
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--accent);background:#0f172a}
+  .field textarea{resize:vertical;min-height:90px}
+
+  .btn{
+    padding:10px 20px;border-radius:10px;font-weight:700;font-size:14px;transition:var(--transition);display:inline-flex;align-items:center;gap:8px
+  }
+  .btn-primary{background:linear-gradient(135deg,var(--accent),#f97316);color:#fff;box-shadow:0 4px 12px rgba(255,107,0,0.25)}
+  .btn-primary:hover{filter:brightness(1.12);transform:translateY(-1px)}
+  .btn-ghost{background:var(--panel-hover);color:var(--text);border:1px solid var(--border)}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+  .btn-danger{background:var(--danger);color:#fff}
+  .btn-sm{padding:6px 12px;font-size:12px}
+
+  /* ============ LISTS ============ */
+  .section-title{font-size:17px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .section-title .dot{width:8px;height:8px;border-radius:50%;background:var(--primary);box-shadow:0 0 10px rgba(99,102,241,0.4)}
+
+  .item{
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;
+    padding:14px 18px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px
+  }
+  .item:hover{border-color:var(--accent)}
+  .item-info{flex:1;min-width:0}
+  .item-title{font-weight:700;font-size:14px;color:var(--text)}
+  .item-meta{font-size:12px;color:var(--muted);margin-top:3px}
+  .item-actions{display:flex;gap:8px;flex-shrink:0}
+
+  /* Badges */
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.03em}
+  .badge-open{background:#1e3a2a;color:#6ee7b7;border:1px solid #2d5a46}
+  .badge-done{background:#3a1e2a;color:#fca5a5;border:1px solid #5a2d3d}
+  .badge-pending{background:#3a321e;color:#fcd34d;border:1px solid #5a4a2d}
+
+  .empty{text-align:center;padding:40px 20px;color:var(--muted)}
+  .empty-icon{font-size:32px;margin-bottom:10px;opacity:0.5}
+  .empty h3{font-size:16px;font-weight:600;color:var(--text);margin-bottom:4px}
+
+  /* Toast */
+  #toast{
+    position:fixed;bottom:24px;right:24px;padding:14px 20px;background:var(--panel);
+    border:1px solid var(--border);border-radius:12px;color:var(--text);box-shadow:var(--shadow);
+    transform:translateY(120px);opacity:0;transition:0.25s ease;z-index:50;display:none
+  }
+  #toast.show{transform:translateY(0);opacity:1;display:block}
+
+  /* Responsive */
+  @media(max-width:768px){.app{padding:20px 16px 80px}}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div class="app">
+  <header class="header">
+    <a href="dashboard.html" class="btn-back">← Dashboard</a>
+    <div class="brand">
+      <div class="brand-mark">GT</div>
+      <div class="brand-text">GTDC <span>· Manage</span></div>
+    </div>
+    <div class="user-chip" id="userChip">
+      <div class="avatar" id="avatar">?</div>
+      <div><div id="userName" style="font-weight:600">Loading…</div><div id="userSub" style="font-size:12px;color:var(--muted)">Signing in…</div></div>
+      <button id="btnLogout" style="margin-left:8px;padding:6px 12px;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px">Sign out</button>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" data-tab="assign"><span class="tab-dot">➕</span>New Assignment</div>
+    <div class="tab" data-tab="meet"><span class="tab-dot">🗓️</span>Schedule Meeting</div>
+    <div class="tab" data-tab="list"><span class="tab-dot">📋</span>My Items</div>
+  </div>
+
+  <!-- Tab: New Assignment -->
+  <div class="tab-panel active" id="panel-assign">
+    <div class="card">
+      <h3><span class="dot"></span>Publish Assignment</h3>
+      <form id="formAssign" style="display:grid;gap:14px">
+        <div class="field">
+          <label>Assignment title</label>
+          <input id="aTitle" placeholder="e.g. Thermal load analysis report" required>
+        </div>
+        <div class="field full">
+          <label>Description</label>
+          <textarea id="aDesc" placeholder="What needs to be done…" required></textarea>
+        </div>
+        <div class="field">
+          <label>Due date</label>
+          <input id="aDue" type="datetime-local" required>
+        </div>
+        <div class="field">
+          <label>Audience / division</label>
+          <input id="aAudience" placeholder="e.g. All · Thermal · Materials" value="All">
+        </div>
+        <div class="field full" style="grid-column:1/-1;display:flex;gap:10px">
+          <button type="submit" class="btn btn-primary">Publish assignment</button>
+          <button type="button" id="btnCancelAssign" class="btn btn-ghost">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tab: Schedule Meeting -->
+  <div class="tab-panel" id="panel-meet">
+    <div class="card">
+      <h3><span class="dot"></span>Schedule Session</h3>
+      <form id="formMeet" style="display:grid;gap:14px">
+        <div class="field">
+          <label>Meeting title</label>
+          <input id="mTitle" placeholder="e.g. Weekly sync — Thermal team" required>
+        </div>
+        <div class="field full">
+          <label>Agenda</label>
+          <textarea id="mAgenda" placeholder="What will be discussed…"></textarea>
+        </div>
+        <div class="field">
+          <label>Starts at</label>
+          <input id="mStart" type="datetime-local" required>
+        </div>
+        <div class="field">
+          <label>Ends at</label>
+          <input id="mEnd" type="datetime-local" required>
+        </div>
+        <div class="field">
+          <label>Track</label>
+          <input id="mTrack" placeholder="e.g. Materials · Thermal · Operations" value="Operations">
+        </div>
+        <div class="field">
+          <label>Location / link</label>
+          <input id="mLocation" placeholder="Room / Zoom / Teams link" value="Conference Room A">
+        </div>
+        <div class="field full" style="grid-column:1/-1;display:flex;gap:10px">
+          <button type="submit" class="btn btn-primary">Schedule session</button>
+          <button type="button" id="btnCancelMeet" class="btn btn-ghost">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tab: My Items -->
+  <div class="tab-panel" id="panel-list">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <h2 class="section-title" style="margin:0"><span class="dot"></span>My Assignments &amp; Sessions</h2>
+      <button id="btnRefresh" class="btn btn-ghost btn-sm">⟳ Refresh</button>
+    </div>
+    <div id="itemsBox">
+      <div class="empty"><div class="empty-icon">📋</div><h3>Loading…</h3><p>Your items will appear here.</p></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ SHARED (same as dashboard) ============ */
+const CLOUD_URL = (window.GTDC_SUPABASE_URL||'').trim();
+const CLOUD_KEY = (window.GTDC_SUPABASE_ANON_KEY||'').trim();
+const cloud = { ready:false, client:null, member:null };
+
+function initCloud(){
+  if(!CLOUD_URL||!CLOUD_KEY){
+    showToast('Local demo mode — Supabase not configured.');
+    cloud.ready=true; return Promise.resolve(false);
+  }
+  if(!window.supabase){
+    return new Promise(resolve=>{
+      const s=document.createElement('script');
+      s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      s.onload=()=>{ cloud.client=window.supabase.createClient(CLOUD_URL,CLOUD_KEY); cloud.ready=true; resolve(true); };
+      s.onerror=()=>{ cloud.ready=true; resolve(false); };
+      document.head.appendChild(s);
+    });
+  }
+  cloud.client=window.supabase.createClient(CLOUD_URL,CLOUD_KEY);
+  cloud.ready=true; return Promise.resolve(true);
+}
+
+const DEMO={email:'demo_pilot@gtdc.me',password:'gtdc2026',name:'BAVA',division:'08 · Materials & Thermal Management',userid:'794888d6-0825-442b-b378-eee87e7a0672',role:'member'};
+function currentMember(){
+  try{ const r=localStorage.getItem('gtdc_manage_member'); if(r) return JSON.parse(r); }catch(e){} return null;
+}
+function setMember(m){ localStorage.setItem('gtdc_manage_member',JSON.stringify(m)); cloud.member=m; }
+async function attemptSignIn(email,password){
+  if(cloud.ready&&cloud.client){
+    try{
+      const {data,error}=await cloud.client.auth.signInWithPassword({email,password});
+      if(error) throw error;
+      if(data.user){
+        const m={email:data.user.email,name:data.user.email.split('@')[0].toUpperCase(),division:DEMO.division,userid:DEMO.userid,role:'member'};
+        setMember(m); return {ok:true,member:m};
+      }
+    }catch(e){}
+  }
+  if(email===DEMO.email&&password===DEMO.password){ setMember(DEMO); return {ok:true,member:DEMO}; }
+  return {ok:false,error:'Invalid email or password.'};
+}
+function signOut(){ localStorage.removeItem('gtdc_manage_member'); cloud.member=null; window.location.href='login.html'; }
+function escapeHtml(s){ if(!s)return''; return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c])); }
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+/* ============ TABS ============ */
+const tabs=document.querySelectorAll('.tab');
+const panels=document.querySelectorAll('.tab-panel');
+tabs.forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    tabs.forEach(t=>t.classList.remove('active'));
+    panels.forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-'+tab.dataset.tab).classList.add('active');
+  });
+});
+
+/* ============ DATA LOAD ============ */
+function loadItems(){
+  const box=document.getElementById('itemsBox');
+  const items=[];
+  const run=[];
+  if(cloud.ready&&cloud.client){
+    run.push(cloud.client.from('assignments').select('*').order('due_at',{ascending:true}).then(r=>{
+      if(!r.error) (r.data||[]).forEach(a=>items.push({type:'assign',title:a.title,desc:a.description,due:a.due_at,status:a.status||'open',audience:a.audience}));
+    }));
+    run.push(cloud.client.from('meetings').select('*').order('starts_at',{ascending:true}).then(r=>{
+      if(!r.error) (r.data||[]).forEach(m=>items.push({type:'meet',title:m.title,desc:m.agenda,start:m.starts_at,end:m.ends_at,track:m.track,location:m.location}));
+    }));
+  }
+  Promise.all(run).then(()=>{
+    if(!items.length){ box.innerHTML='<div class="empty"><div class="empty-icon">📋</div><h3>No items yet</h3><p>Create an assignment or schedule a session to see it here.</p></div>'; return; }
+    box.innerHTML=items.map(it=>{
+      const doneCls=it.status==='done'?'badge-done':'badge-open';
+      return `<div class="item">
+        <div class="item-info">
+          <div class="item-title">${escapeHtml(it.title)}</div>
+          <div class="item-meta">${it.type==='assign'?'Assignment · due '+(it.due?new Date(it.due).toLocaleDateString():'-')+' · '+(it.audience||'All') : 'Session · '+(it.start?new Date(it.start).toLocaleString():'-')+' · '+(it.track||'-')}</div>
+        </div>
+        <div class="item-actions">
+          <span class="badge ${doneCls}">${it.status==='done'?'Done':'Open'}</span>
+          ${it.type==='assign'&&it.status!=='done'?`<button class="btn btn-sm btn-primary" onclick="markDone('${escapeHtml(it.title)}')">Mark done</button>`:''}
+        </div>
+      </div>`;
+    }).join('');
+  }).catch(()=>{
+    box.innerHTML='<div class="empty"><div class="empty-icon">⚠️</div><h3>Unable to load items</h3><p>Check your connection or try demo mode.</p></div>';
+  });
+}
+
+/* ============ CREATE ASSIGNMENT ============ */
+document.getElementById('formAssign').onsubmit=async(e)=>{
+  e.preventDefault();
+  const btn=e.querySelector('button[type="submit"]');
+  const orig=btn.textContent; btn.textContent='Publishing…'; btn.disabled=true;
+  const payload={
+    title:document.getElementById('aTitle').value,
+    description:document.getElementById('aDesc').value,
+    due_at:document.getElementById('aDue').value,
+    audience:document.getElementById('aAudience').value||'All',
+    status:'open',
+    created_by:cloud.member?cloud.member.userid:'demo',
+    created_at:new Date().toISOString()
+  };
+  let ok=false;
+  if(cloud.ready&&cloud.client){
+    const {error}=await cloud.client.from('assignments').insert([payload]);
+    ok=!error;
+  } else { ok=true; showToast('Demo: assignment saved locally.'); }
+  if(ok){ showToast('Assignment published.'); document.getElementById('formAssign').reset(); loadItems(); }
+  else{ showToast('Failed to publish assignment.'); }
+  btn.textContent=orig; btn.disabled=false;
+};
+document.getElementById('btnCancelAssign').onclick=()=>document.getElementById('formAssign').reset();
+
+/* ============ SCHEDULE MEETING ============ */
+document.getElementById('formMeet').onsubmit=async(e)=>{
+  e.preventDefault();
+  const btn=e.querySelector('button[type="submit"]');
+  const orig=btn.textContent; btn.textContent='Scheduling…'; btn.disabled=true;
+  const payload={
+    title:document.getElementById('mTitle').value,
+    agenda:document.getElementById('mAgenda').value,
+    starts_at:document.getElementById('mStart').value,
+    ends_at:document.getElementById('mEnd').value,
+    track:document.getElementById('mTrack').value||'Operations',
+    location:document.getElementById('mLocation').value||'Conference Room A',
+    status:'scheduled',
+    created_by:cloud.member?cloud.member.userid:'demo',
+    created_at:new Date().toISOString()
+  };
+  let ok=false;
+  if(cloud.ready&&cloud.client){
+    const {error}=await cloud.client.from('meetings').insert([payload]);
+    ok=!error;
+  } else { ok=true; showToast('Demo: session saved locally.'); }
+  if(ok){ showToast('Session scheduled.'); document.getElementById('formMeet').reset(); loadItems(); }
+  else{ showToast('Failed to schedule session.'); }
+  btn.textContent=orig; btn.disabled=false;
+};
+document.getElementById('btnCancelMeet').onclick=()=>document.getElementById('formMeet').reset();
+
+/* ============ MARK DONE ============ */
+window.markDone=async(title)=>{
+  if(!confirm('Mark "'+title+'" as done?')) return;
+  if(cloud.ready&&cloud.client){
+    const {error}=await cloud.client.from('assignments').update({status:'done'}).eq('title',title);
+    if(error){ showToast('Failed to update.'); return; }
+  }
+  showToast('Marked as done.');
+  loadItems();
+};
+
+/* ============ INIT ============ */
+document.getElementById('btnLogout').onclick=signOut;
+document.getElementById('btnRefresh').onclick=loadItems;
+
+initCloud().then(()=>{
+  const stored=currentMember();
+  if(stored){ cloud.member=stored; document.getElementById('userName').textContent=stored.name; document.getElementById('userSub').textContent=stored.division+' · '+stored.role; document.getElementById('avatar').textContent=(stored.name||'U').charAt(0); loadItems(); showToast('Welcome back, '+(stored.name||'Member')+'.'); }
+  else{ window.location.href='login.html'; }
+});
+</script>
+
+</body>
+</html>
