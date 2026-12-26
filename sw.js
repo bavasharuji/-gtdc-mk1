@@ -1,6 +1,6 @@
 /* GTDC MK-I service worker — app shell caching for offline + install
-   Cache v7 — professional single-colour redesign */
-const CACHE = 'gtdc-mk1-v7';
+   Cache v8 — aerospace professional redesign */
+const CACHE = 'gtdc-mk1-v8';
 const SHELL = [
   './',
   './index.html',

@@ -14,9 +14,10 @@
   <style>
     /* ========================================================================
        GTDC Assign Task — Lead / Admin page
-       Single accent colour: GTDC orange. Dark slate. Clean, serious, premium.
+       Shared design system with dashboard: obsidian, GTDC orange, clean typography
        ======================================================================== */
     :root {
+      color-scheme: dark;
       --bg: #0b0d14;
       --panel: #12151f;
       --panel-2: #181c28;
@@ -28,10 +29,12 @@
       --accent: #ff6b35;
       --accent-soft: rgba(255,107,53,0.10);
       --accent-glow: rgba(255,107,53,0.25);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16,185,129,0.10);
       --danger: #ef4444;
       --danger-soft: rgba(239,68,68,0.10);
-      --radius: 16px;
-      --radius-lg: 24px;
+      --radius: 14px;
+      --radius-lg: 22px;
       --shadow: 0 24px 60px rgba(0,0,0,0.55);
       --shadow-sm: 0 8px 24px rgba(0,0,0,0.45);
       --font: 'Manrope', system-ui, -apple-system, sans-serif;
@@ -90,12 +93,24 @@
     .btn-logout { background: transparent; border: 1px solid var(--line-strong); color: var(--text-2); padding: 10px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 800; }
     .btn-logout:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 0.74rem; font-weight: 800;
+      letter-spacing: 0.12em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--line-strong); color: var(--text-2);
+    }
+    .status-pill.ok { border-color: var(--emerald-soft); color: var(--emerald); background: var(--emerald-soft); }
+    .status-pill.bad { border-color: var(--amber-soft); color: var(--amber); background: var(--amber-soft); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .status-dot.ok { background: var(--emerald); box-shadow: 0 0 0 6px rgba(16,185,129,0.25); }
+    .status-dot.bad { background: var(--amber); box-shadow: 0 0 0 6px rgba(245,158,11,0.25); }
+
+    /* ---- header ---- */
     .page-header { margin-bottom: 40px; }
     .page-eyebrow { font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-weight: 800; }
     .page-title { font-size: clamp(2.2rem, 3vw, 3rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; color: var(--text); }
     .page-sub { color: var(--text-2); font-size: 1rem; max-width: 640px; }
-    .mode-chip { display: inline-flex; align-items: center; gap: 10px; font-size: 0.68rem; color: var(--text-2); margin-top: 18px; }
 
+    /* ---- form ---- */
     .create-card {
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg);
       padding: 28px; box-shadow: var(--shadow-sm); margin-bottom: 36px;
@@ -119,6 +134,10 @@
     .field input::placeholder { color: rgba(100,112,126,0.45); }
     .field .hint { font-size: 0.72rem; color: var(--muted); }
 
+    /* select inset chevron */
+    .field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e99a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 16px; padding-right: 40px; }
+    .field select::-ms-expand { display: none; }
+
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 10px;
       padding: 14px 26px; border-radius: 12px; font-weight: 800; font-size: 0.98rem;
@@ -126,11 +145,12 @@
     }
     .btn:active { transform: translateY(1px); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 12px 28px var(--accent-glow); width: 100%; }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 12px 28px var(--accent-glow); }
     .btn-primary:hover:not(:disabled) { background: #ff8a5c; box-shadow: 0 16px 34px var(--accent-glow); }
     .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--text); }
     .btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
+    /* ---- members list ---- */
     .members-section { margin-bottom: 36px; }
     .section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
     .section-title { font-size: 1rem; font-weight: 800; margin-bottom: 0; display: flex; align-items: center; gap: 12px; color: var(--text); }
@@ -174,6 +194,12 @@
     .toast.ok { border-left-color: var(--emerald); }
     .toast.bad { border-left-color: var(--danger); }
 
+    .confirm-banner {
+      display: inline-flex; align-items: center; gap: 10px; background: var(--amber-soft); border: 1px solid rgba(245,158,11,0.25);
+      color: var(--amber); padding: 10px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 800; margin-bottom: 16px;
+    }
+    .confirm-baton { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 6px rgba(245,158,11,0.25); }
+
     @media (max-width: 640px) {
       .app { padding: 0 16px 110px; }
       .dash-top-inner { padding: 10px 16px; }
@@ -202,6 +228,10 @@
           <span class="dash-chip" id="dashChip">Officer</span>
           <a href="dashboard.html" class="btn-back">← Dashboard</a>
           <button class="btn-logout" id="logoutBtn" type="button">Sign out</button>
+          <div class="status-pill bad" id="modeChip" title="Sync status">
+            <span class="status-dot bad" id="modeDot"></span>
+            <span id="modeLabel">Local mode</span>
+          </div>
         </div>
       </div>
     </div>
@@ -210,7 +240,10 @@
       <div class="page-eyebrow">MK-I · Task assignment (Lead / Admin)</div>
       <h1 class="page-title">Assign a task</h1>
       <p class="page-sub">Create an assignment and send it to a member of your division.</p>
-      <div class="mode-chip" id="modeChip"><span class="cloud-dot" id="modeDot"></span><span id="modeLabel">Loading…</span></div>
+      <div class="confirm-banner" id="clubwideBanner" hidden>
+        <span class="confirm-baton"></span>
+        Broadcasting to <strong>all 12 divisions</strong>. Confirm before assigning.
+      </div>
     </div>
 
     <div class="create-card">
@@ -224,7 +257,7 @@
         </div>
         <div class="d-field"><label>Audience division</label><select id="aDivision" name="division"><option value="all">Club-wide (all 12 divisions)</option></select></div>
         <p class="d-status bad" id="assignStatus"></p>
-        <div class="d-actions"><button class="btn btn-ghost" type="reset">Clear</button><button class="btn btn-primary" type="submit">Assign task</button></div>
+        <div class="d-actions" style="justify-content:flex-end"><button class="btn btn-ghost" type="reset">Clear</button><button class="btn btn-primary" type="submit">Assign task</button></div>
       </form>
     </div>
 
@@ -237,7 +270,9 @@
   </div>
 
   <script>
-    /* ============ GTDC Assign Task — Lead / Admin page ============ */
+    /* ========================================================================
+       GTDC Assign Task — Lead / Admin page
+       ======================================================================== */
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => [...r.querySelectorAll(s)];
     const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -251,12 +286,18 @@
     function dStatus(id, msg, ok) { const el = $(id); if (!el) return; el.textContent = msg; el.className = 'd-status ' + (ok ? 'ok' : 'bad'); }
 
     const cloudChip = $('#modeChip'), cloudDot = $('#modeDot'), cloudLabel = $('#modeLabel');
-    function setMode(ready, label) { if (!cloudChip) return; cloudChip.hidden = false; cloudDot.className = 'cloud-dot ' + (ready ? 'ok' : 'bad'); cloudLabel.textContent = label; }
+    function setMode(ready, label, kind) {
+      if (!cloudChip) return;
+      cloudChip.hidden = false;
+      cloudDot.className = 'status-dot ' + (kind === 'ok' ? 'ok' : 'bad');
+      cloudLabel.textContent = label;
+      cloudChip.className = 'status-pill ' + (kind === 'ok' ? 'ok' : 'bad');
+    }
 
     const cloud = { client: null, ready: false, member: null };
     async function initCloud() {
       const cfg = window.GTDC_CONFIG || {};
-      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { setMode(false, 'Local mode'); return false; }
+      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { setMode(false, 'Local mode', 'bad'); return false; }
       try {
         if (!window.supabase) {
           await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
@@ -266,9 +307,9 @@
         cloud.client.auth.onAuthStateChange((ev, sess) => { if (!sess) { cloud.member = null; window.location.href = 'login.html'; } else refreshMember(); });
         const { data: { session } } = await cloud.client.auth.getSession();
         if (session) await refreshMember();
-        setMode(true, 'Cloud mode');
+        setMode(true, 'Cloud synced', 'ok');
         return true;
-      } catch (e) { console.error('Supabase init failed', e); setMode(false, 'Local mode'); return false; }
+      } catch (e) { console.error('Supabase init failed', e); setMode(false, 'Local mode', 'bad'); return false; }
     }
     async function refreshMember() {
       if (!cloud.ready) return;
@@ -291,7 +332,7 @@
     }
     const canPublish = m => m && (m.isAdmin || m.isLead);
 
-    const LOCAL = 'gtdc-portal-v6';
+    const LOCAL = 'gtdc-portal-v7';
     const DEMO_MEMBERS = {
       demo_pilot: { id: 'local-demo-1', userid: 'demo_pilot', name: 'Demo Pilot', division: '1', avatar: '#ff6b35', isAdmin: false, isLead: false, joined: new Date().toISOString() },
       lead_thermal: { id: 'local-demo-2', userid: 'lead_thermal', name: 'Arjun Reddy', division: '8', avatar: '#ff6b35', isAdmin: false, isLead: true, joined: new Date().toISOString() },
@@ -316,8 +357,7 @@
       if (cloud.ready && cloud.client) { try { await cloud.client.auth.signOut(); } catch {} }
       cloud.member = null;
       localStorage.removeItem('gtdc_dashboard_member');
-      const db = readLocal(); db.session = null;
-      try { localStorage.setItem(LOCAL, JSON.stringify(db)); } catch {}
+      const db = readLocal(); db.session = null; writeLocal(db);
       showToast('Logged out.', 'ok');
       window.location.href = 'login.html';
     });
@@ -352,38 +392,57 @@
         }
       } catch (e) { console.error('Load failed', e); members = []; showToast('Could not load members.', 'bad'); }
       renderMembers();
-      renderMemberSelect();
+      renderMemberSelect(m);
     }
 
     function renderMembers() {
       const list = $('#membersList');
-      if (!members.length) { list.innerHTML = '<div class="empty"><h3>No members found</h3><p>No other members in your division.</p></div>'; return; }
-      list.innerHTML = members.map(m => `<div class="member-card">
+      const m = currentMember();
+      if (!members.length) {
+        const localMode = !cloud.ready;
+        list.innerHTML = `<div class="empty">
+          <div style="font-size:28px;margin-bottom:10px;opacity:0.5">${localMode ? '☁' : '👥'}</div>
+          <h3>${localMode ? 'You\'re in Local mode' : 'No division members found'}</h3>
+          <p>${localMode ? 'Member roster requires a cloud connection.' : 'No other members in your division yet.'}</p>
+          ${localMode ? '<button class="mini" onclick="location.reload()">Reconnect cloud</button>' : ''}
+        </div>`;
+        return;
+      }
+      list.innerHTML = members.map(mm => `<div class="member-card">
         <div class="member-info">
-          <div class="member-avatar">${(m.name || '?').slice(0, 2).toUpperCase()}</div>
+          <div class="member-avatar">${(mm.name || '?').slice(0, 2).toUpperCase()}</div>
           <div class="member-details">
-            <span class="member-name">${esc(m.name)}</span>
-            <span class="member-id">@${esc(m.userid)}</span>
-            <span class="member-division">${divisionLabel(m.division)} ${m.isAdmin ? '· Officer' : m.isLead ? '· Lead' : ''}</span>
+            <span class="member-name">${esc(mm.name)}</span>
+            <span class="member-id">@${esc(mm.userid)}</span>
+            <span class="member-division">${divisionLabel(mm.division)} ${mm.isAdmin ? '· Officer' : mm.isLead ? '· Lead' : ''}</span>
           </div>
         </div>
         <div class="member-actions">
-          <button class="mini primary" data-id="${esc(m.userid)}">Assign</button>
+          <button class="mini primary" data-id="${esc(mm.userid)}">Assign</button>
         </div>
       </div>`).join('');
       list.querySelectorAll('.mini.primary').forEach(btn => {
-        btn.addEventListener('click', () => { $('#aMember').value = btn.dataset.id; $('#aMember').dispatchEvent(new Event('change')); window.scrollTo({ top: $('#assignForm').offsetTop - 100, behavior: 'smooth' }); $('#aTitle').focus(); });
+        btn.addEventListener('click', () => { $('#aMember').value = btn.dataset.id; btn.dispatchEvent(new Event('change')); window.scrollTo({ top: $('#assignForm').offsetTop - 100, behavior: 'smooth' }); $('#aTitle').focus(); });
       });
     }
 
-    function renderMemberSelect() {
+    function renderMemberSelect(m) {
       const sel = $('#aMember');
-      const m = currentMember();
       const myDiv = String(m?.division);
       const divMembers = members.filter(mm => String(mm.division) === myDiv || mm.division === 'all');
       sel.innerHTML = '<option value="">Select a member</option>' + divMembers.map(mm => `<option value="${esc(mm.userid)}">${esc(mm.name)} (@${esc(mm.userid)})</option>`).join('');
+      // Default division to lead's own division if not admin
       const divSel = $('#aDivision');
-      divSel.innerHTML = '<option value="all">Club-wide (all 12 divisions)</option>' + DIVISIONS.map((n, i) => `<option value="${i + 1}">${divisionLabel(String(i + 1))}</option>`).join('');
+      divSel.innerHTML = DIVISIONS.map((n, i) => {
+        const val = String(i + 1);
+        const selected = (!m.isAdmin && val === myDiv) ? 'selected' : '';
+        return `<option value="${val}" ${selected}>${divisionLabel(val)}</option>`;
+      }).join('');
+      // Show club-wide banner only if all 12 selected
+      const banner = $('#clubwideBanner');
+      const updateBanner = () => { banner.hidden = divSel.value !== 'all'; };
+      divSel.addEventListener('change', updateBanner);
+      updateBanner();
     }
 
     document.getElementById('assignForm').onsubmit = async (e) => {
@@ -415,7 +474,7 @@
       finally { btn.textContent = orig; btn.disabled = false; }
     };
 
-    guard().then(() => { loadData(); setMode(cloud.ready, cloud.ready ? 'Cloud mode' : 'Local mode'); });
+    guard().then(() => { loadData(); setMode(cloud.ready, cloud.ready ? 'Cloud synced' : 'Local mode', cloud.ready ? 'ok' : 'bad'); });
   </script>
 </body>
 </html>
