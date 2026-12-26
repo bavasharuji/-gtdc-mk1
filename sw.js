@@ -1,6 +1,6 @@
 /* GTDC MK-I service worker — app shell caching for offline + install
-   Cache-busting version so users always get the latest portal code. */
-const CACHE = 'gtdc-mk1-v4';
+   Cache v5 — premium redesign. Force refresh so users get latest code. */
+const CACHE = 'gtdc-mk1-v5';
 const SHELL = [
   './',
   './index.html',
@@ -37,11 +37,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-
-  // Cross-origin (fonts, Supabase API/storage): always live network — never cache auth or data
   if (url.origin !== self.location.origin) return;
-
-  // Navigations: network first so updates land immediately, fall back to cached shell offline
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -54,8 +50,6 @@ self.addEventListener('fetch', event => {
     );
     return;
   }
-
-  // Same-origin static assets: cache first, refresh in the background
   event.respondWith(
     caches.match(request).then(hit => {
       const network = fetch(request)
