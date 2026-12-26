@@ -1,6 +1,6 @@
 /* GTDC MK-I service worker — app shell caching for offline + install
-   Cache v15 — redirect-loop fix: network-first HTML navigations */
-const CACHE = 'gtdc-mk1-v15';
+   Cache v16 — remove overview right rail */
+const CACHE = 'gtdc-mk1-v16';
 const SHELL = [
   './',
   './index.html',
