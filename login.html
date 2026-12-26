@@ -126,14 +126,19 @@
     .field input::placeholder { color: rgba(100,112,126,0.55); }
 
     .pw-toggle {
-      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-      width: 34px; height: 34px; border: 1px solid var(--line-strong); border-radius: 10px;
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      width: 32px; height: 32px; border: none; border-radius: 8px;
       background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer;
-      font-size: 1.1rem; line-height: 1;
+      padding: 0; font-size: inherit; line-height: 1;
     }
-    .pw-toggle:hover { border-color: var(--accent); color: var(--accent); }
+    .pw-toggle:hover { background: rgba(255,255,255,0.04); color: var(--accent); }
+    .pw-toggle svg { width: 17px; height: 17px; display: block; }
 
-    .field.password { position: relative; }
+    .pw-toggle .icon-eye-off { display: none; }
+    .pw-toggle[aria-pressed="true"] .icon-eye { display: none; }
+    .pw-toggle[aria-pressed="true"] .icon-eye-off { display: block; }
+
+    .password-field { position: relative; }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -221,10 +226,23 @@
             <label for="loginEmail">Email</label>
             <input type="email" id="loginEmail" name="email" autocomplete="email" required placeholder="name@srmist.edu.in">
           </div>
-          <div class="field password">
+          <div class="field">
             <label for="loginPassword">Password</label>
-            <input type="password" id="loginPassword" name="password" autocomplete="current-password" required placeholder="Enter your password" minlength="6">
-            <button type="button" class="pw-toggle" id="pwToggle" aria-label="Toggle password visibility">👁</button>
+            <div class="password-field">
+              <input type="password" id="loginPassword" name="password" autocomplete="current-password" required placeholder="Enter your password" minlength="6">
+              <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password" aria-pressed="false">
+                <svg class="icon-eye" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg class="icon-eye-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <path d="M10.733 5.076 a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/>
+                  <path d="M14.084 14.158 a3 3 0 0 1-4.242-4.242"/>
+                  <path d="M17.479 17.499 a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/>
+                  <path d="m2 2 20 20"/>
+                </svg>
+              </button>
+            </div>
           </div>
           <p class="form-status bad" id="loginStatus" role="status" aria-live="polite"></p>
           <button class="btn btn-primary" id="loginBtn" type="submit">Open member dashboard</button>
@@ -252,11 +270,9 @@
     $('#pwToggle').addEventListener('click', () => {
       const input = $('#loginPassword');
       const btn = $('#pwToggle');
-      if (input.type === 'password') {
-        input.type = 'text'; btn.textContent = '🙈'; btn.classList.add('is-on');
-      } else {
-        input.type = 'password'; btn.textContent = '👁'; btn.classList.remove('is-on');
-      }
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      btn.setAttribute('aria-pressed', String(!showing));
     });
 
     const toast = $('#toast'); let tTimer;
@@ -265,6 +281,35 @@
 
     const cloudChip = $('#cloudChip');
     function setCloud(ready) { if (!cloudChip) return; cloudChip.hidden = false; cloudChip.className = 'status-chip ' + (ready ? 'synced' : ''); document.getElementById('cloudLabel').textContent = ready ? 'Synced' : 'Offline'; }
+
+    /* ---- redirect guard / loop breaker (login) ---- */
+    let isRedirecting = false;
+    function redirectLoopBreaker() {
+      const now = Date.now();
+      const redirects = (sessionStorage.getItem('gtdc_redirect_times') || '').split(',').filter(Boolean).map(Number).filter(t => now - t < 3000);
+      redirects.push(now);
+      sessionStorage.setItem('gtdc_redirect_times', redirects.join(','));
+      return redirects.length > 2;
+    }
+    function goDashboardOnce() {
+      if (isRedirecting) return;
+      if (redirectLoopBreaker()) {
+        sessionStorage.removeItem('gtdc_dashboard_member');
+        sessionStorage.removeItem('gtdc_redirect_times');
+        setStatus(loginStatus, 'Session could not be verified — please sign in again.');
+        loginView.hidden = false;
+        setCloud(false);
+        return;
+      }
+      isRedirecting = true;
+      window.location.replace('dashboard.html');
+    }
+    async function clearStaleSession() {
+      if (cloud.ready && cloud.client) { try { await cloud.client.auth.signOut({ scope: 'local' }); } catch {} }
+      cloud.member = null;
+      sessionStorage.removeItem('gtdc_dashboard_member');
+      sessionStorage.removeItem('gtdc_redirect_times');
+    }
 
     const cloud = { client: null, ready: false, member: null };
     async function initCloud() {
@@ -276,9 +321,16 @@
         }
         cloud.client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
         cloud.ready = true;
-        cloud.client.auth.onAuthStateChange((ev, sess) => { if (!sess) { cloud.member = null; checkAuth(); } else refreshMember().finally(checkAuth); });
+        cloud.client.auth.onAuthStateChange((ev, sess) => {
+          if (isRedirecting) return;
+          if (ev === 'SIGNED_OUT' && !sess) { clearStaleSession(); loginView.hidden = false; setCloud(false); return; }
+          if (!sess) { cloud.member = null; setCloud(false); return; } // no valid session yet; stay on login
+          refreshMember().then(() => { if (!isRedirecting) goDashboardOnce(); });
+        });
         const { data: { session } } = await cloud.client.auth.getSession();
-        if (session) await refreshMember();
+        if (!session) { setCloud(false); return false; }
+        await refreshMember();
+        if (cloud.member) { goDashboardOnce(); }
         setCloud(true);
         return true;
       } catch (e) { console.error('Supabase init failed', e); setCloud(false); return false; }
@@ -388,15 +440,15 @@
       catch { showToast('Could not send reset email.', 'bad'); }
     });
 
-    async function checkAuth() { const m = currentMember() || currentLocalMember(); if (m) { window.location.href = 'dashboard.html'; } else { loginView.hidden = false; } }
+    async function checkAuth() { loginView.hidden = false; document.body.style.overflow = ''; }
     function showLogin() { loginView.hidden = false; document.body.style.overflow = ''; }
 
     const urlParams = new URLSearchParams(location.search);
     initCloud().then(ok => {
       if (!ok) setCloud(false);
-      const m = currentMember() || currentLocalMember();
-      if (m && urlParams.get('signedin') === '1') { localStorage.removeItem('gtdc_just_signed_in'); window.location.href = 'dashboard.html'; }
-      else { showLogin(); if (m) setCloud(cloud.ready); }
+      // initCloud() already performs a verified redirect to dashboard when a live
+      // Supabase session exists. Never redirect here on stale localStorage alone.
+      showLogin();
     });
   </script>
 </body>

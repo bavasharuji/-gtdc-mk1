@@ -666,11 +666,35 @@
     const syncDot = $('#syncDot'), syncLabel = $('#syncLabel');
     function setSync(ready) {
       if (!syncDot) return;
-      syncDot.className = 'sync-dot' + (ready ? ' synced' : ' offline');
-      syncLabel.textContent = ready ? 'Synced' : 'Offline';
+      syncDot.className = 'sync-dot' + (ready === true ? ' synced' : ready === false ? ' offline' : '');
+      syncLabel.textContent = ready === true ? 'Synced' : ready === false ? 'Offline' : 'Connecting…';
     }
 
     const cloud = { client: null, ready: false, member: null, lastSync: null };
+
+    /* ---- redirect guard / loop breaker ---- */
+    let isRedirecting = false;
+    function redirectLoopBreaker() {
+      const now = Date.now();
+      const redirects = (sessionStorage.getItem('gtdc_redirect_times') || '').split(',').filter(Boolean).map(Number).filter(t => now - t < 3000);
+      redirects.push(now);
+      sessionStorage.setItem('gtdc_redirect_times', redirects.join(','));
+      return redirects.length > 2;
+    }
+    function goLoginOnce() {
+      if (isRedirecting) return;
+      if (redirectLoopBreaker()) {
+        // Too many automatic bounces — stop redirecting, stay on login, surface a clean message.
+        sessionStorage.removeItem('gtdc_dashboard_member');
+        sessionStorage.removeItem('gtdc_redirect_times');
+        const m = document.getElementById('submitStatus');
+        if (m) { m.textContent = 'Session could not be verified — please sign in again.'; m.className = 'd-status bad'; }
+        return;
+      }
+      isRedirecting = true;
+      window.location.replace('login.html');
+    }
+
     async function initCloud() {
       const cfg = window.GTDC_CONFIG || {};
       if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { setSync(false); return false; }
@@ -680,11 +704,19 @@
         }
         cloud.client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
         cloud.ready = true;
-        cloud.client.auth.onAuthStateChange((ev, sess) => { if (!sess) { cloud.member = null; window.location.href = 'login.html'; } else refreshMember(); });
+        // Only redirect to login on a genuine SIGNED_OUT event once auth has resolved.
+        // Ignore duplicate INITIAL_SESSION / TOKEN_REFRESHED redirects once already on this page.
+        cloud.client.auth.onAuthStateChange((ev, sess) => {
+          if (isRedirecting) return;
+          if (ev === 'SIGNED_OUT' && !sess) { goLoginOnce(); return; }
+          if (!sess) { setSync(false); return; } // no valid session yet; don't redirect mid-load
+          refreshMember();
+          setSync(true);
+        });
         const { data: { session } } = await cloud.client.auth.getSession();
         if (session) await refreshMember();
-        setSync(true);
-        return true;
+        setSync(!!session);
+        return !!session;
       } catch (e) { console.error('Supabase init failed', e); setSync(false); return false; }
     }
     async function refreshMember() {
@@ -1047,7 +1079,22 @@
       if (upcoming[0]) { showView('assignments'); }
     });
 
-    initCloud().then(() => { initView(); const m = currentMember() || currentLocalMember(); if (!m) { window.location.href = 'login.html'; return; } renderDashboard(); });
+    initCloud().then(async (cloudOk) => {
+      initView();
+      const m = currentMember() || currentLocalMember();
+      // Genuinely no valid session → send to login once (guarded). Never redirect on profile/network errors.
+      if (!m && !(cloudOk && cloud.ready && cloud.client)) {
+        goLoginOnce();
+        return;
+      }
+      if (!m) {
+        // Stale local profile but no live session: treat as signed out.
+        sessionStorage.removeItem('gtdc_dashboard_member');
+        goLoginOnce();
+        return;
+      }
+      renderDashboard();
+    });
   </script>
   <script>
     /* ---- node-mesh background canvas (dashboard.html only — calmer than index.html) ---- */

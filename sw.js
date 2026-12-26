@@ -1,6 +1,6 @@
 /* GTDC MK-I service worker — app shell caching for offline + install
-   Cache v14 — polish: transparent zones, canvas calibration, empty state */
-const CACHE = 'gtdc-mk1-v14';
+   Cache v15 — redirect-loop fix: network-first HTML navigations */
+const CACHE = 'gtdc-mk1-v15';
 const SHELL = [
   './',
   './index.html',
@@ -38,16 +38,19 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) return; // never intercept Supabase/Auth (cross-origin)
+  // HTML navigations: network-first only — never serve a stale cached login/dashboard shell.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put('./index.html', copy));
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then(cache => cache.put(request, copy));
+          }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match('./login.html'))
     );
     return;
   }
