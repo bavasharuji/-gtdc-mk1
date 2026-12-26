@@ -318,7 +318,6 @@
           <div class="dash-avatar" id="dashAvatar">GT</div>
           <div class="dash-identity"><strong id="dashName">Member</strong><small id="dashUserid">@member</small></div>
           <span class="dash-chip" id="dashChip">Member</span>
-          <a href="assign-task.html" class="btn-lead" id="leadBtn" hidden>Assign Task →</a>
           <button class="btn-logout" id="logoutBtn" type="button">Sign out</button>
           <div class="status-pill bad" id="modeChip" title="Sync status">
             <span class="status-dot bad" id="modeDot"></span>
@@ -333,8 +332,6 @@
       <button class="nav-tab active" id="navOverview">Overview</button>
       <button class="nav-tab" id="navAssignments">Assignments</button>
       <button class="nav-tab" id="navMeetings">Meetings</button>
-      <button class="nav-tab" id="navMembers">Members</button>
-      <button class="nav-tab" id="navAssignTask" hidden>Assign Task</button>
     </nav>
 
     <div class="dash-header">
@@ -365,7 +362,6 @@
     <section class="section overview-panel" id="panel-overview">
       <div class="section-head">
         <div class="section-title"><span class="dot"></span>Submit your work</div>
-        <a href="assign-task.html" class="btn-sm primary" id="viewAssignBtn" hidden>Browse assignments →</a>
       </div>
       <div class="card" id="submitCard">
         <h3><span class="dot"></span>Submit completed assignment</h3>
@@ -396,16 +392,6 @@
       </div>
       <div class="card">
         <div class="list" id="upcomingList"><div class="item empty">No upcoming sessions</div></div>
-      </div>
-    </section>
-
-    <!-- Members panel -->
-    <section class="section members-panel" id="panel-members" hidden>
-      <div class="section-head">
-        <div class="section-title"><span class="dot"></span>Division members</div>
-      </div>
-      <div class="card" id="membersCard">
-        <div class="list" id="membersList"><div class="item empty">Loading members…</div></div>
       </div>
     </section>
   </div>
@@ -556,7 +542,6 @@
 
     /* ---- auth ---- */
     const logoutBtn = $('#logoutBtn');
-    const leadBtn = $('#leadBtn');
     logoutBtn.addEventListener('click', async () => {
       if (cloud.ready && cloud.client) { try { await cloud.client.auth.signOut(); } catch {} }
       cloud.member = null;
@@ -620,8 +605,8 @@
       $('#popDivision').textContent = divisionLabel(m.division);
       $('#popRole').textContent = m.isAdmin ? 'Officer' : m.isLead ? 'Division lead' : 'Member';
 
-      if (canPublish(m)) { leadBtn.hidden = false; $('#navAssignTask').hidden = false; $('#viewAssignBtn').hidden = false; }
       loadAll().then(renderStats).then(renderAssignments).then(renderUpcoming).then(renderSubmitSelect).then(renderMembers);
+      loadAll().then(renderStats).then(renderAssignments).then(renderUpcoming).then(renderSubmitSelect);
     }
     function renderStats() {
       const open = assignments.filter(a => !submissions[a.id]).length;

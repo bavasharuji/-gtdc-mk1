@@ -474,7 +474,52 @@
       finally { btn.textContent = orig; btn.disabled = false; }
     };
 
-    guard().then(() => { loadData(); setMode(cloud.ready, cloud.ready ? 'Cloud synced' : 'Local mode', cloud.ready ? 'ok' : 'bad'); });
+    async function init() {
+      const m = await guard();
+      if (!m) return; // redirected to login or dashboard
+      $('#dashAvatar').textContent = (m.name || 'LA').slice(0, 2).toUpperCase();
+      $('#dashName').textContent = m.name || 'Lead / Admin';
+      $('#dashUserid').textContent = `@${m.userid}`;
+      $('#dashChip').textContent = m.isAdmin ? 'Officer' : 'Division lead';
+      $('#dashChip').style.borderColor = 'var(--danger-soft)';
+      $('#dashChip').style.color = 'var(--danger)';
+      $('#dashChip').style.background = 'var(--danger-soft)';
+      await loadData();
+      setMode(cloud.ready, cloud.ready ? 'Cloud synced' : 'Local mode', cloud.ready ? 'ok' : 'bad');
+    }
+
+    document.getElementById('assignForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.querySelector('button[type="submit"]');
+      const orig = btn.textContent;
+      const m = currentMember();
+      if (!m) { showToast('Session expired. Please sign in again.', 'bad'); window.location.href = 'login.html'; return; }
+      btn.textContent = 'Assigning…'; btn.disabled = true;
+      const fd = new FormData(e.target);
+      const title = fd.get('title').trim();
+      const desc = fd.get('description').trim();
+      const due = fd.get('dueAt');
+      const memberId = fd.get('memberId');
+      const division = fd.get('division');
+      if (!title || !desc || !due || !memberId) { dStatus('assignStatus', 'All fields are required.', false); btn.textContent = orig; btn.disabled = false; return; }
+      try {
+        if (cloud.ready && cloud.client) {
+          const { error } = await cloud.client.from('assignments').insert({
+            title, body: desc, division, domains: [division], due_date: new Date(due).toISOString(), created_by: m.id, assigned_to: memberId
+          });
+          if (error) throw error;
+        } else {
+          const db = readLocal();
+          db.assignments.unshift({ id: `loc-${Date.now()}`, title, body: desc, division, domains: [division], due_date: new Date(due).toISOString(), author: m.name, assigned_to: memberId, created_at: new Date().toISOString() });
+          writeLocal(db);
+        }
+        showToast('Task assigned successfully.', 'ok');
+        e.target.reset(); loadData();
+      } catch (err) { console.error('Assign failed', err); showToast('Failed to assign task.', 'bad'); }
+      finally { btn.textContent = orig; btn.disabled = false; }
+    };
+
+    init();
   </script>
 </body>
 </html>
