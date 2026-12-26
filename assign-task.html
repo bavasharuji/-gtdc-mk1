@@ -13,29 +13,26 @@
   <script src="config.js"></script>
   <style>
     /* ========================================================================
-       GTDC Assign Task — Lead / Admin page
-       Shared design system with dashboard: obsidian, GTDC orange, clean typography
+       GTDC Assign Task — Clean Obsidian
+       Shared design system with dashboard: dark obsidian, GTDC orange accent only
        ======================================================================== */
     :root {
       color-scheme: dark;
       --bg: #0b0d14;
-      --panel: #12151f;
-      --panel-2: #181c28;
-      --line: rgba(255,255,255,0.07);
+      --panel: #111318;
+      --panel-2: #161920;
+      --line: rgba(255,255,255,0.08);
       --line-strong: rgba(255,255,255,0.12);
       --text: #e9edf2;
       --text-2: #8e99a8;
       --muted: #64707e;
       --accent: #ff6b35;
       --accent-soft: rgba(255,107,53,0.10);
-      --accent-glow: rgba(255,107,53,0.25);
-      --emerald: #10b981;
-      --emerald-soft: rgba(16,185,129,0.10);
-      --danger: #ef4444;
-      --danger-soft: rgba(239,68,68,0.10);
-      --radius: 14px;
-      --radius-lg: 22px;
-      --shadow: 0 24px 60px rgba(0,0,0,0.55);
+      --dot-synced: #e9edf2;
+      --dot-offline: #8e99a8;
+      --radius: 12px;
+      --radius-lg: 20px;
+      --shadow: 0 24px 60px rgba(0,0,0,0.7);
       --shadow-sm: 0 8px 24px rgba(0,0,0,0.45);
       --font: 'Manrope', system-ui, -apple-system, sans-serif;
       --mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -55,133 +52,179 @@
     h1,h2,h3 { line-height: 1.15; margin: 0 0 0.5em; }
     [hidden] { display: none !important; }
 
-    .bg-wrap { position: fixed; inset: 0; z-index: -1; }
+    /* ---- living obsidian background ---- */
+    .bg-wrap { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
     .mesh {
       position: absolute; inset: 0;
       background-image: url("data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23FFFFFF' stroke-opacity='0.025' stroke-width='1'%3E%3Cpath d='M32 0v64M0 32h64'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
       pointer-events: none;
     }
 
-    .app { max-width: 1100px; margin: 0 auto; padding: 0 24px 120px; }
-
+    /* ============ SHARED HEADER (identical to dashboard) ============ */
     .dash-top {
       position: sticky; top: 0; z-index: 60;
-      background: rgba(11,13,20,0.7); backdrop-filter: blur(20px); border-bottom: 1px solid var(--line);
+      min-height: 60px;
+      background: rgba(11,13,20,0.72);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--line);
     }
     .dash-top-inner {
-      padding: 12px 0;
-      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 60px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
     }
     .dash-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
     .dash-brand svg { width: 28px; height: 28px; color: var(--accent); }
     .dash-brand div { color: var(--text-2); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; }
     .dash-brand div strong { color: var(--text); margin-left: 3px; font-weight: 800; }
-    .dash-user { display: flex; align-items: center; gap: 12px; }
-    .dash-avatar {
-      width: 36px; height: 36px; border-radius: 50%; background: var(--danger-soft); color: var(--danger);
+
+    .main-nav { display: flex; gap: 22px; align-items: center; }
+    .main-nav a {
+      font-size: 0.86rem; font-weight: 800; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--text-2); padding: 6px 0;
+      border-bottom: 2px solid transparent; transition: color 0.2s, border-color 0.2s;
+    }
+    .main-nav a:hover { color: var(--text); }
+    .main-nav a.is-active { color: var(--text); border-bottom-color: var(--accent); }
+
+    .sync-status { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); flex-shrink: 0; }
+    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dot-offline); flex-shrink: 0; }
+    .sync-status.synced .sync-dot { background: var(--dot-synced); }
+
+    .user-trigger {
+      position: relative; display: inline-flex; align-items: center; gap: 10px;
+      cursor: pointer; font-size: 0.9rem; font-weight: 800; color: var(--text);
+      padding: 6px 10px; border-radius: 10px; transition: background 0.2s;
+    }
+    .user-trigger:hover { background: rgba(255,255,255,0.03); }
+    .user-trigger .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: rgba(255,255,255,0.06); color: var(--text-2);
       display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem;
-      box-shadow: 0 0 0 2px var(--line-strong);
+      flex-shrink: 0;
     }
-    .dash-identity strong { display: block; font-size: 0.95rem; }
-    .dash-identity small { color: var(--muted); font-family: var(--mono); font-size: 0.72rem; }
-    .dash-chip {
-      font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px;
-      border: 1px solid var(--danger-soft); color: var(--danger); background: var(--danger-soft); font-weight: 800;
+    .user-trigger .name { font-size: 0.9rem; color: var(--text); }
+    .user-trigger .handle { font-size: 0.76rem; color: var(--text-2); font-family: var(--mono); }
+    .user-trigger .arrow { font-size: 0.6rem; color: var(--muted); flex-shrink: 0; }
+
+    .btn-logout {
+      background: transparent; border: 1px solid var(--line-strong);
+      color: var(--text-2); padding: 8px 14px; border-radius: 10px;
+      font-size: 0.84rem; font-weight: 800;
     }
-    .btn-back { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--accent); font-weight: 800; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: 12px; }
-    .btn-back:hover { border-color: var(--accent); color: #ff8a5c; background: var(--accent-soft); }
-    .btn-logout { background: transparent; border: 1px solid var(--line-strong); color: var(--text-2); padding: 10px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 800; }
     .btn-logout:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 8px; font-size: 0.74rem; font-weight: 800;
-      letter-spacing: 0.12em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px;
-      border: 1px solid var(--line-strong); color: var(--text-2);
+    /* ---- profile popover ============ */
+    .profile-popover {
+      position: fixed; top: 70px; right: 24px; z-index: 200;
+      width: 260px; background: var(--panel);
+      border: 1px solid var(--line-strong); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      opacity: 0; visibility: hidden; transform: translateY(-8px);
+      transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
     }
-    .status-pill.ok { border-color: var(--emerald-soft); color: var(--emerald); background: var(--emerald-soft); }
-    .status-pill.bad { border-color: var(--amber-soft); color: var(--amber); background: var(--amber-soft); }
-    .status-dot { width: 7px; height: 7px; border-radius: 50%; }
-    .status-dot.ok { background: var(--emerald); box-shadow: 0 0 0 6px rgba(16,185,129,0.25); }
-    .status-dot.bad { background: var(--amber); box-shadow: 0 0 0 6px rgba(245,158,11,0.25); }
+    .profile-popover.open { opacity: 1; visibility: visible; transform: translateY(0); }
+    .profile-head { display: flex; align-items: center; gap: 14px; padding: 18px; border-bottom: 1px solid var(--line); }
+    .profile-avatar { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.06); color: var(--text-2);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; flex-shrink: 0; }
+    .profile-info { min-width: 0; }
+    .profile-info strong { display: block; font-size: 0.95rem; color: var(--text); }
+    .profile-info small { color: var(--muted); font-family: var(--mono); font-size: 0.74rem; }
+    .profile-row { padding: 14px 18px; border-bottom: 1px solid var(--line); cursor: pointer;
+      font-size: 0.88rem; color: var(--text-2); display: flex; justify-content: space-between; align-items: center; }
+    .profile-row:last-child { border-bottom: 0; }
+    .profile-row:hover { background: var(--panel-2); color: var(--text); }
+    .profile-row .copy-hint { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); }
 
-    /* ---- header ---- */
+    /* ============ LAYOUT ============ */
+    .app { max-width: 1120px; margin: 0 auto; padding: 0 24px 120px; }
+
+    /* ---- page header ============ */
     .page-header { margin-bottom: 40px; }
     .page-eyebrow { font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-weight: 800; }
     .page-title { font-size: clamp(2.2rem, 3vw, 3rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; color: var(--text); }
     .page-sub { color: var(--text-2); font-size: 1rem; max-width: 640px; }
 
-    /* ---- form ---- */
+    /* ---- confirmation banner ============ */
+    .confirm-banner {
+      display: inline-flex; align-items: center; gap: 8px; background: rgba(255,107,53,0.08);
+      border: 1px solid rgba(255,107,53,0.2); color: var(--accent);
+      padding: 10px 16px; border-radius: 10px; font-size: 0.84rem; font-weight: 800; margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+    .confirm-banner .baton { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+    /* ---- create card ============ */
     .create-card {
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg);
-      padding: 28px; box-shadow: var(--shadow-sm); margin-bottom: 36px;
+      padding: 32px; box-shadow: var(--shadow-sm); max-width: 720px; margin: 0 auto 40px;
     }
-    .create-card h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 22px; display: flex; align-items: center; gap: 10px; }
-    .create-card h3 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .create-card h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 24px; display: flex; align-items: center; gap: 10px; }
 
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    /* ---- tabs (Task | Meeting) ============ */
+    .tab-list { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .tab-btn {
+      flex: 1; padding: 12px 18px; border-radius: 10px; font-size: 0.86rem; font-weight: 800;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); border: 0; background: transparent;
+      cursor: pointer; transition: color 0.2s, background 0.2s;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+    .tab-btn.is-active { color: var(--text); background: rgba(255,107,53,0.08); border-bottom: 2px solid var(--accent); padding-bottom: 10px; }
+    .tab-panel { display: none; }
+    .tab-panel.is-active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
-    .field { display: flex; flex-direction: column; gap: 8px; }
-    .field.full { grid-column: 1 / -1; }
+    /* ===== FORM CONTROLS (shared dark stylesheet) ===== */
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
     .field label { font-size: 0.7rem; font-weight: 800; color: var(--text); letter-spacing: 0.05em; text-transform: uppercase; }
     .field input, .field select, .field textarea {
-      width: 100%; box-sizing: border-box; padding: 14px 18px; border-radius: 12px;
+      width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 8px;
       border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; outline: none;
       transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
     }
-    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); background: rgba(255,255,255,0.03); box-shadow: 0 0 0 5px var(--accent-soft); }
-    .field textarea { resize: vertical; min-height: 120px; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); background: rgba(255,255,255,0.03); box-shadow: 0 0 0 4px var(--accent-soft); }
     .field input::placeholder { color: rgba(100,112,126,0.45); }
-    .field .hint { font-size: 0.72rem; color: var(--muted); }
+    .field textarea { resize: vertical; }
+    .field textarea.task-area { min-height: 110px; }
+    .field textarea.meet-area { min-height: 96px; }
 
     /* select inset chevron */
-    .field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e99a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 16px; padding-right: 40px; }
+    .field select { appearance: none; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e99a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center; background-size: 16px; padding-right: 40px;
+    }
     .field select::-ms-expand { display: none; }
+    .field select option { background: var(--panel); color: var(--text); }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .row-2 { grid-template-columns: 1fr; } }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      padding: 14px 26px; border-radius: 12px; font-weight: 800; font-size: 0.98rem;
-      border: 1px solid transparent; transition: transform 0.1s, background 0.2s, box-shadow 0.2s;
+      padding: 12px 24px; border-radius: 10px; font-weight: 800; font-size: 0.98rem;
+      border: 1px solid transparent; transition: transform 0.1s, background 0.2s;
     }
     .btn:active { transform: translateY(1px); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 12px 28px var(--accent-glow); }
-    .btn-primary:hover:not(:disabled) { background: #ff8a5c; box-shadow: 0 16px 34px var(--accent-glow); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #ff8a5c; }
     .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--text); }
     .btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
-    /* ---- members list ---- */
-    .members-section { margin-bottom: 36px; }
-    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
-    .section-title { font-size: 1rem; font-weight: 800; margin-bottom: 0; display: flex; align-items: center; gap: 12px; color: var(--text); }
-    .section-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
-
-    .member-card {
+    /* ---- recent list ============ */
+    .recent { margin-top: 40px; }
+    .recent .section-title { font-size: 1rem; font-weight: 800; margin-bottom: 14px; color: var(--text); }
+    .recent-list { display: grid; gap: 10px; }
+    .recent-item {
       background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius);
-      padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
-      transition: border-color 0.15s;
+      padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .member-card:hover { border-color: var(--line-strong); }
-    .member-info { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
-    .member-avatar {
-      width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
-      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.86rem;
-      flex-shrink: 0;
-    }
-    .member-details { min-width: 0; }
-    .member-name { font-weight: 800; font-size: 0.92rem; color: var(--text); display: block; }
-    .member-id { font-family: var(--mono); font-size: 0.74rem; color: var(--text-2); }
-    .member-division { font-size: 0.7rem; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
-    .member-actions { display: flex; gap: 10px; flex-shrink: 0; }
-    .mini { padding: 7px 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(255,255,255,0.03); color: var(--text); font-size: 0.8rem; font-weight: 800; }
-    .mini:hover { border-color: var(--accent); color: var(--accent); }
-    .mini.primary { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 10px 20px var(--accent-glow); }
-    .mini.primary:hover { background: #ff8a5c; }
-    .mini.empty { opacity: 0.5; cursor: not-allowed; }
-
-    .empty { text-align: center; padding: 52px 20px; color: var(--muted); }
-    .empty h3 { font-size: 1.05rem; color: var(--text); margin-bottom: 8px; }
-    .empty p { font-size: 0.9rem; }
+    .recent-info { min-width: 0; }
+    .recent-title { font-weight: 800; font-size: 0.92rem; color: var(--text); display: block; }
+    .recent-meta { font-size: 0.78rem; color: var(--text-2); font-family: var(--mono); }
+    .recent-type { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 
     .toast {
       position: fixed; left: 50%; bottom: 24px; z-index: 10000; transform: translateX(-50%) translateY(10px);
@@ -191,19 +234,17 @@
       transition: opacity 0.2s, transform 0.25s;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .toast.ok { border-left-color: var(--emerald); }
-    .toast.bad { border-left-color: var(--danger); }
 
-    .confirm-banner {
-      display: inline-flex; align-items: center; gap: 10px; background: var(--amber-soft); border: 1px solid rgba(245,158,11,0.25);
-      color: var(--amber); padding: 10px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 800; margin-bottom: 16px;
-    }
-    .confirm-baton { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 6px rgba(245,158,11,0.25); }
-
-    @media (max-width: 640px) {
+    @media (max-width: 768px) {
       .app { padding: 0 16px 110px; }
-      .dash-top-inner { padding: 10px 16px; }
-      .create-card { padding: 22px; }
+      .dash-top-inner { height: auto; padding: 14px 16px; flex-direction: column; align-items: stretch; gap: 12px; }
+      .main-nav { overflow-x: auto; gap: 16px; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+      .main-nav a { padding: 8px 0; white-space: nowrap; }
+      .sync-status { order: 2; }
+      .user-trigger { order: 3; }
+      .btn-logout { order: 4; }
+      .dash-brand { order: 1; }
+      .create-card { padding: 24px; }
     }
   </style>
 </head>
@@ -212,6 +253,7 @@
   <div class="toast" id="toast" aria-live="polite" aria-atomic="true"></div>
 
   <div class="app">
+    <!-- Shared sticky header -->
     <div class="dash-top">
       <div class="dash-top-inner">
         <a class="dash-brand" href="index.html" aria-label="GTDC main website">
@@ -222,82 +264,132 @@
           </svg>
           <div><strong>GTDC</strong> Member operations</div>
         </a>
-        <div class="dash-user">
-          <div class="dash-avatar" id="dashAvatar">LA</div>
-          <div class="dash-identity"><strong id="dashName">Lead / Admin</strong><small id="dashUserid">@member</small></div>
-          <span class="dash-chip" id="dashChip">Officer</span>
-          <a href="dashboard.html" class="btn-back">← Dashboard</a>
-          <button class="btn-logout" id="logoutBtn" type="button">Sign out</button>
-          <div class="status-pill bad" id="modeChip" title="Sync status">
-            <span class="status-dot bad" id="modeDot"></span>
-            <span id="modeLabel">Local mode</span>
-          </div>
+
+        <nav class="main-nav" role="navigation" aria-label="Portal sections">
+          <a href="dashboard.html" class="nav-link" data-view="dashboard">Overview</a>
+          <a href="dashboard.html#assignments" class="nav-link" data-view="assignments">Assignments</a>
+          <a href="dashboard.html#meetings" class="nav-link" data-view="meetings">Meetings</a>
+          <a href="#" class="nav-link is-active" data-view="assign">Assign</a>
+        </nav>
+
+        <div class="sync-status" id="syncStatus" title="Sync status">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncLabel">Offline</span>
         </div>
+
+        <div class="user-trigger" id="userTrigger" aria-haspopup="true">
+          <div class="avatar" id="headerAvatar">GT</div>
+          <div>
+            <div class="name" id="headerName">Member</div>
+            <div class="handle" id="headerHandle">@member</div>
+          </div>
+          <span class="arrow">▾</span>
+        </div>
+
+        <button class="btn-logout" id="logoutBtn" type="button">Sign out</button>
       </div>
     </div>
 
+    <!-- Page header -->
     <div class="page-header">
-      <div class="page-eyebrow">MK-I · Task assignment (Lead / Admin)</div>
-      <h1 class="page-title">Assign a task</h1>
-      <p class="page-sub">Create an assignment and send it to a member of your division.</p>
-      <div class="confirm-banner" id="clubwideBanner" hidden>
-        <span class="confirm-baton"></span>
-        Broadcasting to <strong>all 12 divisions</strong>. Confirm before assigning.
-      </div>
+      <div class="page-eyebrow">GTDC MK-I</div>
+      <h1 class="page-title">Assign</h1>
+      <p class="page-sub">Create a task or meeting for a division or the entire club.</p>
+    </div>
+
+    <div class="confirm-banner" id="clubwideBanner" hidden>
+      <span class="baton"></span>
+      Broadcasting to Entire club (all divisions).
     </div>
 
     <div class="create-card">
-      <h3><span class="dot"></span>Create new assignment</h3>
-      <form class="d-form" id="assignForm">
-        <div class="d-field"><label>Assignment title</label><input id="aTitle" name="title" maxlength="140" required placeholder="e.g. Impeller mesh independence study"></div>
-        <div class="d-field full"><label>Scope and deliverable</label><textarea id="aDesc" name="description" maxlength="4000" required placeholder="Required analysis, expected file format, acceptance criteria and references"></textarea></div>
-        <div class="d-field" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-          <div class="d-field"><label>Deadline (IST)</label><input id="aDue" name="dueAt" type="datetime-local" required></div>
-          <div class="d-field"><label>Assign to</label><select id="aMember" name="memberId" required><option value="">Select a member</option></select></div>
+      <h3>Create new</h3>
+
+      <!-- Tabs -->
+      <div class="tab-list">
+        <button class="tab-btn is-active" data-tab="task" role="tab" aria-selected="true">Task</button>
+        <button class="tab-btn" data-tab="meet" role="tab" aria-selected="false">Meeting</button>
+      </div>
+
+      <!-- Task form -->
+      <form class="tab-panel is-active" id="formTask" data-tab="task">
+        <div class="field"><label>Title</label><input id="tTitle" name="title" maxlength="140" required placeholder="e.g. Impeller mesh independence check"></div>
+        <div class="field full"><label>Scope & deliverable</label><textarea id="tDesc" name="description" maxlength="4000" required class="task-area" placeholder="Required analysis, expected file format, acceptance criteria and references"></textarea></div>
+        <div class="row-2">
+          <div class="field"><label>Deadline (IST)</label><input id="tDue" name="dueAt" type="datetime-local" required></div>
+          <div class="field"><label>Assign to</label><select id="tTarget" name="target" required><option value="">Select division</option></select></div>
         </div>
-        <div class="d-field"><label>Audience division</label><select id="aDivision" name="division"><option value="all">Club-wide (all 12 divisions)</option></select></div>
-        <p class="d-status bad" id="assignStatus"></p>
-        <div class="d-actions" style="justify-content:flex-end"><button class="btn btn-ghost" type="reset">Clear</button><button class="btn btn-primary" type="submit">Assign task</button></div>
+        <div class="d-actions" style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+          <button class="btn btn-ghost" type="reset">Clear</button>
+          <button class="btn btn-primary" type="submit">Create task</button>
+        </div>
+      </form>
+
+      <!-- Meeting form -->
+      <form class="tab-panel" id="formMeet" data-tab="meet">
+        <div class="field"><label>Meeting title</label><input id="mTitle" name="title" maxlength="140" required placeholder="e.g. Thermal subsystem review"></div>
+        <div class="field full"><label>Agenda / notes</label><textarea id="mDesc" name="description" maxlength="4000" class="meet-area" placeholder="What will be discussed?"></textarea></div>
+        <div class="row-2">
+          <div class="field"><label>Date & time (IST)</label><input id="mStart" name="startsAt" type="datetime-local" required></div>
+          <div class="field"><label>Assign to</label><select id="mTarget" name="target" required><option value="">Select division</option></select></div>
+        </div>
+        <div class="field"><label>Location or meeting link</label><input id="mLoc" name="location" placeholder="e.g. Room number or Google Meet link"></div>
+        <div class="d-actions" style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+          <button class="btn btn-ghost" type="reset">Clear</button>
+          <button class="btn btn-primary" type="submit">Schedule meeting</button>
+        </div>
       </form>
     </div>
 
-    <div class="members-section">
-      <div class="section-head">
-        <div class="section-title"><span class="dot"></span>Division members</div>
-      </div>
-      <div id="membersList"><div class="empty"><h3>Loading members…</h3><p>Member list will appear here.</p></div></div>
+    <!-- Recent list -->
+    <div class="recent">
+      <div class="section-title">Recent assignments</div>
+      <div class="recent-list" id="recentList"><div class="empty" style="text-align:center;padding:24px;color:var(--muted)">No recent tasks.</div></div>
     </div>
+
+  </div>
+
+  <!-- profile popover -->
+  <div class="profile-popover" id="profilePopover">
+    <div class="profile-head">
+      <div class="profile-avatar" id="popAvatar">GT</div>
+      <div class="profile-info">
+        <strong id="popName">Member</strong>
+        <small id="popUserid">@member</small>
+      </div>
+    </div>
+    <div class="profile-row"><span>User ID</span><span class="copy-hint" id="popCopyHint">click to copy</span></div>
+    <div class="profile-row"><span>Division</span><span id="popDivision">—</span></div>
+    <div class="profile-row"><span>Role</span><span id="popRole">Member</span></div>
   </div>
 
   <script>
     /* ========================================================================
-       GTDC Assign Task — Lead / Admin page
+       GTDC Assign Task — Clean Obsidian
        ======================================================================== */
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => [...r.querySelectorAll(s)];
     const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const fmtDate = d => { const dt = new Date(d); return isNaN(dt) ? '' : new Intl.DateTimeFormat('en-GB', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(dt); };
-    const daysUntil = d => Math.ceil((new Date(d) - Date.now()) / 86400000);
     const DIVISIONS = ['Performance Cycle','Compressor and Intake','Electrical Generator and Power System','Combustor Design','Turbine and Exhaust Nozzle','CFD Aerodynamic Analysis','Structural & Rotordynamics','Materials & Thermal Management','Systems Engineering','Controls and Instrumentation','CAD, Integration & Manufacturing','Manufacturing'];
-    const divisionLabel = d => d === 'all' ? 'Club-wide (all 12 divisions)' : `${String(d).padStart(2,'0')} · ${DIVISIONS[Number(d)-1] || '?'}`;
+    const divisionLabel = d => d === 'all' ? 'Entire club (all divisions)' : `${String(d).padStart(2,'0')} · ${DIVISIONS[Number(d)-1] || '?'}`;
 
     const toast = $('#toast'); let tTimer;
     function showToast(msg, kind = '') { toast.textContent = msg; toast.className = 'toast show ' + kind; clearTimeout(tTimer); tTimer = setTimeout(() => toast.classList.remove('show'), 2600); }
-    function dStatus(id, msg, ok) { const el = $(id); if (!el) return; el.textContent = msg; el.className = 'd-status ' + (ok ? 'ok' : 'bad'); }
 
-    const cloudChip = $('#modeChip'), cloudDot = $('#modeDot'), cloudLabel = $('#modeLabel');
-    function setMode(ready, label, kind) {
-      if (!cloudChip) return;
-      cloudChip.hidden = false;
-      cloudDot.className = 'status-dot ' + (kind === 'ok' ? 'ok' : 'bad');
-      cloudLabel.textContent = label;
-      cloudChip.className = 'status-pill ' + (kind === 'ok' ? 'ok' : 'bad');
+    const syncStatus = $('#syncStatus'), syncDot = $('#syncDot'), syncLabel = $('#syncLabel');
+    function setSync(ok) {
+      if (!syncStatus) return;
+      syncStatus.className = 'sync-status ' + (ok ? 'synced' : '');
+      syncDot.className = 'sync-dot';
+      syncLabel.textContent = ok ? 'Synced' : 'Offline';
+      syncStatus.title = ok ? 'Cloud synced' : 'Offline / local mode';
     }
 
     const cloud = { client: null, ready: false, member: null };
     async function initCloud() {
       const cfg = window.GTDC_CONFIG || {};
-      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { setMode(false, 'Local mode', 'bad'); return false; }
+      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { setSync(false); return false; }
       try {
         if (!window.supabase) {
           await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
@@ -307,9 +399,9 @@
         cloud.client.auth.onAuthStateChange((ev, sess) => { if (!sess) { cloud.member = null; window.location.href = 'login.html'; } else refreshMember(); });
         const { data: { session } } = await cloud.client.auth.getSession();
         if (session) await refreshMember();
-        setMode(true, 'Cloud synced', 'ok');
+        setSync(true);
         return true;
-      } catch (e) { console.error('Supabase init failed', e); setMode(false, 'Local mode', 'bad'); return false; }
+      } catch (e) { console.error('Supabase init failed', e); setSync(false); return false; }
     }
     async function refreshMember() {
       if (!cloud.ready) return;
@@ -321,7 +413,7 @@
           id: user.id, userid: (prof?.userid) || (user.user_metadata?.userid) || user.email.split('@')[0],
           name: (prof?.name) || (user.user_metadata?.name) || user.email.split('@')[0],
           division: String((prof?.division) || (user.user_metadata?.division) || '1'),
-          avatar: (prof?.avatar) || '#ff6b35', isAdmin: !!prof?.is_admin, isLead: !!prof?.is_lead,
+          isAdmin: !!prof?.is_admin, isLead: !!prof?.is_lead,
           joined: prof?.joined || user.created_at
         };
       } catch (e) { cloud.member = null; }
@@ -332,26 +424,45 @@
     }
     const canPublish = m => m && (m.isAdmin || m.isLead);
 
-    const LOCAL = 'gtdc-portal-v7';
-    const DEMO_MEMBERS = {
-      demo_pilot: { id: 'local-demo-1', userid: 'demo_pilot', name: 'Demo Pilot', division: '1', avatar: '#ff6b35', isAdmin: false, isLead: false, joined: new Date().toISOString() },
-      lead_thermal: { id: 'local-demo-2', userid: 'lead_thermal', name: 'Arjun Reddy', division: '8', avatar: '#ff6b35', isAdmin: false, isLead: true, joined: new Date().toISOString() },
-      officer_1: { id: 'local-demo-3', userid: 'officer_1', name: 'Sarah Chen', division: '1', avatar: '#ef4444', isAdmin: true, isLead: false, joined: new Date().toISOString() },
-      member_cfd: { id: 'local-demo-4', userid: 'member_cfd', name: 'Kiran Varma', division: '6', avatar: '#ff6b35', isAdmin: false, isLead: false, joined: new Date().toISOString() },
-      member_struct: { id: 'local-demo-5', userid: 'member_struct', name: 'Meera Iyer', division: '7', avatar: '#ff6b35', isAdmin: false, isLead: false, joined: new Date().toISOString() }
-    };
+    const LOCAL = 'gtdc-portal-v10';
     function readLocal() { try { const p = JSON.parse(localStorage.getItem(LOCAL)); if (p) return p; } catch {} return { members: {}, session: null, assignments: [], meetings: [], files: [], completions: {}, submissions: {}, rsvps: {} }; }
     function writeLocal(db) { try { localStorage.setItem(LOCAL, JSON.stringify(db)); } catch {} }
-    function currentLocalMember() { const db = readLocal(); return (db.session && db.members[db.session]) || null; }
-    function ensureLocalMembers() {
-      const db = readLocal();
-      let changed = false;
-      for (const [k, v] of Object.entries(DEMO_MEMBERS)) {
-        if (!db.members[k]) { db.members[k] = v; changed = true; }
-      }
-      if (changed) writeLocal(db);
-    }
 
+    /* ---- header nav routing ============ */
+    const navLinks = $$('.nav-link');
+    navLinks.forEach(a => {
+      a.addEventListener('click', (e) => {
+        if (a.getAttribute('href') === 'dashboard.html') return; // allow cross-page
+        e.preventDefault();
+      });
+    });
+
+    /* ---- profile popover ============ */
+    const userTrigger = $('#userTrigger');
+    const popover = $('#profilePopover');
+    userTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const m = currentMember();
+      if (!m) return;
+      $('#popAvatar').textContent = (m.name || 'GT').slice(0, 2).toUpperCase();
+      $('#popName').textContent = m.name || 'Member';
+      $('#popUserid').textContent = '@' + m.userid;
+      $('#popCopyHint').textContent = m.userid;
+      $('#popDivision').textContent = divisionLabel(m.division);
+      $('#popRole').textContent = m.isAdmin ? 'Officer' : m.isLead ? 'Division lead' : 'Member';
+      popover.classList.add('open');
+    });
+    document.addEventListener('click', () => popover.classList.remove('open'));
+    popover.addEventListener('click', e => e.stopPropagation());
+    $('#popCopyHint').addEventListener('click', e => {
+      e.stopPropagation();
+      navigator.clipboard.writeText(currentMember().userid).then(() => {
+        $('#popCopyHint').textContent = 'Copied!';
+        setTimeout(() => $('#popCopyHint').textContent = currentMember().userid, 1200);
+      });
+    });
+
+    /* ---- auth ============ */
     const logoutBtn = $('#logoutBtn');
     logoutBtn.addEventListener('click', async () => {
       if (cloud.ready && cloud.client) { try { await cloud.client.auth.signOut(); } catch {} }
@@ -362,162 +473,168 @@
       window.location.href = 'login.html';
     });
 
-    async function guard() {
+    /* ---- role guard ============ */
+    async function init() {
       const m = currentMember();
-      if (!m) { window.location.href = 'login.html'; return null; }
-      if (!canPublish(m)) { showToast('Only division leads and officers can assign tasks.', 'bad'); window.location.href = 'dashboard.html'; return null; }
-      $('#dashAvatar').textContent = (m.name || 'LA').slice(0, 2).toUpperCase();
-      $('#dashName').textContent = m.name || 'Lead / Admin';
-      $('#dashUserid').textContent = `@${m.userid}`;
-      $('#dashChip').textContent = m.isAdmin ? 'Officer' : 'Division lead';
-      $('#dashChip').style.borderColor = 'var(--danger-soft)';
-      $('#dashChip').style.color = 'var(--danger)';
-      $('#dashChip').style.background = 'var(--danger-soft)';
-      return m;
+      if (!m) { window.location.href = 'login.html'; return; }
+      if (!canPublish(m)) { showToast('Only division leads and officers can assign tasks.', 'bad'); window.location.href = 'dashboard.html'; return; }
+
+      $('#headerAvatar').textContent = (m.name || 'GT').slice(0, 2).toUpperCase();
+      $('#headerName').textContent = m.name.split(' ')[0] || 'Member';
+      $('#headerHandle').textContent = '@' + m.userid;
+
+      $('#popAvatar').textContent = (m.name || 'GT').slice(0, 2).toUpperCase();
+      $('#popName').textContent = m.name || 'Member';
+      $('#popUserid').textContent = '@' + m.userid;
+      $('#popCopyHint').textContent = m.userid;
+      $('#popDivision').textContent = divisionLabel(m.division);
+      $('#popRole').textContent = m.isAdmin ? 'Officer' : m.isLead ? 'Division lead' : 'Member';
+
+      await loadData();
+      setSync(cloud.ready);
     }
 
-    let members = [];
+    /* ---- data ============ */
+    let assignments = [], meetings = [];
     async function loadData() {
       const m = currentMember();
-      ensureLocalMembers();
       try {
         if (cloud.ready && cloud.client) {
-          const [{ data: profs }] = await Promise.all([
-            cloud.client.from('profiles').select('id, userid, name, division, is_admin, is_lead')
+          const [{ data: as }, { data: ms }] = await Promise.all([
+            cloud.client.from('assignments').select('*').order('due_at', { ascending: true }),
+            cloud.client.from('meetings').select('*').order('starts_at', { ascending: true })
           ]);
-          members = (profs || []).map(p => ({ id: p.id, userid: p.userid, name: p.name, division: p.division, isAdmin: !!p.is_admin, isLead: !!p.is_lead }));
+          assignments = (as || []).filter(r => r.division === 'all' || String(r.division) === String(m.division) || canPublish(m));
+          meetings = (ms || []).filter(r => r.division === 'all' || String(r.division) === String(m.division) || canPublish(m));
         } else {
           const db = readLocal();
-          members = Object.values(db.members).filter(mm => mm.userid !== m.userid);
+          assignments = db.assignments.filter(a => a.division === 'all' || String(a.division) === String(m.division) || canPublish(m));
+          meetings = db.meetings.filter(mm => mm.division === 'all' || String(mm.division) === String(m.division) || canPublish(m));
         }
-      } catch (e) { console.error('Load failed', e); members = []; showToast('Could not load members.', 'bad'); }
-      renderMembers();
-      renderMemberSelect(m);
+      } catch (e) { console.error('Load failed', e); assignments = []; meetings = []; showToast('Could not load data.', 'bad'); }
+      renderTargetSelect();
+      renderRecent();
     }
 
-    function renderMembers() {
-      const list = $('#membersList');
+    /* ---- target selector (division / club-wide, no member names) ============ */
+    function renderTargetSelect() {
       const m = currentMember();
-      if (!members.length) {
-        const localMode = !cloud.ready;
-        list.innerHTML = `<div class="empty">
-          <div style="font-size:28px;margin-bottom:10px;opacity:0.5">${localMode ? '☁' : '👥'}</div>
-          <h3>${localMode ? 'You\'re in Local mode' : 'No division members found'}</h3>
-          <p>${localMode ? 'Member roster requires a cloud connection.' : 'No other members in your division yet.'}</p>
-          ${localMode ? '<button class="mini" onclick="location.reload()">Reconnect cloud</button>' : ''}
-        </div>`;
-        return;
-      }
-      list.innerHTML = members.map(mm => `<div class="member-card">
-        <div class="member-info">
-          <div class="member-avatar">${(mm.name || '?').slice(0, 2).toUpperCase()}</div>
-          <div class="member-details">
-            <span class="member-name">${esc(mm.name)}</span>
-            <span class="member-id">@${esc(mm.userid)}</span>
-            <span class="member-division">${divisionLabel(mm.division)} ${mm.isAdmin ? '· Officer' : mm.isLead ? '· Lead' : ''}</span>
-          </div>
-        </div>
-        <div class="member-actions">
-          <button class="mini primary" data-id="${esc(mm.userid)}">Assign</button>
-        </div>
-      </div>`).join('');
-      list.querySelectorAll('.mini.primary').forEach(btn => {
-        btn.addEventListener('click', () => { $('#aMember').value = btn.dataset.id; btn.dispatchEvent(new Event('change')); window.scrollTo({ top: $('#assignForm').offsetTop - 100, behavior: 'smooth' }); $('#aTitle').focus(); });
-      });
-    }
-
-    function renderMemberSelect(m) {
-      const sel = $('#aMember');
       const myDiv = String(m?.division);
-      const divMembers = members.filter(mm => String(mm.division) === myDiv || mm.division === 'all');
-      sel.innerHTML = '<option value="">Select a member</option>' + divMembers.map(mm => `<option value="${esc(mm.userid)}">${esc(mm.name)} (@${esc(mm.userid)})</option>`).join('');
-      // Default division to lead's own division if not admin
-      const divSel = $('#aDivision');
-      divSel.innerHTML = DIVISIONS.map((n, i) => {
-        const val = String(i + 1);
-        const selected = (!m.isAdmin && val === myDiv) ? 'selected' : '';
-        return `<option value="${val}" ${selected}>${divisionLabel(val)}</option>`;
-      }).join('');
-      // Show club-wide banner only if all 12 selected
+      const taskSel = $('#tTarget');
+      const meetSel = $('#mTarget');
+      const options = '<option value="all">Entire club (all divisions)</option>' +
+        DIVISIONS.map((n, i) => {
+          const val = String(i + 1);
+          const selected = (!m.isAdmin && val === myDiv) ? 'selected' : '';
+          return `<option value="${val}" ${selected}>${divisionLabel(val)}</option>`;
+        }).join('');
+      taskSel.innerHTML = options;
+      meetSel.innerHTML = options;
+
       const banner = $('#clubwideBanner');
-      const updateBanner = () => { banner.hidden = divSel.value !== 'all'; };
-      divSel.addEventListener('change', updateBanner);
+      const updateBanner = () => {
+        const val = taskSel.value || meetSel.value;
+        banner.hidden = val !== 'all';
+      };
+      taskSel.addEventListener('change', updateBanner);
+      meetSel.addEventListener('change', updateBanner);
       updateBanner();
     }
 
-    document.getElementById('assignForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const btn = e.querySelector('button[type="submit"]');
-      const orig = btn.textContent; btn.textContent = 'Assigning…'; btn.disabled = true;
-      const fd = new FormData(e.target);
-      const title = fd.get('title').trim();
-      const desc = fd.get('description').trim();
-      const due = fd.get('dueAt');
-      const memberId = fd.get('memberId');
-      const division = fd.get('division');
-      const m = currentMember();
-      if (!title || !desc || !due || !memberId) { dStatus('assignStatus', 'All fields are required.', false); btn.textContent = orig; btn.disabled = false; return; }
-      try {
-        if (cloud.ready && cloud.client) {
-          const { error } = await cloud.client.from('assignments').insert({
-            title, body: desc, division, domains: [division], due_date: new Date(due).toISOString(), created_by: m.id, assigned_to: memberId
-          });
-          if (error) throw error;
-        } else {
-          const db = readLocal();
-          db.assignments.unshift({ id: `loc-${Date.now()}`, title, body: desc, division, domains: [division], due_date: new Date(due).toISOString(), author: m.name, assigned_to: memberId, created_at: new Date().toISOString() });
-          writeLocal(db);
-        }
-        showToast('Task assigned successfully.', 'ok');
-        e.target.reset(); loadData();
-      } catch { showToast('Failed to assign task.', 'bad'); }
-      finally { btn.textContent = orig; btn.disabled = false; }
-    };
+    /* ---- tabs ============ */
+    const tabBtns = $$('.tab-btn');
+    const tabPanels = $$('.tab-panel');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => { b.classList.remove('is-active'); b.setAttribute('aria-selected', 'false'); });
+        tabPanels.forEach(p => p.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-selected', 'true');
+        $('#form' + (btn.dataset.tab === 'task' ? 'Task' : 'Meet')).classList.add('is-active');
+      });
+    });
 
-    async function init() {
-      const m = await guard();
-      if (!m) return; // redirected to login or dashboard
-      $('#dashAvatar').textContent = (m.name || 'LA').slice(0, 2).toUpperCase();
-      $('#dashName').textContent = m.name || 'Lead / Admin';
-      $('#dashUserid').textContent = `@${m.userid}`;
-      $('#dashChip').textContent = m.isAdmin ? 'Officer' : 'Division lead';
-      $('#dashChip').style.borderColor = 'var(--danger-soft)';
-      $('#dashChip').style.color = 'var(--danger)';
-      $('#dashChip').style.background = 'var(--danger-soft)';
-      await loadData();
-      setMode(cloud.ready, cloud.ready ? 'Cloud synced' : 'Local mode', cloud.ready ? 'ok' : 'bad');
+    /* ---- IST normalization helper ============ */
+    function toISISO(dtString) {
+      if (!dtString) return null;
+      // datetime-local is naive; treat as IST (+05:30)
+      const d = new Date(dtString + '+05:30');
+      return d.toISOString();
     }
 
-    document.getElementById('assignForm').onsubmit = async (e) => {
+    /* ---- form submit ============ */
+    async function handleSubmit(e, kind) {
       e.preventDefault();
       const btn = e.querySelector('button[type="submit"]');
-      const orig = btn.textContent;
+      const orig = btn.textContent; btn.textContent = kind === 'task' ? 'Creating…' : 'Scheduling…'; btn.disabled = true;
+      const fd = new FormData(e.target);
       const m = currentMember();
       if (!m) { showToast('Session expired. Please sign in again.', 'bad'); window.location.href = 'login.html'; return; }
-      btn.textContent = 'Assigning…'; btn.disabled = true;
-      const fd = new FormData(e.target);
-      const title = fd.get('title').trim();
-      const desc = fd.get('description').trim();
-      const due = fd.get('dueAt');
-      const memberId = fd.get('memberId');
-      const division = fd.get('division');
-      if (!title || !desc || !due || !memberId) { dStatus('assignStatus', 'All fields are required.', false); btn.textContent = orig; btn.disabled = false; return; }
-      try {
-        if (cloud.ready && cloud.client) {
-          const { error } = await cloud.client.from('assignments').insert({
-            title, body: desc, division, domains: [division], due_date: new Date(due).toISOString(), created_by: m.id, assigned_to: memberId
-          });
-          if (error) throw error;
-        } else {
-          const db = readLocal();
-          db.assignments.unshift({ id: `loc-${Date.now()}`, title, body: desc, division, domains: [division], due_date: new Date(due).toISOString(), author: m.name, assigned_to: memberId, created_at: new Date().toISOString() });
-          writeLocal(db);
-        }
-        showToast('Task assigned successfully.', 'ok');
-        e.target.reset(); loadData();
-      } catch (err) { console.error('Assign failed', err); showToast('Failed to assign task.', 'bad'); }
-      finally { btn.textContent = orig; btn.disabled = false; }
-    };
+
+      if (kind === 'task') {
+        const title = fd.get('title').trim();
+        const desc = fd.get('description').trim();
+        const due = fd.get('dueAt');
+        const target = fd.get('target');
+        if (!title || !desc || !due || !target) { $('#assignStatus').textContent = 'All fields are required.'; $('#assignStatus').className = 'd-status bad'; btn.textContent = orig; btn.disabled = false; return; }
+        try {
+          if (cloud.ready && cloud.client) {
+            const { error } = await cloud.client.from('assignments').insert({
+              title, body: desc, division: target, domains: [target], due_date: toISISO(due), created_by: m.id
+            });
+            if (error) throw error;
+          } else {
+            const db = readLocal();
+            db.assignments.unshift({ id: `loc-${Date.now()}`, title, body: desc, division: target, domains: [target], due_date: toISISO(due), author: m.name, created_at: new Date().toISOString() });
+            writeLocal(db);
+          }
+          showToast('Task assigned to ' + divisionLabel(target) + '.', 'ok');
+          e.target.reset(); loadData();
+        } catch (err) { console.error('Assign failed', err); showToast('Failed to create task.', 'bad'); }
+      } else {
+        const title = fd.get('title').trim();
+        const desc = fd.get('description').trim();
+        const start = fd.get('startsAt');
+        const target = fd.get('target');
+        const location = fd.get('location').trim();
+        if (!title || !start || !target) { showToast('Title, date/time, and target are required.', 'bad'); btn.textContent = orig; btn.disabled = false; return; }
+        try {
+          if (cloud.ready && cloud.client) {
+            const { error } = await cloud.client.from('meetings').insert({
+              title, agenda: desc, division: target, domains: [target], starts_at: toISISO(start),
+              ends_at: toISISO(start), location, created_by: m.id
+            });
+            if (error) throw error;
+          } else {
+            const db = readLocal();
+            db.meetings.push({ id: `loc-${Date.now()}`, title, agenda: desc, division: target, domains: [target], starts_at: toISISO(start), ends_at: toISISO(start), location, created_by: m.id, created_at: new Date().toISOString() });
+            writeLocal(db);
+          }
+          showToast('Meeting scheduled for ' + divisionLabel(target) + '.', 'ok');
+          e.target.reset(); loadData();
+        } catch (err) { console.error('Meeting failed', err); showToast('Failed to schedule meeting.', 'bad'); }
+      }
+      btn.textContent = orig; btn.disabled = false;
+    }
+
+    $('#formTask').addEventListener('submit', e => handleSubmit(e, 'task'));
+    $('#formMeet').addEventListener('submit', e => handleSubmit(e, 'meet'));
+
+    /* ---- recent list ============ */
+    function renderRecent() {
+      const list = $('#recentList');
+      const items = [...assignments.map(a => ({ ...a, type: 'Task' })), ...meetings.map(m => ({ ...m, type: 'Meeting' }))]
+        .sort((a, b) => new Date(b.due_at || b.starts_at) - new Date(a.due_at || b.starts_at))
+        .slice(0, 5);
+      if (!items.length) { list.innerHTML = '<div class="empty" style="text-align:center;padding:24px;color:var(--muted)">No recent tasks.</div>'; return; }
+      list.innerHTML = items.map(it => `<div class="recent-item">
+        <div class="recent-info">
+          <span class="recent-title">${esc(it.title)}</span>
+          <span class="recent-meta">${it.type} · ${divisionLabel(it.division)}</span>
+        </div>
+        <span class="recent-type">${it.type}</span>
+      </div>`).join('');
+    }
 
     init();
   </script>

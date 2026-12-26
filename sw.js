@@ -1,6 +1,6 @@
 /* GTDC MK-I service worker — app shell caching for offline + install
-   Cache v8 — aerospace professional redesign */
-const CACHE = 'gtdc-mk1-v8';
+   Cache v10 — clean obsidian redesign */
+const CACHE = 'gtdc-mk1-v10';
 const SHELL = [
   './',
   './index.html',

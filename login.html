@@ -18,8 +18,8 @@
        ======================================================================== */
     :root {
       color-scheme: dark;
-      --bg: #0a0b12;
-      --panel: #12151f;
+      --bg: #0b0d14;
+      --panel: #111318;
       --panel-2: #181c28;
       --line: rgba(255,255,255,0.07);
       --line-strong: rgba(255,255,255,0.12);
@@ -29,13 +29,10 @@
       --accent: #ff6b35;
       --accent-soft: rgba(255,107,53,0.10);
       --accent-glow: rgba(255,107,53,0.25);
-      --emerald: #10b981;
-      --emerald-soft: rgba(16,185,129,0.10);
-      --emerald-glow: rgba(16,185,129,0.3);
-      --danger: #ef4444;
-      --danger-soft: rgba(239,68,68,0.10);
-      --radius: 16px;
-      --radius-lg: 22px;
+      --dot-synced: #e9edf2;
+      --dot-offline: #8e99a8;
+      --radius: 12px;
+      --radius-lg: 20px;
       --shadow: 0 24px 60px rgba(0,0,0,0.7);
       --shadow-sm: 0 8px 24px rgba(0,0,0,0.45);
       --font: 'Manrope', system-ui, -apple-system, sans-serif;
@@ -153,18 +150,16 @@
 
     .form-status { min-height: 1.35em; font-size: 0.84rem; font-weight: 800; text-align: center; transition: color 0.2s; }
     .form-status.bad { color: var(--danger); }
-    .form-status.ok { color: var(--emerald); }
+    .form-status.ok { color: var(--accent); }
 
     .login-forgot { display: inline-flex; align-items: center; gap: 7px; font-size: 0.82rem; color: var(--muted); background: none; border: 0; padding: 0; margin-top: 4px; }
     .login-forgot:hover { color: var(--accent); text-decoration: underline; }
 
     .status-chip {
-      display: inline-flex; align-items: center; gap: 8px; font-size: 0.68rem; font-weight: 800;
-      letter-spacing: 0.14em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px;
-      border: 1px solid var(--emerald-soft); color: var(--emerald); background: var(--emerald-soft);
-      flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 800;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); flex-shrink: 0;
     }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 0 6px var(--emerald-soft); flex-shrink: 0; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dot-offline); flex-shrink: 0; }
 
     .cloud-chip { margin-top: 20px; }
     .demo-hint { display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: var(--text-2); margin-top: 16px; padding: 12px 16px; border-radius: 12px; border: 1px dashed var(--line); background: rgba(255,255,255,0.03); }
@@ -180,7 +175,7 @@
       transition: opacity 0.2s, transform 0.25s;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .toast.ok { border-left-color: var(--emerald); }
+    .toast.ok { border-left-color: var(--accent); }
     .toast.bad { border-left-color: var(--danger); }
 
     @media (max-width: 960px) {
@@ -269,12 +264,12 @@
     function setStatus(el, msg, ok) { if (!el) return; el.textContent = msg; el.className = 'form-status ' + (ok ? 'ok' : 'bad'); }
 
     const cloudChip = $('#cloudChip');
-    function setCloud(ready, label) { if (!cloudChip) return; cloudChip.hidden = false; document.getElementById('cloudLabel').textContent = label; }
+    function setCloud(ready) { if (!cloudChip) return; cloudChip.hidden = false; cloudChip.className = 'status-chip ' + (ready ? 'synced' : ''); document.getElementById('cloudLabel').textContent = ready ? 'Synced' : 'Offline'; }
 
     const cloud = { client: null, ready: false, member: null };
     async function initCloud() {
       const cfg = window.GTDC_CONFIG || {};
-      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { setCloud(false, 'Local mode'); return false; }
+      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { setCloud(false); return false; }
       try {
         if (!window.supabase) {
           await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
@@ -284,9 +279,9 @@
         cloud.client.auth.onAuthStateChange((ev, sess) => { if (!sess) { cloud.member = null; checkAuth(); } else refreshMember().finally(checkAuth); });
         const { data: { session } } = await cloud.client.auth.getSession();
         if (session) await refreshMember();
-        setCloud(true, 'Portal connected');
+        setCloud(true);
         return true;
-      } catch (e) { console.error('Supabase init failed', e); setCloud(false, 'Local mode'); return false; }
+      } catch (e) { console.error('Supabase init failed', e); setCloud(false); return false; }
     }
     async function refreshMember() {
       if (!cloud.ready) return;
@@ -398,10 +393,10 @@
 
     const urlParams = new URLSearchParams(location.search);
     initCloud().then(ok => {
-      if (!ok) setCloud(false, 'Local mode');
+      if (!ok) setCloud(false);
       const m = currentMember() || currentLocalMember();
       if (m && urlParams.get('signedin') === '1') { localStorage.removeItem('gtdc_just_signed_in'); window.location.href = 'dashboard.html'; }
-      else { showLogin(); if (m) setCloud(cloud.ready, 'Already signed in as ' + m.name + '.'); }
+      else { showLogin(); if (m) setCloud(cloud.ready); }
     });
   </script>
 </body>

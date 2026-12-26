@@ -13,31 +13,26 @@
   <script src="config.js"></script>
   <style>
     /* ========================================================================
-       GTDC Member Portal — Aerospace Professional Redesign
-       Deep obsidian · GTDC orange (#ff6b35) · Emerald accents · Clean typography
+       GTDC Member Portal — Clean Obsidian
+       Dark obsidian canvas · flat charcoal surfaces · GTDC orange accent only
        ======================================================================== */
     :root {
       color-scheme: dark;
       --bg: #0b0d14;
-      --panel: #12151f;
-      --panel-2: #181c28;
-      --line: rgba(255,255,255,0.07);
+      --panel: #111318;
+      --panel-2: #161920;
+      --line: rgba(255,255,255,0.08);
       --line-strong: rgba(255,255,255,0.12);
       --text: #e9edf2;
       --text-2: #8e99a8;
       --muted: #64707e;
       --accent: #ff6b35;
       --accent-soft: rgba(255,107,53,0.10);
-      --accent-glow: rgba(255,107,53,0.25);
-      --emerald: #10b981;
-      --emerald-soft: rgba(16,185,129,0.10);
-      --danger: #ef4444;
-      --danger-soft: rgba(239,68,68,0.10);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245,158,11,0.10);
-      --radius: 14px;
-      --radius-lg: 22px;
-      --shadow: 0 24px 60px rgba(0,0,0,0.55);
+      --dot-synced: #e9edf2;
+      --dot-offline: #8e99a8;
+      --radius: 12px;
+      --radius-lg: 20px;
+      --shadow: 0 24px 60px rgba(0,0,0,0.7);
       --shadow-sm: 0 8px 24px rgba(0,0,0,0.45);
       --font: 'Manrope', system-ui, -apple-system, sans-serif;
       --mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -58,67 +53,99 @@
     [hidden] { display: none !important; }
 
     /* ---- living obsidian background ---- */
-    .bg-wrap { position: fixed; inset: 0; z-index: -1; }
+    .bg-wrap { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
     .mesh {
       position: absolute; inset: 0;
       background-image: url("data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23FFFFFF' stroke-opacity='0.025' stroke-width='1'%3E%3Cpath d='M32 0v64M0 32h64'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
       pointer-events: none;
     }
 
-    /* ---- layout ---- */
-    .app { max-width: 1300px; margin: 0 auto; padding: 0 24px 120px; }
-
+    /* ============ SHARED HEADER ============ */
     .dash-top {
       position: sticky; top: 0; z-index: 60;
-      background: rgba(11,13,20,0.7); backdrop-filter: blur(20px); border-bottom: 1px solid var(--line);
+      min-height: 60px;
+      background: rgba(11,13,20,0.72);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--line);
     }
     .dash-top-inner {
-      padding: 12px 0;
-      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 60px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
     }
     .dash-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
     .dash-brand svg { width: 28px; height: 28px; color: var(--accent); }
     .dash-brand div { color: var(--text-2); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; }
     .dash-brand div strong { color: var(--text); margin-left: 3px; font-weight: 800; }
-    .dash-user { display: flex; align-items: center; gap: 12px; }
-    .dash-avatar {
-      width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+
+    /* ---- centre nav (plain horizontal links) ============ */
+    .main-nav { display: flex; gap: 22px; align-items: center; }
+    .main-nav a {
+      font-size: 0.86rem; font-weight: 800; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--text-2); padding: 6px 0;
+      border-bottom: 2px solid transparent; transition: color 0.2s, border-color 0.2s;
+    }
+    .main-nav a:hover { color: var(--text); }
+    .main-nav a.is-active { color: var(--text); border-bottom-color: var(--accent); }
+
+    /* ---- sync status (calm, neutral dots) ============ */
+    .sync-status { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); flex-shrink: 0; }
+    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dot-offline); flex-shrink: 0; }
+    .sync-status.synced .sync-dot { background: var(--dot-synced); }
+
+    /* ---- user trigger (neutral avatar, no tint) ============ */
+    .user-trigger {
+      position: relative; display: inline-flex; align-items: center; gap: 10px;
+      cursor: pointer; font-size: 0.9rem; font-weight: 800; color: var(--text);
+      padding: 6px 10px; border-radius: 10px; transition: background 0.2s;
+    }
+    .user-trigger:hover { background: rgba(255,255,255,0.03); }
+    .user-trigger .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: rgba(255,255,255,0.06); color: var(--text-2);
       display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem;
-      box-shadow: 0 0 0 2px var(--line-strong);
+      flex-shrink: 0;
     }
-    .dash-identity strong { display: block; font-size: 0.95rem; }
-    .dash-identity small { color: var(--muted); font-family: var(--mono); font-size: 0.72rem; }
-    .dash-chip {
-      font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px;
-      border: 1px solid var(--accent-soft); color: var(--accent); background: var(--accent-soft); font-weight: 800;
+    .user-trigger .name { font-size: 0.9rem; color: var(--text); }
+    .user-trigger .handle { font-size: 0.76rem; color: var(--text-2); font-family: var(--mono); }
+    .user-trigger .arrow { font-size: 0.6rem; color: var(--muted); flex-shrink: 0; }
+
+    .btn-logout {
+      background: transparent; border: 1px solid var(--line-strong);
+      color: var(--text-2); padding: 8px 14px; border-radius: 10px;
+      font-size: 0.84rem; font-weight: 800;
     }
-    .btn-lead { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--accent); font-weight: 800; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: 12px; }
-    .btn-lead:hover { border-color: var(--accent); color: #ff8a5c; background: var(--accent-soft); }
-    .btn-logout { background: transparent; border: 1px solid var(--line-strong); color: var(--text-2); padding: 10px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 800; }
     .btn-logout:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
-    /* ---- status pill ---- */
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 8px; font-size: 0.74rem; font-weight: 800;
-      letter-spacing: 0.12em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px;
-      border: 1px solid var(--line-strong); color: var(--text-2);
+    /* ---- profile popover ============ */
+    .profile-popover {
+      position: fixed; top: 70px; right: 24px; z-index: 200;
+      width: 260px; background: var(--panel);
+      border: 1px solid var(--line-strong); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      opacity: 0; visibility: hidden; transform: translateY(-8px);
+      transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
     }
-    .status-pill.ok { border-color: var(--emerald-soft); color: var(--emerald); background: var(--emerald-soft); }
-    .status-pill.bad { border-color: var(--amber-soft); color: var(--amber); background: var(--amber-soft); }
-    .status-dot { width: 7px; height: 7px; border-radius: 50%; }
-    .status-dot.ok { background: var(--emerald); box-shadow: 0 0 0 6px rgba(16,185,129,0.25); }
-    .status-dot.bad { background: var(--amber); box-shadow: 0 0 0 6px rgba(245,158,11,0.25); }
+    .profile-popover.open { opacity: 1; visibility: visible; transform: translateY(0); }
+    .profile-head { display: flex; align-items: center; gap: 14px; padding: 18px; border-bottom: 1px solid var(--line); }
+    .profile-avatar { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.06); color: var(--text-2);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; flex-shrink: 0; }
+    .profile-info { min-width: 0; }
+    .profile-info strong { display: block; font-size: 0.95rem; color: var(--text); }
+    .profile-info small { color: var(--muted); font-family: var(--mono); font-size: 0.74rem; }
+    .profile-row { padding: 14px 18px; border-bottom: 1px solid var(--line); cursor: pointer;
+      font-size: 0.88rem; color: var(--text-2); display: flex; justify-content: space-between; align-items: center; }
+    .profile-row:last-child { border-bottom: 0; }
+    .profile-row:hover { background: var(--panel-2); color: var(--text); }
+    .profile-row .copy-hint { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); }
 
-    /* ---- nav tabs ---- */
-    .nav-tabs { display: flex; gap: 6px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 4px; margin-bottom: 30px; }
-    .nav-tab {
-      flex: 1; padding: 11px 16px; border-radius: var(--radius); font-size: 0.82rem; font-weight: 800;
-      color: var(--text-2); text-align: center; transition: all 0.2s; border: 0; background: transparent;
-    }
-    .nav-tab.active { background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+    /* ---- layout ============ */
+    .app { max-width: 1120px; margin: 0 auto; padding: 0 24px 120px; }
 
-    /* ---- header ---- */
-    .dash-header { margin-bottom: 36px; }
+    /* ---- dashboard header ============ */
+    .dash-header { margin-bottom: 40px; }
     .dash-eyebrow { font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-weight: 800; }
     .dash-title { font-size: clamp(2.2rem, 3vw, 3rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; color: var(--text); }
     .dash-sub { color: var(--text-2); font-size: 1rem; max-width: 640px; }
@@ -132,25 +159,22 @@
       cursor: pointer;
     }
     .stat-card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
-    .stat-label { display: flex; align-items: center; gap: 10px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
-    .stat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .stat-label svg { width: 15px; height: 15px; opacity: 0.55; }
+    .stat-label { display: flex; align-items: center; gap: 8px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+    .stat-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dot-offline); flex-shrink: 0; }
     .stat-value { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.03em; color: var(--text); font-variant-numeric: tabular-nums; }
-    .stat-value.dim { color: var(--muted); }
     .stat-note { font-size: 0.78rem; color: var(--text-2); margin-top: 3px; }
 
     /* ===== SECTIONS ===== */
     .section { margin-bottom: 40px; }
     .section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
-    .section-title { font-size: 1rem; font-weight: 800; margin-bottom: 0; display: flex; align-items: center; gap: 12px; color: var(--text); }
-    .section-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+    .section-title { font-size: 1rem; font-weight: 800; margin-bottom: 0; display: flex; align-items: center; gap: 10px; color: var(--text); }
+    .section-title .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dot-offline); flex-shrink: 0; }
 
     .card {
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg);
       padding: 26px; box-shadow: var(--shadow-sm);
     }
     .card h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
-    .card h3 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 
     /* ===== FORM CONTROLS (shared dark stylesheet) ===== */
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -160,37 +184,31 @@
     .field.full { grid-column: 1 / -1; }
     .field label { font-size: 0.7rem; font-weight: 800; color: var(--text); letter-spacing: 0.05em; text-transform: uppercase; }
     .field input, .field select, .field textarea {
-      width: 100%; box-sizing: border-box; padding: 14px 18px; border-radius: 12px;
+      width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 8px;
       border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; outline: none;
       transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
     }
-    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); background: rgba(255,255,255,0.03); box-shadow: 0 0 0 5px var(--accent-soft); }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); background: rgba(255,255,255,0.03); box-shadow: 0 0 0 4px var(--accent-soft); }
     .field textarea { resize: vertical; min-height: 100px; }
     .field input::placeholder { color: rgba(100,112,126,0.45); }
     .field .hint { font-size: 0.72rem; color: var(--muted); }
 
     /* select inset chevron */
-    .field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e99a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 16px; padding-right: 40px; }
-    .field select::-ms-expand { display: none; }
-
-    /* link chip row */
-    .link-chip-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .link-chip {
-      display: inline-flex; align-items: center; gap: 8px; background: var(--panel-2); border: 1px solid var(--line-strong);
-      color: var(--text); padding: 8px 12px; border-radius: 10px; font-size: 0.88rem; max-width: 100%;
+    .field select { appearance: none; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e99a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center; background-size: 16px; padding-right: 40px;
     }
-    .link-chip .chip-remove { background: none; border: 0; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: 0; cursor: pointer; }
-    .link-chip .chip-remove:hover { color: var(--danger); }
+    .field select::-ms-expand { display: none; }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      padding: 14px 26px; border-radius: 12px; font-weight: 800; font-size: 0.98rem;
-      border: 1px solid transparent; transition: transform 0.1s, background 0.2s, box-shadow 0.2s;
+      padding: 12px 24px; border-radius: 10px; font-weight: 800; font-size: 0.98rem;
+      border: 1px solid transparent; transition: transform 0.1s, background 0.2s;
     }
     .btn:active { transform: translateY(1px); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 12px 28px var(--accent-glow); width: 100%; }
-    .btn-primary:hover:not(:disabled) { background: #ff8a5c; box-shadow: 0 16px 34px var(--accent-glow); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #ff8a5c; }
     .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--text); }
     .btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
@@ -200,9 +218,8 @@
     .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 11px; padding: 18px 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
     .panel-title { font-size: 0.95rem; font-weight: 800; letter-spacing: -0.01em; color: var(--text); display: flex; align-items: center; gap: 10px; }
     .panel-title svg { width: 15px; height: 15px; opacity: 0.6; }
-    .panel-title em { font-style: normal; color: var(--accent); }
     .panel-actions { display: flex; gap: 10px; }
-    .btn-sm { background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text-2); padding: 8px 14px; border-radius: 11px; font-size: 0.8rem; font-weight: 800; }
+    .btn-sm { background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text-2); padding: 8px 14px; border-radius: 10px; font-size: 0.8rem; font-weight: 800; }
     .btn-sm:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
     .panel-body { padding: 20px 22px 22px; }
 
@@ -218,17 +235,11 @@
     .item-title { font-weight: 800; font-size: 0.98rem; color: var(--text); }
     .item-tags { display: flex; gap: 8px; flex-wrap: wrap; }
     .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.66rem; font-family: var(--mono); font-weight: 800; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--muted); white-space: nowrap; }
-    .tag.hot { background: var(--danger-soft); border-color: rgba(239,68,68,0.25); color: var(--danger); }
-    .tag.ok { background: var(--emerald-soft); border-color: rgba(16,185,129,0.25); color: var(--emerald); }
-    .tag.indigo { background: rgba(99,102,241,0.1); border-color: rgba(99,102,241,0.25); color: #6366f1; }
     .item-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.8rem; color: var(--text-2); margin-top: 6px; }
-    .item-meta a { color: var(--accent); font-weight: 800; }
     .item-desc { font-size: 0.86rem; color: var(--text-2); line-height: 1.65; }
     .item-actions { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
     .mini { padding: 7px 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(255,255,255,0.03); color: var(--text); font-size: 0.8rem; font-weight: 800; }
     .mini:hover { border-color: var(--accent); color: var(--accent); }
-    .mini.success { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald); }
-    .mini.success:hover { background: var(--emerald); color: #fff; }
 
     .toast {
       position: fixed; left: 50%; bottom: 24px; z-index: 10000; transform: translateX(-50%) translateY(10px);
@@ -238,65 +249,16 @@
       transition: opacity 0.2s, transform 0.25s;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .toast.ok { border-left-color: var(--emerald); }
-    .toast.bad { border-left-color: var(--danger); }
 
-    /* ===== DIALOGS ===== */
-    .dialog-overlay {
-      position: fixed; inset: 0; z-index: 200; background: rgba(11,13,20,0.6); backdrop-filter: blur(6px);
-      display: flex; align-items: center; justify-content: center; padding: 28px; opacity: 0; visibility: hidden;
-      transition: opacity 0.2s, visibility 0.2s;
-    }
-    .dialog-overlay.open { opacity: 1; visibility: visible; }
-    .dialog {
-      background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius-lg);
-      padding: 26px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow);
-      transform: translateY(16px); transition: transform 0.3s;
-    }
-    .dialog-overlay.open .dialog { transform: translateY(0); }
-    .dialog-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-    .dialog-head h3 { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; }
-    .dialog-close { background: none; border: 0; color: var(--muted); font-size: 1.7rem; line-height: 1; padding: 0; }
-    .dialog-close:hover { color: var(--accent); }
-    .dialog p.note { font-size: 0.86rem; color: var(--text-2); margin-bottom: 20px; }
-    .d-form { display: grid; gap: 16px; }
-    .d-field { display: grid; gap: 8px; }
-    .d-field label { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
-    .d-field input, .d-field textarea, .d-field select {
-      width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 11px; border: 1px solid var(--line-strong);
-      background: var(--bg); color: var(--text); font: inherit; outline: none;
-    }
-    .d-field input:focus, .d-field textarea:focus, .d-field select:focus { border-color: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft); }
-    .d-field .hint { font-size: 0.72rem; color: var(--muted); }
-    .d-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
-    .d-status { font-size: 0.82rem; font-weight: 800; min-height: 1.1em; text-align: center; }
-    .d-status.bad { color: var(--danger); }
-    .d-status.ok { color: var(--emerald); }
-
-    /* ---- profile popover ---- */
-    .profile-popover {
-      position: fixed; top: 72px; right: 24px; z-index: 200; width: 260px; background: var(--panel);
-      border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow);
-      opacity: 0; visibility: hidden; transform: translateY(-8px);
-      transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
-    }
-    .profile-popover.open { opacity: 1; visibility: visible; transform: translateY(0); }
-    .profile-head { display: flex; align-items: center; gap: 14px; padding: 18px; border-bottom: 1px solid var(--line); }
-    .profile-avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
-      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; box-shadow: 0 0 0 2px var(--line-strong); flex-shrink: 0; }
-    .profile-info { min-width: 0; }
-    .profile-info strong { display: block; font-size: 0.95rem; }
-    .profile-info small { color: var(--muted); font-family: var(--mono); font-size: 0.74rem; }
-    .profile-row { padding: 14px 18px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 0.88rem; color: var(--text-2); display: flex; justify-content: space-between; align-items: center; }
-    .profile-row:last-child { border-bottom: 0; }
-    .profile-row:hover { background: var(--panel-2); color: var(--text); }
-    .profile-row .copy-hint { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); }
-
-    @media (max-width: 640px) {
+    @media (max-width: 768px) {
       .app { padding: 0 16px 110px; }
-      .dash-top-inner { padding: 10px 16px; }
-      .stat-card { padding: 20px 22px; }
-      .nav-tabs { margin-bottom: 24px; }
+      .dash-top-inner { height: auto; padding: 14px 16px; flex-direction: column; align-items: stretch; gap: 12px; }
+      .main-nav { overflow-x: auto; gap: 16px; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+      .main-nav a { padding: 8px 0; white-space: nowrap; }
+      .sync-status { order: 2; }
+      .user-trigger { order: 3; }
+      .btn-logout { order: 4; }
+      .dash-brand { order: 1; }
     }
   </style>
 </head>
@@ -305,6 +267,7 @@
   <div class="toast" id="toast" aria-live="polite" aria-atomic="true"></div>
 
   <div class="app">
+    <!-- Shared sticky header -->
     <div class="dash-top">
       <div class="dash-top-inner">
         <a class="dash-brand" href="index.html" aria-label="GTDC main website">
@@ -315,29 +278,33 @@
           </svg>
           <div><strong>GTDC</strong> Member operations</div>
         </a>
-        <div class="dash-user">
-          <div class="dash-avatar" id="dashAvatar">GT</div>
-          <div class="status-pill bad" id="modeChip" title="Sync status">
-            <span class="status-dot bad" id="modeDot"></span>
-            <span id="modeLabel">Local mode</span>
-          </div>
-          <span class="dash-avatar" id="dashAvatar">GT</span>
-          <div class="dash-identity"><strong id="dashName">Member</strong><small id="dashUserid">@member</small></div>
-          <span class="dash-chip" id="dashChip">Member</span>
-          <a href="assign-task.html" class="btn-lead" id="leadBtn" hidden>Assign Task →</a>
-          <button class="btn-logout" id="logoutBtn" type="button">Sign out</button>
+
+        <nav class="main-nav" role="navigation" aria-label="Portal sections">
+          <a href="dashboard.html" class="nav-link is-active" data-view="dashboard">Overview</a>
+          <a href="dashboard.html#assignments" class="nav-link" data-view="assignments">Assignments</a>
+          <a href="dashboard.html#meetings" class="nav-link" data-view="meetings">Meetings</a>
+          <a href="assign-task.html" class="nav-link" id="navAssign" data-view="assign" hidden>Assign</a>
+        </nav>
+
+        <div class="sync-status" id="syncStatus" title="Sync status">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncLabel">Offline</span>
         </div>
+
+        <div class="user-trigger" id="userTrigger" aria-haspopup="true">
+          <div class="avatar" id="headerAvatar">GT</div>
+          <div>
+            <div class="name" id="headerName">Member</div>
+            <div class="handle" id="headerHandle">@member</div>
+          </div>
+          <span class="arrow">▾</span>
+        </div>
+
+        <button class="btn-logout" id="logoutBtn" type="button">Sign out</button>
       </div>
     </div>
 
-    <!-- nav tabs -->
-    <nav class="nav-tabs" role="navigation" aria-label="Portal sections">
-      <button class="nav-tab active" id="navOverview">Overview</button>
-      <button class="nav-tab" id="navAssignments">Assignments</button>
-      <button class="nav-tab" id="navMeetings">Meetings</button>
-      <button class="nav-tab" id="navAssignTask" hidden>Assign Task</button>
-    </nav>
-
+    <!-- dashboard header -->
     <div class="dash-header">
       <p class="dash-eyebrow">MK-I · Member dashboard</p>
       <h1 class="dash-title" id="welcomeMsg">Welcome back.</h1>
@@ -346,17 +313,17 @@
 
     <div class="stats">
       <div class="stat-card" id="statCardAssigned">
-        <div class="stat-label"><span class="stat-dot" style="background:var(--accent);box-shadow:0 0 0 6px var(--accent-soft);"></span><svg viewBox="0 0 24 24"><path d="M9 5h10M9 12h10M9 19h10M3.5 5l1 1 2-2M3.5 12l1 1 2-2"/></svg>Assigned to me</div>
+        <div class="stat-label">Assigned to me</div>
         <div class="stat-value" id="statAssigned">—</div>
         <div class="stat-note" id="statAssignedNote">Open assignments</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label"><span class="stat-dot" style="background:var(--emerald);box-shadow:0 0 0 6px var(--emerald-soft);"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Submitted</div>
+        <div class="stat-label">Submitted</div>
         <div class="stat-value" id="statSubmitted">—</div>
         <div class="stat-note" id="statSubmittedNote">Marked complete</div>
       </div>
       <div class="stat-card" id="statCardDeadline">
-        <div class="stat-label"><span class="stat-dot" style="background:var(--amber);box-shadow:0 0 0 6px var(--amber-soft);"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Next deadline</div>
+        <div class="stat-label">Next deadline</div>
         <div class="stat-value" id="statDeadline">—</div>
         <div class="stat-note" id="statDeadlineNote">No upcoming deadline</div>
       </div>
@@ -365,14 +332,14 @@
     <!-- Overview (default visible) -->
     <section class="section overview-panel" id="panel-overview">
       <div class="section-head">
-        <div class="section-title"><span class="dot"></span>Submit your work</div>
+        <div class="section-title">Submit your work</div>
       </div>
       <div class="card" id="submitCard">
-        <h3><span class="dot"></span>Submit completed assignment</h3>
+        <h3>Submit completed assignment</h3>
         <form class="d-form" id="submitForm">
           <div class="d-field"><label>Assignment</label><select id="sAssign" name="assignmentId" required><option value="">Select an assignment</option></select></div>
-          <div class="d-field full"><label>Submission notes</label><textarea id="sNote" name="note" maxlength="2000" placeholder="What did you complete? Include key findings, files produced, and any blockers."></textarea><p class="hint">Auto-saved as you type.</p></div>
-          <div class="d-field full"><label>File links (optional)</label><div class="link-chip-row" id="linkChipRow"></div><div class="field" style="margin-top:8px"><input id="sFiles" name="files" type="url" placeholder="https://drive.google.com/… or https://github.com/…"></div></div>
+          <div class="d-field full"><label>Notes</label><textarea id="sNote" name="note" maxlength="2000" placeholder="What did you complete? Include key findings, files produced, and any blockers."></textarea></div>
+          <div class="d-field full"><label>File links (optional)</label><p class="hint">Comma-separated Drive/GitHub/PDF links.</p><input id="sFiles" name="files" type="url" placeholder="https://drive.google.com/… or https://github.com/…"></div>
           <p class="d-status bad" id="submitStatus"></p>
           <div class="d-actions"><button class="btn btn-ghost" type="reset">Clear</button><button class="btn btn-primary" type="submit">Submit work</button></div>
         </form>
@@ -382,7 +349,7 @@
     <!-- Assignments panel -->
     <section class="section assignments-panel" id="panel-assignments" hidden>
       <div class="section-head">
-        <div class="section-title"><span class="dot"></span>My assignments</div>
+        <div class="section-title">My assignments</div>
       </div>
       <div class="card">
         <div class="list" id="myAssignmentsList"><div class="item empty">Loading assignments…</div></div>
@@ -392,12 +359,13 @@
     <!-- Meetings panel -->
     <section class="section meetings-panel" id="panel-meetings" hidden>
       <div class="section-head">
-        <div class="section-title"><span class="dot"></span>Coming up</div>
+        <div class="section-title">Coming up</div>
       </div>
       <div class="card">
         <div class="list" id="upcomingList"><div class="item empty">No upcoming sessions</div></div>
       </div>
     </section>
+
   </div>
 
   <!-- profile popover -->
@@ -416,7 +384,7 @@
 
   <script>
     /* ========================================================================
-       GTDC Member Dashboard — Aerospace Professional
+       GTDC Member Dashboard — Clean Obsidian
        ======================================================================== */
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -424,29 +392,25 @@
     const fmtDate = d => { const dt = new Date(d); return isNaN(dt) ? '' : new Intl.DateTimeFormat('en-GB', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(dt); };
     const fmtDay = d => { const dt = new Date(d); return isNaN(dt) ? '' : new Intl.DateTimeFormat('en-GB', {weekday:'short',day:'2-digit',month:'short'}).format(dt); };
     const daysUntil = d => Math.ceil((new Date(d) - Date.now()) / 86400000);
-    const relDue = d => { const n = daysUntil(d); if (isNaN(n)) return ''; if (n < 0) return `${-n}d overdue`; if (n === 0) return 'due today'; if (n === 1) return 'due tomorrow'; return `in ${n} days`; };
-    const tagForDue = (due, done) => done ? '<span class="tag ok">done</span>' : (n => n < 0 ? `<span class="tag hot">${-n}d overdue</span>` : n <= 2 ? `<span class="tag hot">${relDue(d)}</span>` : `<span class="tag">${relDue(d)}</span>`)(daysUntil(due));
     const DIVISIONS = ['Performance Cycle','Compressor and Intake','Electrical Generator and Power System','Combustor Design','Turbine and Exhaust Nozzle','CFD Aerodynamic Analysis','Structural & Rotordynamics','Materials & Thermal Management','Systems Engineering','Controls and Instrumentation','CAD, Integration & Manufacturing','Manufacturing'];
     const divisionLabel = d => d === 'all' ? 'Club-wide' : `${String(d).padStart(2,'0')} · ${DIVISIONS[Number(d)-1] || '?'}`;
 
-    /* ---- shared state ---- */
     const toast = $('#toast'); let tTimer;
     function showToast(msg, kind = '') { toast.textContent = msg; toast.className = 'toast show ' + kind; clearTimeout(tTimer); tTimer = setTimeout(() => toast.classList.remove('show'), 2600); }
-    function dStatus(id, msg, ok) { const el = $(id); if (!el) return; el.textContent = msg; el.className = 'd-status ' + (ok ? 'ok' : 'bad'); }
 
-    const cloudChip = $('#modeChip'), cloudDot = $('#modeDot'), cloudLabel = $('#modeLabel');
-    function setMode(ready, label, kind) {
-      if (!cloudChip) return;
-      cloudChip.hidden = false;
-      cloudDot.className = 'status-dot ' + (kind === 'ok' ? 'ok' : 'bad');
-      cloudLabel.textContent = label;
-      cloudChip.className = 'status-pill ' + (kind === 'ok' ? 'ok' : 'bad');
+    const syncStatus = $('#syncStatus'), syncDot = $('#syncDot'), syncLabel = $('#syncLabel');
+    function setSync(ok) {
+      if (!syncStatus) return;
+      syncStatus.className = 'sync-status ' + (ok ? 'synced' : '');
+      syncDot.className = 'sync-dot';
+      syncLabel.textContent = ok ? 'Synced' : 'Offline';
+      syncStatus.title = ok ? 'Cloud synced' : 'Offline / local mode';
     }
 
-    const cloud = { client: null, ready: false, member: null, lastSync: null };
+    const cloud = { client: null, ready: false, member: null };
     async function initCloud() {
       const cfg = window.GTDC_CONFIG || {};
-      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { setMode(false, 'Local mode', 'bad'); return false; }
+      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { setSync(false); return false; }
       try {
         if (!window.supabase) {
           await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
@@ -456,9 +420,9 @@
         cloud.client.auth.onAuthStateChange((ev, sess) => { if (!sess) { cloud.member = null; window.location.href = 'login.html'; } else refreshMember(); });
         const { data: { session } } = await cloud.client.auth.getSession();
         if (session) await refreshMember();
-        setMode(true, 'Cloud synced', 'ok');
+        setSync(true);
         return true;
-      } catch (e) { console.error('Supabase init failed', e); setMode(false, 'Local mode', 'bad'); return false; }
+      } catch (e) { console.error('Supabase init failed', e); setSync(false); return false; }
     }
     async function refreshMember() {
       if (!cloud.ready) return;
@@ -470,11 +434,9 @@
           id: user.id, userid: (prof?.userid) || (user.user_metadata?.userid) || user.email.split('@')[0],
           name: (prof?.name) || (user.user_metadata?.name) || user.email.split('@')[0],
           division: String((prof?.division) || (user.user_metadata?.division) || '1'),
-          avatar: (prof?.avatar) || '#ff6b35', isAdmin: !!prof?.is_admin, isLead: !!prof?.is_lead,
+          isAdmin: !!prof?.is_admin, isLead: !!prof?.is_lead,
           joined: prof?.joined || user.created_at
         };
-        cloud.lastSync = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-        cloudChip.title = 'Last sync: ' + cloud.lastSync;
       } catch (e) { cloud.member = null; }
     }
     function currentMember() {
@@ -484,44 +446,32 @@
     const canPublish = m => m && (m.isAdmin || m.isLead);
     const visibleTo = (m, div) => div === 'all' || String(div) === String(m?.division) || canPublish(m);
 
-    const LOCAL = 'gtdc-portal-v7';
-    const DEMO_MEMBERS = {
-      demo_pilot: { id: 'local-demo-1', userid: 'demo_pilot', name: 'Demo Pilot', division: '1', avatar: '#ff6b35', isAdmin: false, isLead: false, joined: new Date().toISOString() },
-      lead_thermal: { id: 'local-demo-2', userid: 'lead_thermal', name: 'Arjun Reddy', division: '8', avatar: '#ff6b35', isAdmin: false, isLead: true, joined: new Date().toISOString() },
-      officer_1: { id: 'local-demo-3', userid: 'officer_1', name: 'Sarah Chen', division: '1', avatar: '#ef4444', isAdmin: true, isLead: false, joined: new Date().toISOString() },
-      member_cfd: { id: 'local-demo-4', userid: 'member_cfd', name: 'Kiran Varma', division: '6', avatar: '#ff6b35', isAdmin: false, isLead: false, joined: new Date().toISOString() },
-      member_struct: { id: 'local-demo-5', userid: 'member_struct', name: 'Meera Iyer', division: '7', avatar: '#ff6b35', isAdmin: false, isLead: false, joined: new Date().toISOString() }
-    };
-    function readLocal() { try { const p = JSON.parse(localStorage.getItem(LOCAL)); if (p) return p; } catch {} return { members: {}, session: null, assignments: [], meetings: [], files: [], completions: {}, submissions: {}, rsvps: {}, drafts: {} }; }
+    const LOCAL = 'gtdc-portal-v10';
+    function readLocal() { try { const p = JSON.parse(localStorage.getItem(LOCAL)); if (p) return p; } catch {} return { members: {}, session: null, assignments: [], meetings: [], files: [], completions: {}, submissions: {}, rsvps: {} }; }
     function writeLocal(db) { try { localStorage.setItem(LOCAL, JSON.stringify(db)); } catch {} }
     function currentLocalMember() { const db = readLocal(); return (db.session && db.members[db.session]) || null; }
-    function ensureLocalMembers() {
-      const db = readLocal();
-      let changed = false;
-      for (const [k, v] of Object.entries(DEMO_MEMBERS)) {
-        if (!db.members[k]) { db.members[k] = v; changed = true; }
-      }
-      if (changed) writeLocal(db);
-    }
 
-    /* ---- nav ---- */
-    const navTabs = $$('.nav-tab');
-    const panels = $$('.section');
-    const popover = $('#profilePopover');
-    let popTimeout;
-
-    navTabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        navTabs.forEach(t => t.classList.remove('active'));
-        panels.forEach(p => p.hidden = true);
-        tab.classList.add('active');
-        const id = 'panel-' + tab.id.replace('nav', '').toLowerCase();
-        $(`#${id}`).hidden = false;
+    /* ---- header nav routing ============ */
+    const navLinks = $$('.nav-link');
+    navLinks.forEach(a => {
+      a.addEventListener('click', (e) => {
+        const href = a.getAttribute('href');
+        if (href && href.startsWith('assign-task.html')) return; // cross-page navigation
+        e.preventDefault();
+        navLinks.forEach(l => l.classList.remove('is-active'));
+        a.classList.add('is-active');
+        const view = a.getAttribute('data-view');
+        if (view === 'dashboard') { window.scrollTo(0, 0); return; }
+        if (view === 'assignments') { $('#panel-assignments').hidden = false; $('#panel-overview').hidden = true; $('#panel-meetings').hidden = true; }
+        if (view === 'meetings') { $('#panel-meetings').hidden = false; $('#panel-overview').hidden = true; $('#panel-assignments').hidden = true; }
       });
     });
 
-    /* ---- profile popover ---- */
-    $('#dashAvatar').addEventListener('click', (e) => {
+    /* ---- profile popover ============ */
+    const userTrigger = $('#userTrigger');
+    const popover = $('#profilePopover');
+    let popTimeout;
+    userTrigger.addEventListener('click', (e) => {
       e.stopPropagation();
       const m = currentMember();
       if (!m) return;
@@ -543,9 +493,8 @@
       });
     });
 
-    /* ---- auth ---- */
+    /* ---- auth ============ */
     const logoutBtn = $('#logoutBtn');
-    const leadBtn = $('#leadBtn');
     logoutBtn.addEventListener('click', async () => {
       if (cloud.ready && cloud.client) { try { await cloud.client.auth.signOut(); } catch {} }
       cloud.member = null;
@@ -555,7 +504,7 @@
       window.location.href = 'login.html';
     });
 
-    /* ---- data ---- */
+    /* ---- data ============ */
     let assignments = [], meetings = [], submissions = {};
     async function loadAll() {
       const m = currentMember() || currentLocalMember();
@@ -571,7 +520,6 @@
           meetings = (ms || []).filter(r => visibleTo(m, r.division));
           submissions = {}; (subs || []).forEach(s => { submissions[s.assignment_id] = s; });
         } else {
-          ensureLocalMembers();
           const db = readLocal(); const lm = currentLocalMember();
           if (!db.assignments.length) {
             const now = Date.now();
@@ -588,19 +536,15 @@
       } catch (e) { console.error('Load failed', e); assignments = []; meetings = []; submissions = {}; showToast('Could not load data.', 'bad'); }
     }
 
-    /* ---- render ---- */
+    /* ---- render ============ */
     function renderDashboard() {
       const m = currentMember() || currentLocalMember();
       if (!m) { window.location.href = 'login.html'; return; }
-      $('#dashAvatar').textContent = (m.name || 'GT').slice(0, 2).toUpperCase();
-      $('#dashName').textContent = m.name.split(' ')[0] || 'Member';
-      $('#dashUserid').textContent = '@' + m.userid;
+      $('#headerAvatar').textContent = (m.name || 'GT').slice(0, 2).toUpperCase();
+      $('#headerName').textContent = m.name.split(' ')[0] || 'Member';
+      $('#headerHandle').textContent = '@' + m.userid;
       $('#welcomeMsg').textContent = `Welcome back, ${m.name.split(' ')[0]}.`;
       $('#welcomeSub').textContent = `${divisionLabel(m.division)}`;
-      $('#dashChip').textContent = m.isAdmin ? 'Officer' : m.isLead ? 'Division lead' : 'Member';
-      $('#dashChip').style.borderColor = m.isAdmin ? 'var(--danger-soft)' : 'var(--accent-soft)';
-      $('#dashChip').style.color = m.isAdmin ? '#ef4444' : 'var(--accent)';
-      $('#dashChip').style.background = m.isAdmin ? 'var(--danger-soft)' : 'var(--accent-soft)';
 
       $('#popAvatar').textContent = (m.name || 'GT').slice(0, 2).toUpperCase();
       $('#popName').textContent = m.name || 'Member';
@@ -609,7 +553,7 @@
       $('#popDivision').textContent = divisionLabel(m.division);
       $('#popRole').textContent = m.isAdmin ? 'Officer' : m.isLead ? 'Division lead' : 'Member';
 
-      if (canPublish(m)) { leadBtn.hidden = false; $('#navAssignTask').hidden = false; }
+      $('#navAssign').hidden = !canPublish(m);
       loadAll().then(renderStats).then(renderAssignments).then(renderUpcoming).then(renderSubmitSelect);
     }
     function renderStats() {
@@ -627,15 +571,18 @@
     function renderAssignments() {
       const list = $('#myAssignmentsList');
       const openAssigns = assignments.filter(a => !submissions[a.id]).sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
-      if (!openAssigns.length) { list.innerHTML = '<div class="item empty">No open assignments</div>'; return; }
-      list.innerHTML = openAssigns.map(a => `<article class="item${daysUntil(a.due_date) < 0 ? ' top' : ''}" onclick="window.location.href='#'">
-        <div class="item-top"><span class="item-title">${esc(a.title)}</span><span class="item-tags">${divisionLabel(a.division)}${tagForDue(a.due_date, false)}</span></div>
+      if (!openAssigns.length) {
+        list.innerHTML = '<div class="item empty"><div style="font-size:28px;margin-bottom:10px;opacity:0.5">✓</div><h3>No pending assignments</h3><p>Division and club tasks assigned to your domain will appear here.</p></div>';
+        return;
+      }
+      list.innerHTML = openAssigns.map(a => `<article class="item${daysUntil(a.due_date) < 0 ? ' top' : ''}">
+        <div class="item-top"><span class="item-title">${esc(a.title)}</span><span class="item-tags">${divisionLabel(a.division)}</span></div>
         ${a.body ? `<div class="item-desc">${esc(a.body)}</div>` : ''}
-        <div class="item-meta"><span>Due ${fmtDate(a.due_date)} · ${relDue(a.due_date)}</span><span>by ${esc(a.author || 'Officer')}</span></div>
-        <div class="item-actions"><button class="mini success" data-id="${esc(a.id)}">Submit</button></div>
+        <div class="item-meta"><span>Due ${fmtDate(a.due_date)}</span><span>by ${esc(a.author || 'Officer')}</span></div>
+        <div class="item-actions"><button class="mini" data-id="${esc(a.id)}">Submit</button></div>
       </article>`).join('');
-      list.querySelectorAll('.mini.success').forEach(btn => {
-        btn.addEventListener('click', (e) => { e.stopPropagation(); $('#sAssign').value = btn.dataset.id; $('#sAssign').dispatchEvent(new Event('change')); navTabs.forEach(t=>t.classList.remove('active')); panels.forEach(p=>p.hidden=true); $('#navOverview').classList.add('active'); $('#panel-overview').hidden=false; window.scrollTo({ top: $('#submitForm').offsetTop - 120, behavior: 'smooth' }); $('#sNote').focus(); });
+      list.querySelectorAll('.mini').forEach(btn => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); $('#sAssign').value = btn.dataset.id; $('#sAssign').dispatchEvent(new Event('change')); navLinks.forEach(l=>l.classList.remove('is-active')); $$('.section').forEach(p=>p.hidden=true); $('#panel-overview').hidden=false; window.scrollTo({ top: $('#submitForm').offsetTop - 120, behavior: 'smooth' }); $('#sNote').focus(); });
       });
     }
     function renderUpcoming() {
@@ -655,59 +602,22 @@
       sel.innerHTML = '<option value="">Select an assignment</option>' + openAssigns.map(a => `<option value="${esc(a.id)}">${esc(a.title)} · due ${fmtDate(a.due_date)}</option>`).join('');
       const submitCard = $('#submitCard');
       const submitForm = $('#submitForm');
-      const h3 = submitCard.querySelector('h3');
       if (!openAssigns.length) {
         submitCard.style.opacity = '0.55';
-        h3.innerHTML = '<span class="dot"></span>You\'re all caught up';
-        h3.style.display = 'flex';
-        h3.style.alignItems = 'center';
-        h3.style.gap = '8px';
-        submitCard.querySelector('.d-actions').innerHTML = '<p style="color:var(--muted);font-size:0.8rem;margin:0;text-align:center">No open division tasks. <a href="assign-task.html" style="color:var(--accent);font-weight:800">Assign a task →</a></p>';
+        submitCard.querySelector('h3').innerHTML = 'You\'re all caught up';
+        submitCard.querySelector('.d-actions').innerHTML = '<p style="color:var(--muted);font-size:0.8rem;margin:0;text-align:center">No open division tasks.</p>';
         $('#sAssign').disabled = true; $('#sNote').disabled = true; $('#sFiles').disabled = true;
         submitForm.querySelector('button[type="submit"]').disabled = true;
       } else {
         submitCard.style.opacity = '1';
-        h3.innerHTML = '<span class="dot"></span>Submit completed assignment';
+        submitCard.querySelector('h3').textContent = 'Submit completed assignment';
         submitCard.querySelector('.d-actions').innerHTML = '<button class="btn btn-ghost" type="reset">Clear</button><button class="btn btn-primary" type="submit">Submit work</button>';
         $('#sAssign').disabled = false; $('#sNote').disabled = false; $('#sFiles').disabled = false;
         submitForm.querySelector('button[type="submit"]').disabled = false;
       }
     }
-    /* ---- link chips ---- */
-    let links = [];
-    const linkChipRow = $('#linkChipRow');
-    const sFiles = $('#sFiles');
-    function renderLinks() {
-      linkChipRow.innerHTML = links.map((l, i) => `<span class="link-chip">
-        <span style="font-size:0.8rem">${l.startsWith('github') ? '⌂' : l.startsWith('drive') ? '📁' : '🔗'}</span>
-        ${esc(l.length > 40 ? l.slice(0, 37) + '…' : l)}
-        <button class="chip-remove" onclick="removeLink(${i})">×</button>
-      </span>`).join('');
-    }
-    window.removeLink = (i) => { links.splice(i, 1); renderLinks(); };
-    sFiles.addEventListener('blur', () => {
-      const v = sFiles.value.trim();
-      if (!v) return;
-      try { new URL(v); if (!links.includes(v)) { links.push(v); sFiles.value = ''; renderLinks(); } }
-      catch { showToast('Invalid URL.', 'bad'); }
-    });
-    sFiles.addEventListener('keypress', e => { if (e.key === 'Enter') { e.preventDefault(); sFiles.blur(); } });
 
-    /* ---- draft auto-save ---- {
-      const note = $('#sNote');
-      note.addEventListener('input', () => {
-        const m = currentMember();
-        if (!m) return;
-        const db = readLocal();
-        db.drafts[m.userid] = { note: note.value, links: [...links] };
-        writeLocal(db);
-      });
-      // restore draft
-      const draft = readLocal().drafts[currentMember()?.userid];
-      if (draft) { $('#sNote').value = draft.note || ''; links = draft.links || []; renderLinks(); }
-    */
-
-    /* ---- submit form ---- */
+    /* ---- submit form ============ */
     document.getElementById('submitForm').onsubmit = async (e) => {
       e.preventDefault();
       const btn = e.querySelector('button[type="submit"]');
@@ -716,32 +626,24 @@
       const assignmentId = fd.get('assignmentId');
       const note = fd.get('note').trim();
       const m = currentMember() || currentLocalMember();
-      if (!assignmentId || !note) { dStatus('submitStatus', 'Assignment and submission notes are required.', false); btn.textContent = orig; btn.disabled = false; return; }
+      if (!assignmentId || !note) { $('#submitStatus').textContent = 'Assignment and notes are required.'; $('#submitStatus').className = 'd-status bad'; btn.textContent = orig; btn.disabled = false; return; }
       try {
         if (cloud.ready && cloud.client) {
           const { error } = await cloud.client.from('assignment_submissions').upsert({
-            assignment_id: assignmentId, member_id: m.id, note, file_url: links.join(',') || null, submitted_at: new Date().toISOString()
+            assignment_id: assignmentId, member_id: m.id, note, file_url: null, submitted_at: new Date().toISOString()
           });
           if (error) throw error;
         } else {
           const db = readLocal();
-          db.submissions[assignmentId] = { member_id: m.userid, note, file_url: links.join(',') || null, submitted_at: new Date().toISOString() };
+          db.submissions[assignmentId] = { member_id: m.userid, note, file_url: null, submitted_at: new Date().toISOString() };
           writeLocal(db);
         }
         showToast('Work submitted successfully.', 'ok');
-        e.target.reset(); links = []; renderLinks(); renderDashboard();
+        e.target.submit ? null : null;
+        renderDashboard();
       } catch { showToast('Submission failed.', 'bad'); }
       finally { btn.textContent = orig; btn.disabled = false; }
     };
-
-    /* ---- stat card clickable ---- */
-    $('#statCardDeadline').addEventListener('click', () => {
-      const upcoming = assignments.filter(a => !submissions[a.id] && daysUntil(a.due_date) >= 0).sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
-      if (upcoming[0]) {
-        navTabs.forEach(t=>t.classList.remove('active')); panels.forEach(p=>p.hidden=true);
-        $('#navAssignments').classList.add('active'); $('#panel-assignments').hidden=false;
-      }
-    });
 
     initCloud().then(() => { const m = currentMember() || currentLocalMember(); if (!m) { window.location.href = 'login.html'; return; } renderDashboard(); });
   </script>
