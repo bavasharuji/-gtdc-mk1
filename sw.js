@@ -1,6 +1,6 @@
 /* GTDC MK-I service worker — app shell caching for offline + install
-   Cache v13 — background canvas + layout + file upload (dashboard.html) */
-const CACHE = 'gtdc-mk1-v13';
+   Cache v14 — polish: transparent zones, canvas calibration, empty state */
+const CACHE = 'gtdc-mk1-v14';
 const SHELL = [
   './',
   './index.html',

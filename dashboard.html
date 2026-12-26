@@ -61,7 +61,8 @@
       height: 100%;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.92;
+      opacity: 0.44;
+      transform: translateZ(0);
     }
 
     /* ---- layout ---- */
@@ -77,8 +78,7 @@
     .dash-top {
       position: sticky; top: 0; z-index: 60;
       min-height: 60px;
-      background: rgba(11,13,20,0.72);
-      backdrop-filter: blur(20px);
+      background: rgba(8, 8, 10, 0.94);
       border-bottom: 1px solid var(--line);
     }
     .dash-top-inner {
@@ -162,7 +162,18 @@
     .profile-row .copy-hint { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); }
 
     /* ---- header title block ---- */
-    .dash-header { margin-bottom: 36px; }
+    .dash-header {
+      margin-bottom: 36px;
+      position: relative;
+    }
+    .dash-header::before {
+      content: "";
+      position: absolute; inset: 0;
+      background: radial-gradient(600px 300px at 50% 0%, rgba(12, 12, 14, 0.55), transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .dash-header > * { position: relative; z-index: 1; }
     .dash-eyebrow { font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-weight: 800; }
     .dash-title { font-size: clamp(2.2rem, 3vw, 3rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; color: var(--text); }
     .dash-sub { color: var(--text-2); font-size: 1rem; max-width: 640px; }
@@ -174,7 +185,7 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       border-top: 1px solid rgba(255, 255, 255, 0.1);
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      background: transparent;
+      background-color: rgba(8, 8, 10, 0.88);
       margin-bottom: 40px;
     }
     .stat-cell {
@@ -200,8 +211,11 @@
     .section-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 
     .card {
-      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg);
-      padding: 26px; box-shadow: var(--shadow-sm);
+      background: #0c0c0e;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: var(--shadow-sm);
     }
     .card h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
     .card h3 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
@@ -247,6 +261,18 @@
     .submit-form .field textarea { height: auto; min-height: 112px; padding: 12px; line-height: 1.5; resize: vertical; }
     .submit-form .field .hint { font-size: 12px; color: #6b7280; margin: 0; }
 
+    /* ---- empty state inside Submit your work ---- */
+    #submitEmpty[data-empty-state] {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+      padding: 36px 24px;
+      width: 100%;
+      box-sizing: border-box;
+    }
     /* ---- file upload dropzone (Submit your work) ---- */
     .submit-form .field.file-drop {
       flex-direction: column;
@@ -344,7 +370,7 @@
       .workspace-grid { grid-template-columns: 1fr; gap: 24px; }
     }
     .workspace-left { display: flex; flex-direction: column; gap: 24px; }
-    .workspace-right { display: flex; flex-direction: column; gap: 20px; }
+    .workspace-right { display: flex; flex-direction: column; gap: 20px; background-color: rgba(8, 8, 10, 0.86); padding: 20px 22px; border-radius: var(--radius); }
     .rail-section { border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 12px; }
     .rail-head { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px 0; }
     .rail-body { font-size: 0.9rem; color: var(--text-2); line-height: 1.5; margin: 0 0 10px 0; }
@@ -553,11 +579,11 @@
       <div class="workspace-grid">
         <div class="workspace-left">
           <div class="card" id="submitCard">
-            <h3><span class="dot"></span>Submit completed assignment</h3>
-            <div id="submitEmpty" data-empty-state hidden>
-              <div style="text-align:center">
-                <h3 style="color:var(--text);font-weight:600;margin:0 0 6px 0">No pending assignments</h3>
-                <p style="color:var(--text-2);font-size:0.9rem;margin:0">Division and club tasks assigned to your domain will appear here.</p>
+            <h3 id="submitCardHead"><span class="dot"></span>Submit completed assignment</h3>
+            <div id="submitEmpty" data-empty-state>
+              <div class="empty-block">
+                <h3 style="color:var(--text);font-weight:500;margin:0 0 6px 0">No pending assignments</h3>
+                <p style="color:var(--text-2);font-size:13.5px;margin:0;max-width:44ch">Division and club tasks assigned to your domain will appear here.</p>
               </div>
             </div>
             <form class="submit-form" id="submitForm" hidden>
@@ -865,10 +891,13 @@
       sel.innerHTML = '<option value="">Select an assignment</option>' + openAssigns.map(a => `<option value="${esc(a.id)}">${esc(a.title)} · due ${fmtDate(a.due_date)}</option>`).join('');
       const submitEmpty = $('#submitEmpty');
       const submitForm = $('#submitForm');
+      const submitCardHead = $('#submitCardHead');
       if (!openAssigns.length) {
+        if (submitCardHead) submitCardHead.hidden = true;
         submitEmpty.hidden = false;
         submitForm.hidden = true;
       } else {
+        if (submitCardHead) submitCardHead.hidden = false;
         submitEmpty.hidden = true;
         submitForm.hidden = false;
         $('#sAssign').disabled = false; $('#sNote').disabled = false; $('#sFiles').disabled = false;
@@ -1021,37 +1050,42 @@
     initCloud().then(() => { initView(); const m = currentMember() || currentLocalMember(); if (!m) { window.location.href = 'login.html'; return; } renderDashboard(); });
   </script>
   <script>
-    /* ---- node-mesh background canvas (reused from srmgtclub.me index.html) ---- */
+    /* ---- node-mesh background canvas (dashboard.html only — calmer than index.html) ---- */
     (() => {
       const canvas = document.getElementById('gtdcMeshBg');
-      if (!canvas || canvas.dataset.init === '1') return;
-      canvas.dataset.init = '1';
+      if (!canvas || canvas.dataset.meshInit === '1') return;
+      canvas.dataset.meshInit = '1';
       const ctx = canvas.getContext('2d');
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const pointer = { x: null, y: null, active: false };
-      let nodes = [], w = 0, h = 0, dpr = 1;
+      let nodes = [], w = 0, h = 0, dpr = 1, frameId = null;
+
+      const stop = () => { if (frameId) { cancelAnimationFrame(frameId); frameId = null; } };
 
       const resize = () => {
+        stop();
         dpr = Math.min(window.devicePixelRatio || 1, 2);
-        w = window.innerWidth;
-        h = window.innerHeight;
+        w = Math.floor(window.innerWidth);
+        h = Math.floor(window.innerHeight);
         canvas.width = Math.floor(w * dpr);
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const count = Math.max(24, Math.min(68, Math.floor((w * h) / 27000)));
+        const count = Math.max(20, Math.min(44, Math.floor((w * h) / 34000)));
         nodes = Array.from({ length: count }, (_, i) => ({
           x: Math.random() * w,
           y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.32,
-          vy: (Math.random() - 0.5) * 0.32,
-          r: i % 6 === 0 ? 2.0 : 1.35,
+          vx: (Math.random() - 0.5) * 0.28,
+          vy: (Math.random() - 0.5) * 0.28,
+          r: i % 6 === 0 ? 1.8 : 1.2,
           warm: i % 5 === 0
         }));
+        draw();
       };
 
       const draw = () => {
-        ctx.clearRect(0, 0, w, h);
-        const maxDist = Math.min(175, Math.max(120, Math.hypot(w, h) * 0.125));
+        if (reduced) { ctx.clearRect(0, 0, w, h); }
+        else { ctx.clearRect(0, 0, w, h); }
+        const maxDist = Math.min(150, Math.max(100, Math.hypot(w, h) * 0.11));
         for (let i = 0; i < nodes.length; i++) {
           const a = nodes[i];
           if (!reduced) {
@@ -1065,8 +1099,8 @@
               const dx = pointer.x - a.x;
               const dy = pointer.y - a.y;
               const dist = Math.hypot(dx, dy) || 1;
-              if (dist < 135) {
-                const force = (1 - dist / 135) * 0.016;
+              if (dist < 120) {
+                const force = (1 - dist / 120) * 0.014;
                 a.vx += (dx / dist) * force;
                 a.vy += (dy / dist) * force;
               }
@@ -1078,28 +1112,27 @@
             const b = nodes[j];
             const dist = Math.hypot(a.x - b.x, a.y - b.y);
             if (dist < maxDist) {
-              const alpha = (1 - dist / maxDist) * 0.36;
+              const alpha = (1 - dist / maxDist) * 0.20;
               ctx.strokeStyle = `rgba(236, 242, 241, ${alpha.toFixed(3)})`;
-              ctx.lineWidth = 0.8;
+              ctx.lineWidth = 0.6;
               ctx.beginPath();
               ctx.moveTo(a.x, a.y);
               ctx.lineTo(b.x, b.y);
               ctx.stroke();
             }
           }
-          ctx.fillStyle = a.warm ? 'rgba(255, 91, 53, 0.85)' : 'rgba(236, 242, 241, 0.72)';
+          ctx.fillStyle = a.warm ? 'rgba(255, 91, 53, 0.55)' : 'rgba(236, 242, 241, 0.50)';
           ctx.beginPath();
           ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
           ctx.fill();
         }
-        if (!reduced) requestAnimationFrame(draw);
+        if (!reduced) frameId = requestAnimationFrame(draw);
       };
 
       window.addEventListener('resize', resize, { passive: true });
       window.addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true; }, { passive: true });
       window.addEventListener('pointerleave', () => { pointer.active = false; }, { passive: true });
       resize();
-      draw();
     })();
   </script>
 </body>
