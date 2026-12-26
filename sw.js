@@ -1,11 +1,12 @@
 /* GTDC MK-I service worker — app shell caching for offline + install
-   Cache v5 — premium redesign. Force refresh so users get latest code. */
-const CACHE = 'gtdc-mk1-v5';
+   Cache v6 — two-page split: dashboard.html (member submit) + assign-task.html (lead/admin) */
+const CACHE = 'gtdc-mk1-v6';
 const SHELL = [
   './',
   './index.html',
   './login.html',
   './dashboard.html',
+  './assign-task.html',
   './manage.html',
   './styles.css',
   './app.js',

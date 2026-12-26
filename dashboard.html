@@ -13,8 +13,8 @@
   <script src="config.js"></script>
   <style>
     /* ========================================================================
-       GTDC Member Dashboard — Premium Creative Redesign
-       Deep obsidian · GTDC orange · Emerald accents · Glassmorphism
+       GTDC Member Dashboard — Premium Design
+       Deep obsidian · GTDC orange (#ff6b35) · Emerald accents · Glassmorphism
        ======================================================================== */
     :root {
       --bg: #0a0b12;
@@ -106,8 +106,11 @@
       font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 5px 14px; border-radius: 999px;
       border: 1px solid var(--accent-soft); color: var(--accent); background: var(--accent-soft); font-weight: 800;
     }
-    .btn-back { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--accent-2); font-weight: 800; padding: 10px 18px; border: 1px solid var(--line-strong); border-radius: 13px; }
-    .btn-back:hover { gap: 13px; border-color: var(--accent); color: var(--accent-2); background: var(--accent-soft); }
+    .btn-lead {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--accent-2);
+      font-weight: 800; padding: 10px 18px; border: 1px solid var(--line-strong); border-radius: 13px;
+    }
+    .btn-lead:hover { gap: 13px; border-color: var(--accent); color: var(--accent-2); background: var(--accent-soft); }
     .btn-logout { background: transparent; border: 1px solid var(--line-strong); color: var(--text-2); padding: 10px 18px; border-radius: 13px; font-size: 0.84rem; font-weight: 800; }
     .btn-logout:hover { border-color: var(--accent); color: var(--accent-2); background: var(--accent-soft); }
 
@@ -117,6 +120,7 @@
     .dash-sub { color: var(--text-2); font-size: 1.05rem; max-width: 640px; }
     .mode-chip { display: inline-flex; align-items: center; gap: 10px; font-size: 0.68rem; color: var(--text-2); margin-top: 20px; }
 
+    /* ===== STATS ===== */
     .stats { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-bottom: 44px; }
     .stat-card {
       background: var(--grad-panel);
@@ -136,6 +140,7 @@
     .stat-value.dim { color: var(--muted); }
     .stat-note { font-size: 0.8rem; color: var(--text-2); margin-top: 4px; }
 
+    /* ===== PANELS ===== */
     .dash-grid { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
 
     .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s; }
@@ -177,16 +182,49 @@
     .mini:hover { border-color: var(--accent); color: var(--accent-2); }
     .mini.danger:hover { border-color: var(--danger); color: var(--danger); }
     .mini:disabled { opacity: 0.5; cursor: not-allowed; }
+    .mini.success { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald); }
+    .mini.success:hover { background: var(--emerald); color: #fff; }
 
-    .fab-wrap { position: fixed; right: 28px; bottom: 28px; z-index: 50; display: flex; flex-direction: column; gap: 14px; align-items: flex-end; }
-    .fab {
-      width: 58px; height: 58px; border-radius: 50%; background: var(--grad-accent); color: #fff;
-      display: grid; place-items: center; font-size: 1.6rem; box-shadow: 0 18px 36px var(--accent-glow);
-      transition: transform 0.2s, filter 0.2s, box-shadow 0.2s;
+    /* ===== SUBMIT SECTION ===== */
+    .submit-section { margin-bottom: 44px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+    .section-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 0; display: flex; align-items: center; gap: 12px; }
+    .section-title .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--indigo); box-shadow: 0 0 14px var(--indigo-soft); }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg);
+      padding: 30px; box-shadow: var(--shadow-sm);
     }
-    .fab:hover { transform: scale(1.08) rotate(-4deg); filter: brightness(1.08); box-shadow: 0 24px 44px var(--accent-glow); }
-    .fab-label { font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-2); white-space: nowrap; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
-    .fab-wrap:hover .fab-label { opacity: 1; }
+    .card h3 { font-size: 1.25rem; font-weight: 800; margin-bottom: 22px; display: flex; align-items: center; gap: 12px; }
+    .card h3 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent-glow); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 9px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 0.7rem; font-weight: 800; color: var(--text); letter-spacing: 0.05em; text-transform: uppercase; }
+    .field input, .field select, .field textarea {
+      width: 100%; box-sizing: border-box; padding: 15px 20px; border-radius: 14px;
+      border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; outline: none;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); background: rgba(255,255,255,0.03); box-shadow: 0 0 0 6px var(--accent-soft); }
+    .field textarea { resize: vertical; min-height: 110px; }
+    .field input::placeholder { color: rgba(114,128,148,0.45); }
+    .field .hint { font-size: 0.72rem; color: var(--muted); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 15px 28px; border-radius: 14px; font-weight: 800; font-size: 1rem;
+      border: 1px solid transparent; transition: transform 0.1s, background 0.2s, box-shadow 0.2s, filter 0.2s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--grad-accent); color: #fff; box-shadow: 0 18px 36px var(--accent-glow); }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 24px 44px var(--accent-glow); filter: brightness(1.06); }
+    .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--text); }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-2); background: var(--accent-soft); }
 
     .toast {
       position: fixed; left: 50%; bottom: 26px; z-index: 10000; transform: translateX(-50%) translateY(12px);
@@ -230,17 +268,10 @@
     .d-status.bad { color: var(--danger); }
     .d-status.ok { color: var(--emerald); }
 
-    .domain-picker { display: flex; flex-wrap: wrap; gap: 10px; }
-    .domain-chip { display: flex; align-items: center; gap: 9px; font-size: 0.76rem; border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; background: rgba(255,255,255,0.02); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
-    .domain-chip input { width: 16px; height: 16px; accent-color: var(--accent); }
-    .domain-chip span { color: var(--text-2); font-family: var(--mono); font-size: 0.74rem; }
-    .domain-chip:hover { border-color: var(--line-strong); background: rgba(255,255,255,0.05); }
-
     @media (max-width: 640px) {
       .app { padding: 0 16px 100px; }
       .dash-top-inner { padding: 12px 16px; }
       .stat-card { padding: 20px 22px; }
-      .fab-wrap { right: 18px; bottom: 18px; }
     }
   </style>
 </head>
@@ -268,23 +299,29 @@
           <div class="dash-avatar" id="dashAvatar">GT</div>
           <div class="dash-identity"><strong id="dashName">Member</strong><small id="dashUserid">@member</small></div>
           <span class="dash-chip" id="dashChip">Member</span>
+          <a href="assign-task.html" class="btn-lead" id="leadBtn" hidden>Assign Task →</a>
           <button class="btn-logout" id="logoutBtn" type="button">Sign out</button>
         </div>
       </div>
     </div>
 
     <div class="dash-header">
-      <p class="dash-eyebrow">MK-I · Operations dashboard</p>
+      <p class="dash-eyebrow">MK-I · Member dashboard</p>
       <h1 class="dash-title" id="welcomeMsg">Welcome back.</h1>
-      <p class="dash-sub" id="welcomeSub">Your division's work, schedule and records in one place.</p>
+      <p class="dash-sub" id="welcomeSub">Your assignments, submissions and sessions.</p>
       <div class="mode-chip" id="modeChip"><span class="cloud-dot" id="modeDot"></span><span id="modeLabel">Loading…</span></div>
     </div>
 
     <div class="stats">
       <div class="stat-card">
-        <div class="stat-label"><svg viewBox="0 0 24 24"><path d="M9 5h10M9 12h10M9 19h10M3.5 5l1 1 2-2M3.5 12l1 1 2-2"/></svg>Open assignments</div>
-        <div class="stat-value" id="statOpen">—</div>
-        <div class="stat-note" id="statOpenNote">Across your division</div>
+        <div class="stat-label"><svg viewBox="0 0 24 24"><path d="M9 5h10M9 12h10M9 19h10M3.5 5l1 1 2-2M3.5 12l1 1 2-2"/></svg>Assigned to me</div>
+        <div class="stat-value" id="statAssigned">—</div>
+        <div class="stat-note" id="statAssignedNote">Open assignments</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Submitted</div>
+        <div class="stat-value" id="statSubmitted">—</div>
+        <div class="stat-note" id="statSubmittedNote">Marked complete</div>
       </div>
       <div class="stat-card">
         <div class="stat-label"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Next deadline</div>
@@ -292,109 +329,56 @@
         <div class="stat-note" id="statDeadlineNote">No upcoming deadline</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Next session</div>
+        <div class="stat-label"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Upcoming session</div>
         <div class="stat-value" id="statMeeting">—</div>
         <div class="stat-note" id="statMeetingNote">No session scheduled</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label"><svg viewBox="0 0 24 24"><path d="M3 7.5V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>Drive records</div>
-        <div class="stat-value" id="statFiles">—</div>
-        <div class="stat-note" id="statFilesNote">Visible to your account</div>
+    </div>
+
+    <!-- Submit assignment section -->
+    <div class="submit-section">
+      <div class="section-head">
+        <div class="section-title"><span class="dot"></span>Submit your work</div>
+        <a href="assign-task.html" class="btn-sm primary" id="viewAssignBtn" hidden>Browse assignments →</a>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>Submit completed assignment</h3>
+        <form class="d-form" id="submitForm">
+          <div class="d-field"><label>Assignment</label><select id="sAssign" name="assignmentId" required><option value="">Select an assignment</option></select></div>
+          <div class="d-field full"><label>Your submission <span class="hint">Notes, observations, or summary of work done</span></label><textarea id="sNote" name="note" maxlength="2000" placeholder="What did you complete? Include key findings, files produced, and any blockers."></textarea></div>
+          <div class="d-field full"><label>Submission files <span class="hint">Comma-separated links or file references (optional)</span></label><input id="sFiles" name="files" type="url" placeholder="https://drive.google.com/…, repo link, etc."></div>
+          <p class="d-status bad" id="submitStatus"></p>
+          <div class="d-actions"><button class="btn btn-ghost" type="reset">Clear</button><button class="btn btn-primary" type="submit">Submit work</button></div>
+        </form>
       </div>
     </div>
 
+    <!-- My assignments panel -->
     <div class="dash-grid">
       <div class="panel top">
         <div class="panel-head">
-          <div class="panel-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Priority deadlines</div>
-          <button class="btn-sm primary" id="openAssignForm">+ Assignment</button>
-        </div>
-        <div class="panel-body">
-          <div class="list" id="deadlinesList"><div class="item empty">No upcoming deadlines</div></div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <div class="panel-title"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Coming up</div>
-          <button class="btn-sm primary" id="openMeetForm">+ Session</button>
-        </div>
-        <div class="panel-body">
-          <div class="list" id="meetingsList"><div class="item empty">No upcoming sessions</div></div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <div class="panel-title"><svg viewBox="0 0 24 24"><path d="M3 7.5V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>Recent Drive activity</div>
-          <button class="btn-sm">Open files →</button>
-        </div>
-        <div class="panel-body">
-          <div class="list" id="filesList"><div class="item empty">No files yet</div></div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
           <div class="panel-title"><svg viewBox="0 0 24 24"><path d="M9 5h10M9 12h10M9 19h10M3.5 5l1 1 2-2M3.5 12l1 1 2-2"/></svg>My assignments</div>
-          <button class="btn-sm">View all →</button>
         </div>
         <div class="panel-body">
-          <div class="list" id="assignmentsList"><div class="item empty">No assignments</div></div>
+          <div class="list" id="myAssignmentsList"><div class="item empty">Loading assignments…</div></div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <div class="fab-wrap" aria-label="Quick actions">
-    <button class="fab" id="openAssignForm" title="Publish assignment">+</button>
-    <span class="fab-label">Assignment</span>
-    <button class="fab" id="openMeetForm" title="Schedule session">⌘</button>
-    <span class="fab-label">Session</span>
-  </div>
-
-  <div class="dialog-overlay" id="assignOverlay">
-    <div class="dialog">
-      <div class="dialog-head"><h3>Publish assignment</h3><button class="dialog-close" data-close>×</button></div>
-      <p class="note">Members in the selected audience will see it immediately.</p>
-      <form class="d-form" id="assignForm">
-        <div class="d-field"><label>Assignment title</label><input id="aTitle" name="title" maxlength="140" required placeholder="e.g. Impeller mesh independence study"></div>
-        <div class="d-field"><label>Scope and deliverable</label><textarea id="aDesc" name="description" maxlength="4000" required placeholder="Required analysis, expected file format, acceptance criteria and references"></textarea></div>
-        <div class="d-field"><label>Deadline (IST)</label><input id="aDue" name="dueAt" type="datetime-local" required></div>
-        <div class="d-field"><label>Audience <span class="hint">Select one or more divisions</span></label>
-          <div class="domain-picker" id="aDomains"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Coming up</div>
         </div>
-        <p class="d-status bad" id="assignStatus"></p>
-        <div class="d-actions"><button class="btn-sm" data-close>Cancel</button><button class="btn-sm primary" type="submit">Publish</button></div>
-      </form>
-    </div>
-  </div>
-
-  <div class="dialog-overlay" id="meetOverlay">
-    <div class="dialog">
-      <div class="dialog-head"><h3>Schedule session</h3><button class="dialog-close" data-close>×</button></div>
-      <p class="note">Times are entered and displayed in India Standard Time.</p>
-      <form class="d-form" id="meetForm">
-        <div class="d-field"><label>Session title</label><input id="mTitle" name="title" maxlength="140" required placeholder="e.g. Compressor design review"></div>
-        <div class="d-field" style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
-          <div class="d-field"><label>Starts (IST)</label><input id="mStart" name="startsAt" type="datetime-local" required></div>
-          <div class="d-field"><label>Ends (IST)</label><input id="mEnd" name="endsAt" type="datetime-local" required></div>
+        <div class="panel-body">
+          <div class="list" id="upcomingList"><div class="item empty">No upcoming sessions</div></div>
         </div>
-        <div class="d-field"><label>Divisions <span class="hint">Select one or more</span></label><div class="domain-picker" id="mDomains"></div></div>
-        <div class="d-field"><label>Session track</label><select id="mType" name="sessionType"><option value="testing">Testing</option><option value="design">Design</option><option value="lab">Lab</option><option value="general">General</option></select></div>
-        <div class="d-field"><label>Venue or room</label><input id="mLoc" name="location" maxlength="180" placeholder="Propulsion & Turbomachinery Bay"></div>
-        <div class="d-field"><label>Video meeting link <span class="hint">(optional)</span></label><input id="mUrl" name="meetingUrl" type="url" maxlength="500" placeholder="https://meet.google.com/…"></div>
-        <div class="d-field"><label>Agenda</label><textarea id="mAgenda" name="description" maxlength="3000" placeholder="Review goals, preparation required and expected decisions"></textarea></div>
-        <p class="d-status bad" id="meetStatus"></p>
-        <div class="d-actions"><button class="btn-sm" data-close>Cancel</button><button class="btn-sm primary" type="submit">Schedule</button></div>
-      </form>
+      </div>
     </div>
   </div>
 
   <script>
-    /* ============ GTDC Member Dashboard (premium redesign) ============
-     * Shares auth/session with login.html via localStorage key 'gtdc_dashboard_member'.
-     * Supabase + localStorage fallback.
+    /* ============ GTDC Member Dashboard — Submit page ============
+     * Regular members: view assignments, submit work, view sessions.
+     * Leads/admins see the "Assign Task" link leading to assign-task.html.
      * ============ */
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -455,10 +439,11 @@
     const visibleTo = (m, div) => div === 'all' || String(div) === String(m?.division) || canPublish(m);
 
     const LOCAL = 'gtdc-portal-v5';
-    function readLocal() { try { const p = JSON.parse(localStorage.getItem(LOCAL)); if (p) return p; } catch {} return { members: {}, session: null, assignments: [], meetings: [], files: [], completions: {}, rsvps: {} }; }
+    function readLocal() { try { const p = JSON.parse(localStorage.getItem(LOCAL)); if (p) return p; } catch {} return { members: {}, session: null, assignments: [], meetings: [], files: [], completions: {}, submissions: {}, rsvps: {} }; }
     function currentLocalMember() { const db = readLocal(); return (db.session && db.members[db.session]) || null; }
 
     const logoutBtn = $('#logoutBtn');
+    const leadBtn = $('#leadBtn');
     logoutBtn.addEventListener('click', async () => {
       if (cloud.ready && cloud.client) { try { await cloud.client.auth.signOut(); } catch {} }
       cloud.member = null;
@@ -469,31 +454,27 @@
       window.location.href = 'login.html';
     });
 
-    let assignments = [], meetings = [], files = [];
+    let assignments = [], meetings = [], submissions = {};
     async function loadAll() {
       const m = currentMember() || currentLocalMember();
-      if (!m) { assignments = []; meetings = []; files = []; return; }
+      if (!m) { assignments = []; meetings = []; submissions = {}; return; }
       try {
         if (cloud.ready && cloud.client) {
-          const [{ data: as }, { data: ms }, { data: fs }] = await Promise.all([
+          const [{ data: as }, { data: ms }, { data: subs }] = await Promise.all([
             cloud.client.from('assignments').select('*, author_profile:created_by(name)').order('due_at', { ascending: true }),
             cloud.client.from('meetings').select('*').order('starts_at', { ascending: true }),
-            cloud.client.from('portal_documents').select('*, profiles:owner(name,userid)').order('created_at', { ascending: false }).limit(60)
+            cloud.client.from('assignment_submissions').select('*').eq('member_id', m.id)
           ]);
-          const [{ data: comps }] = await Promise.all([cloud.client.from('assignment_submissions').select('*').eq('member_id', m.id)]);
-          const done = {}; (comps || []).forEach(c => { done[c.assignment_id] = c; });
-          const [{ data: rsvps }] = await Promise.all([cloud.client.from('meeting_rsvps').select('*').eq('user_id', m.id)]);
-          const going = new Set((rsvps || []).filter(r => r.status === 'going').map(r => r.meeting_id));
-          assignments = (as || []).filter(r => visibleTo(m, r.division)).map(r => ({ ...r, author: (r.author_profile?.name) || 'Officer', completion: done[r.id] || null, due_date: r.due_at || r.due_date }));
-          meetings = (ms || []).filter(r => visibleTo(m, r.division)).map(r => ({ ...r, going: going.has(r.id) }));
-          files = (fs || []).map(r => ({ id: r.id, name: r.file_name || r.name, kind: r.category || 'General', folder: r.folder_path || '', url: r.drive_url, size: r.size_bytes, when: r.created_at, uploader: (r.profiles?.name || r.profiles?.userid) || 'Member' }));
+          assignments = (as || []).filter(r => visibleTo(m, r.division)).map(r => ({ ...r, author: (r.author_profile?.name) || 'Officer', due_date: r.due_at || r.due_date }));
+          meetings = (ms || []).filter(r => visibleTo(m, r.division));
+          submissions = {}; (subs || []).forEach(s => { submissions[s.assignment_id] = s; });
         } else {
           const db = readLocal(); const lm = currentLocalMember();
-          assignments = db.assignments.filter(a => visibleTo({ division: lm.division }, a.division)).map(a => ({ ...a, author: a.author || 'Officer', completion: (db.completions[a.id] && db.completions[a.id][lm.userid]) || null }));
-          meetings = db.meetings.filter(mm => visibleTo({ division: lm.division }, mm.division)).map(mm => ({ ...mm, going: !!(db.rsvps[mm.id] && db.rsvps[mm.id][lm.userid]) }));
-          files = db.files;
+          assignments = db.assignments.filter(a => visibleTo({ division: lm.division }, a.division)).map(a => ({ ...a, author: a.author || 'Officer' }));
+          meetings = db.meetings.filter(mm => visibleTo({ division: lm.division }, mm.division));
+          submissions = db.submissions || {};
         }
-      } catch (e) { console.error('Load failed', e); assignments = []; meetings = []; files = []; showToast('Could not load portal data.', 'bad'); }
+      } catch (e) { console.error('Load failed', e); assignments = []; meetings = []; submissions = {}; showToast('Could not load data.', 'bad'); }
     }
 
     function renderDashboard() {
@@ -508,151 +489,82 @@
       $('#dashChip').style.background = m.isAdmin ? 'var(--danger-soft)' : 'var(--accent-soft)';
       $('#welcomeMsg').textContent = `Welcome back, ${m.name.split(' ')[0]}.`;
       $('#welcomeSub').textContent = `${divisionLabel(m.division)} · ${m.id}`;
-      loadAll().then(renderStats).then(renderLists);
+      if (canPublish(m)) { leadBtn.hidden = false; $('#viewAssignBtn').hidden = false; }
+      loadAll().then(renderStats).then(renderAssignments).then(renderUpcoming).then(renderSubmitSelect);
     }
     function renderStats() {
-      const open = assignments.filter(a => !a.completion).length;
-      const upcoming = assignments.filter(a => !a.completion && daysUntil(a.due_date) >= 0).sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
+      const open = assignments.filter(a => !submissions[a.id]).length;
+      const submitted = assignments.filter(a => submissions[a.id]).length;
+      const upcoming = assignments.filter(a => !submissions[a.id] && daysUntil(a.due_date) >= 0).sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
       const nextMtg = meetings.find(m => new Date(m.starts_at) > Date.now());
-      $('#statOpen').textContent = open;
-      $('#statOpenNote').textContent = `${assignments.length} total in view`;
+      $('#statAssigned').textContent = open;
+      $('#statAssignedNote').textContent = `${assignments.length} assigned · ${submitted} submitted`;
       $('#statDeadline').textContent = upcoming[0] ? fmtDay(upcoming[0].due_date) : '—';
       $('#statDeadlineNote').textContent = upcoming[0] ? `${upcoming.length} active deadline${upcoming.length > 1 ? 's' : ''}` : 'No upcoming deadline';
+      $('#statSubmitted').textContent = submitted;
       $('#statMeeting').textContent = nextMtg ? fmtDay(nextMtg.starts_at) : '—';
       $('#statMeetingNote').textContent = nextMtg ? nextMtg.title : 'No session scheduled';
-      $('#statFiles').textContent = files.length;
-      $('#statFilesNote').textContent = 'Visible to your account';
     }
-    function renderLists() {
-      const dl = assignments.filter(a => !a.completion && daysUntil(a.due_date) >= 0).sort((a, b) => new Date(a.due_date) - new Date(b.due_date)).slice(0, 5);
-      $('#deadlinesList').innerHTML = dl.length ? dl.map((a, i) => itemHtml(a, 'assignment', i === 0)).join('') : '<div class="item empty">No upcoming deadlines</div>';
-      const mtg = meetings.filter(m => new Date(m.starts_at) > Date.now()).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)).slice(0, 5);
-      $('#meetingsList').innerHTML = mtg.length ? mtg.map((m, i) => meetingHtml(m, i === 0)).join('') : '<div class="item empty">No upcoming sessions</div>';
-      $('#filesList').innerHTML = files.slice(0, 5).length ? files.slice(0, 5).map(f => fileHtml(f)).join('') : '<div class="item empty">No files yet</div>';
-      $('#assignmentsList').innerHTML = assignments.slice(0, 5).length ? assignments.slice(0, 5).map(a => itemHtml(a, 'assignment')).join('') : '<div class="item empty">No assignments</div>';
-    }
-    function itemHtml(a, kind, top = false) {
-      const done = !!a.completion;
-      const tags = [divisionLabel(a.division), tagForDue(a.due_date, done)].join('');
-      return `<article class="item${top ? ' top' : ''}">
-        <div class="item-top"><span class="item-title">${esc(a.title)}</span><span class="item-tags">${tags}</span></div>
+    function renderAssignments() {
+      const list = $('#myAssignmentsList');
+      const openAssigns = assignments.filter(a => !submissions[a.id]).sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
+      if (!openAssigns.length) { list.innerHTML = '<div class="item empty">No open assignments</div>'; return; }
+      list.innerHTML = openAssigns.map(a => `<article class="item${daysUntil(a.due_date) < 0 ? ' top' : ''}">
+        <div class="item-top"><span class="item-title">${esc(a.title)}</span><span class="item-tags">${divisionLabel(a.division)}${tagForDue(a.due_date, false)}</span></div>
         ${a.body ? `<div class="item-desc">${esc(a.body)}</div>` : ''}
         <div class="item-meta"><span>Due ${fmtDate(a.due_date)} · ${relDue(a.due_date)}</span><span>by ${esc(a.author || 'Officer')}</span></div>
-        <div class="item-actions"><button class="mini" data-act="${done ? 'reopen' : 'done'}" data-id="${esc(a.id)}">${done ? 'Reopen' : 'Mark done'}</button>${canPublish(currentMember() || currentLocalMember()) ? `<button class="mini danger" data-act="del" data-id="${esc(a.id)}">Delete</button>` : ''}</div>
-      </article>`;
+        <div class="item-actions"><button class="mini success" data-id="${esc(a.id)}">Submit</button></div>
+      </article>`).join('');
+      list.querySelectorAll('.mini.success').forEach(btn => {
+        btn.addEventListener('click', () => { $('#sAssign').value = btn.dataset.id; $('#sAssign').dispatchEvent(new Event('change')); window.scrollTo({ top: $('#submitForm').offsetTop - 120, behavior: 'smooth' }); $('#sNote').focus(); });
+      });
     }
-    function meetingHtml(m, top = false) {
-      const past = new Date(m.starts_at).getTime() < Date.now();
-      const domains = Array.isArray(m.domains) && m.domains.length ? m.domains : [m.division];
-      const badges = domains.map(d => `<span class="tag">${divisionLabel(d)}</span>`).join('');
-      return `<article class="item${top ? ' top' : ''}">
-        <div class="item-top"><span class="item-title">${esc(m.title)}</span><span class="item-tags"><span class="tag">${['Testing','Design','Lab','General'][(m.session_type || 'general')] || 'Meeting'}</span>${badges}${past ? '<span class="tag hot">past</span>' : ''}</span></div>
+    function renderUpcoming() {
+      const list = $('#upcomingList');
+      const mtgs = meetings.filter(m => new Date(m.starts_at) > Date.now()).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)).slice(0, 5);
+      if (!mtgs.length) { list.innerHTML = '<div class="item empty">No upcoming sessions</div>'; return; }
+      list.innerHTML = mtgs.map(m => `<article class="item">
+        <div class="item-top"><span class="item-title">${esc(m.title)}</span><span class="item-tags">${['Testing','Design','Lab','General'][(m.session_type || 'general')] || 'Meeting'}</span></div>
         ${m.agenda ? `<div class="item-desc">${esc(m.agenda)}</div>` : ''}
         <div class="item-meta"><span>${fmtDate(m.starts_at)}</span>${m.location ? `📍 ${esc(m.location)}` : ''}${m.link ? `<a href="${esc(m.link)}" target="_blank" rel="noopener">Join ↗</a>` : ''}</div>
-      </article>`;
+      </article>`).join('');
     }
-    function fileHtml(f) {
-      return `<article class="item"><div class="item-top"><span class="item-title">${esc(f.name)}</span><span class="item-tags"><span class="tag">${esc(f.kind || 'General')}</span></span></div><div class="item-meta"><span>${esc(f.uploader)} · ${fmtDay(f.when)}</span><a href="${esc(f.url)}" target="_blank" rel="noopener">Open ↗</a></div></article>`;
-    }
-
-    function openOverlay(id) { $(id).classList.add('open'); }
-    function closeOverlay(id) { $(id).classList.remove('open'); }
-    $$('[data-close]').forEach(b => b.addEventListener('click', () => { const o = b.closest('.dialog-overlay'); if (o) o.classList.remove('open'); }));
-
-    function renderDomains(containerId, name) {
-      const box = $(containerId);
-      if (!box) return;
-      box.innerHTML = `<label class="domain-chip"><input type="checkbox" name="${name}" value="all"><span>Club-wide (all 12)</span></label>` + DIVISIONS.map((n, i) => `<label class="domain-chip"><input type="checkbox" name="${name}" value="${i + 1}"><span>${String(i + 1).padStart(2,'0')} · ${n}</span></label>`).join('');
-    }
-    renderDomains('#aDomains', 'assignDomain');
-    renderDomains('#mDomains', 'meetingDomain');
-
-    $('#openAssignForm').addEventListener('click', () => openOverlay('#assignOverlay'));
-    $('#openMeetForm').addEventListener('click', () => openOverlay('#meetOverlay'));
-
-    $('#assignForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const title = fd.get('title').trim();
-      const due = fd.get('dueAt');
-      const domains = [...e.target.querySelectorAll('input[name="assignDomain"]:checked')].map(i => i.value);
+    function renderSubmitSelect() {
+      const sel = $('#sAssign');
       const m = currentMember() || currentLocalMember();
-      if (!title || !due) { dStatus('assignStatus', 'Title and due date required.', false); return; }
-      if (!domains.length) { dStatus('assignStatus', 'Pick at least one domain.', false); return; }
+      const openAssigns = assignments.filter(a => !submissions[a.id] && visibleTo(m, a.division)).sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
+      sel.innerHTML = '<option value="">Select an assignment</option>' + openAssigns.map(a => `<option value="${esc(a.id)}">${esc(a.title)} · due ${fmtDate(a.due_date)}</option>`).join('');
+    }
+
+    /* Submit form */
+    document.getElementById('submitForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.querySelector('button[type="submit"]');
+      const orig = btn.textContent; btn.textContent = 'Submitting…'; btn.disabled = true;
+      const fd = new FormData(e.target);
+      const assignmentId = fd.get('assignmentId');
+      const note = fd.get('note').trim();
+      const files = fd.get('files').trim();
+      const m = currentMember() || currentLocalMember();
+      if (!assignmentId || !note) { dStatus('submitStatus', 'Assignment and submission notes are required.', false); btn.textContent = orig; btn.disabled = false; return; }
       try {
         if (cloud.ready && cloud.client) {
-          const { error } = await cloud.client.from('assignments').insert({ title, body: fd.get('description').trim(), division: domains[0], domains, due_date: toIso(due), created_by: m.id });
+          const { error } = await cloud.client.from('assignment_submissions').upsert({
+            assignment_id: assignmentId, member_id: m.id, note, file_url: files || null, submitted_at: new Date().toISOString()
+          });
           if (error) throw error;
         } else {
           const db = readLocal();
-          db.assignments.unshift({ id: `loc-${Date.now()}`, title, body: fd.get('description').trim(), division: domains[0], domains, due_date: toIso(due), author: m.name, created_at: new Date().toISOString() });
+          db.submissions[assignmentId] = { member_id: m.userid, note, file_url: files || null, submitted_at: new Date().toISOString() };
           try { localStorage.setItem(LOCAL, JSON.stringify(db)); } catch {}
         }
-        dStatus('assignStatus', 'Assignment published.', true); showToast('Assignment published.', 'ok');
-        e.target.reset(); closeOverlay('#assignOverlay'); renderDashboard();
-      } catch { dStatus('assignStatus', 'Could not publish.', false); }
-    });
+        showToast('Work submitted successfully.', 'ok');
+        e.target.reset(); renderDashboard();
+      } catch { showToast('Submission failed.', 'bad'); }
+      finally { btn.textContent = orig; btn.disabled = false; }
+    };
 
-    $('#meetForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const title = fd.get('title').trim();
-      const starts = fd.get('startsAt');
-      const domains = [...e.target.querySelectorAll('input[name="meetingDomain"]:checked')].map(i => i.value) || ['all'];
-      const m = currentMember() || currentLocalMember();
-      if (!title || !starts) { dStatus('meetStatus', 'Title and start time required.', false); return; }
-      try {
-        if (cloud.ready && cloud.client) {
-          const { error } = await cloud.client.from('meetings').insert({ title, agenda: fd.get('description').trim(), division: domains.includes('all') ? 'all' : domains[0], domains, session_type: fd.get('sessionType'), starts_at: toIso(starts), ends_at: toIso(fd.get('endsAt')), location: fd.get('location').trim(), meeting_url: fd.get('meetingUrl').trim(), created_by: m.id });
-          if (error) throw error;
-        } else {
-          const db = readLocal();
-          db.meetings.push({ id: `loc-${Date.now()}`, title, agenda: fd.get('description').trim(), division: domains.includes('all') ? 'all' : domains[0], domains, session_type: fd.get('sessionType'), starts_at: toIso(starts), ends_at: toIso(fd.get('endsAt')), location: fd.get('location').trim(), link: fd.get('meetingUrl').trim(), created_by: m.id });
-          try { localStorage.setItem(LOCAL, JSON.stringify(db)); } catch {}
-        }
-        dStatus('meetStatus', 'Meeting scheduled.', true); showToast('Meeting scheduled.', 'ok');
-        e.target.reset(); closeOverlay('#meetOverlay'); renderDashboard();
-      } catch { dStatus('meetStatus', 'Could not schedule.', false); }
-    });
-
-    $$('#deadlinesList,#meetingsList,#filesList,#assignmentsList').forEach(list => {
-      list.addEventListener('click', async e => {
-        const btn = e.target.closest('.mini');
-        if (!btn) return;
-        const act = btn.dataset.act; const id = btn.dataset.id;
-        const m = currentMember() || currentLocalMember();
-        if (act === 'done' || act === 'reopen' || act === 'del') {
-          const target = assignments.find(a => String(a.id) === id);
-          if (!target) return;
-          try {
-            if (cloud.ready && cloud.client) {
-              if (act === 'del') { const { error } = await cloud.client.from('assignments').delete().eq('id', id); if (error) throw error; }
-              else {
-                if (act === 'done') { const { error } = await cloud.client.from('assignment_submissions').upsert({ assignment_id: id, member_id: m.id, file_url: null, note: '' }); if (error) throw error; }
-                else { const { error } = await cloud.client.from('assignment_submissions').delete().eq('assignment_id', id).eq('member_id', m.id); if (error) throw error; }
-              }
-            } else {
-              const db = readLocal();
-              if (act === 'del') db.assignments = db.assignments.filter(a => String(a.id) !== id);
-              else {
-                db.completions[id] = db.completions[id] || {};
-                if (act === 'done') db.completions[id][m.userid] = { file_url: null, done_at: new Date().toISOString() };
-                else delete db.completions[id][m.userid];
-              }
-              try { localStorage.setItem(LOCAL, JSON.stringify(db)); } catch {}
-            }
-            showToast(act === 'del' ? 'Deleted.' : act === 'done' ? 'Marked done.' : 'Reopened.', 'ok');
-            renderDashboard();
-          } catch { showToast('Action failed.', 'bad'); }
-        }
-      });
-    });
-
-    initCloud().then(() => {
-      const m = currentMember() || currentLocalMember();
-      if (!m) { window.location.href = 'login.html'; return; }
-      renderDashboard();
-    });
+    initCloud().then(() => { const m = currentMember() || currentLocalMember(); if (!m) { window.location.href = 'login.html'; return; } renderDashboard(); });
   </script>
 </body>
 </html>

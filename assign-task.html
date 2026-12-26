@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b12">
+  <title>Assign Task — GTDC Member Portal</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script src="config.js"></script>
+  <style>
+    /* ========================================================================
+       GTDC Assign Task — Lead / Admin page
+       Deep obsidian · GTDC orange (#ff6b35) · Emerald accents · Glassmorphism
+       ======================================================================== */
+    :root {
+      --bg: #0a0b12;
+      --panel: #11141d;
+      --panel-2: #161a26;
+      --line: rgba(255,255,255,0.08);
+      --line-strong: rgba(255,255,255,0.14);
+      --text: #f3f5f9;
+      --text-2: #a9b4c4;
+      --muted: #728094;
+      --accent: #ff6b35;
+      --accent-2: #ff8a5c;
+      --accent-glow: rgba(255,107,53,0.45);
+      --accent-soft: rgba(255,107,53,0.12);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16,185,129,0.12);
+      --emerald-glow: rgba(16,185,129,0.3);
+      --indigo: #6366f1;
+      --indigo-soft: rgba(99,102,241,0.12);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245,158,11,0.12);
+      --danger: #ef4444;
+      --danger-soft: rgba(239,68,68,0.12);
+      --radius: 24px;
+      --radius-lg: 34px;
+      --radius-sm: 12px;
+      --shadow: 0 32px 80px rgba(0,0,0,0.7);
+      --shadow-sm: 0 16px 40px rgba(0,0,0,0.55);
+      --font: 'Manrope', system-ui, -apple-system, sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, monospace;
+      --grad-accent: linear-gradient(135deg, var(--accent), #e85a2b);
+      --grad-panel: linear-gradient(180deg, var(--panel-2), var(--panel));
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: var(--font); font-size: 15px; line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { color: #ffad83; }
+    button { font-family: inherit; cursor: pointer; }
+    h1,h2,h3 { line-height: 1.1; margin: 0 0 0.5em; }
+    [hidden] { display: none !important; }
+
+    .bg-wrap {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden;
+    }
+    .glow {
+      position: absolute; width: 620px; height: 620px; border-radius: 50%;
+      filter: blur(64px); opacity: 0.5; animation: pulse 10s ease-in-out infinite alternate;
+    }
+    .g1 { top: -180px; left: -180px; background: var(--accent); }
+    .g2 { bottom: -200px; right: -160px; background: var(--emerald); animation-delay: -3s; }
+    .g3 { top: 25%; left: 55%; background: var(--indigo); animation-delay: -6s; width: 520px; height: 520px; }
+    @keyframes pulse { 0% { transform: scale(1); opacity: 0.45; } 100% { transform: scale(1.12); opacity: 0.25; } }
+    .mesh {
+      position: absolute; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23FFFFFF' stroke-opacity='0.035' stroke-width='1'%3E%3Cpath d='M30 0h60M0 30v60M30 0L60 60M60 0L30 60'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    .app { max-width: 1300px; margin: 0 auto; padding: 0 20px 110px; }
+
+    .dash-top {
+      position: sticky; top: 0; z-index: 60;
+      background: rgba(10,11,18,0.72); backdrop-filter: blur(24px); border-bottom: 1px solid var(--line);
+    }
+    .dash-top-inner {
+      padding: 14px 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .dash-brand { display: inline-flex; align-items: center; gap: 11px; color: var(--text); text-decoration: none; }
+    .dash-brand svg { width: 30px; height: 30px; color: var(--accent); filter: drop-shadow(0 0 14px var(--accent-glow)); }
+    .dash-brand div { color: var(--text-2); font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; }
+    .dash-brand div strong { color: var(--text); margin-left: 4px; font-weight: 800; }
+    .dash-user { display: flex; align-items: center; gap: 13px; }
+    .dash-avatar {
+      width: 40px; height: 40px; border-radius: 50%; background: var(--danger-soft); color: var(--danger);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem;
+      box-shadow: 0 0 0 3px var(--line-strong), 0 0 24px var(--danger-glow, rgba(239,68,68,0.3));
+    }
+    .dash-identity strong { display: block; font-size: 1rem; }
+    .dash-identity small { color: var(--muted); font-family: var(--mono); font-size: 0.72rem; }
+    .dash-chip {
+      font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 5px 14px; border-radius: 999px;
+      border: 1px solid var(--danger-soft); color: var(--danger); background: var(--danger-soft); font-weight: 800;
+    }
+    .btn-back { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--accent-2); font-weight: 800; padding: 10px 18px; border: 1px solid var(--line-strong); border-radius: 13px; }
+    .btn-back:hover { gap: 13px; border-color: var(--accent); color: var(--accent-2); background: var(--accent-soft); }
+    .btn-logout { background: transparent; border: 1px solid var(--line-strong); color: var(--text-2); padding: 10px 18px; border-radius: 13px; font-size: 0.84rem; font-weight: 800; }
+    .btn-logout:hover { border-color: var(--accent); color: var(--accent-2); background: var(--accent-soft); }
+
+    .page-header { margin-bottom: 40px; }
+    .page-eyebrow { font-size: 0.68rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-weight: 800; }
+    .page-title { font-size: clamp(2.4rem, 3vw, 3.3rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 10px; color: var(--text); }
+    .page-sub { color: var(--text-2); font-size: 1.05rem; max-width: 640px; }
+
+    .mode-chip { display: inline-flex; align-items: center; gap: 10px; font-size: 0.68rem; color: var(--text-2); margin-top: 18px; }
+
+    /* ===== CREATE TASK CARD ===== */
+    .create-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg);
+      padding: 32px; box-shadow: var(--shadow-sm); margin-bottom: 36px;
+    }
+    .create-card h3 { font-size: 1.25rem; font-weight: 800; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; }
+    .create-card h3 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent-glow); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 9px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 0.7rem; font-weight: 800; color: var(--text); letter-spacing: 0.05em; text-transform: uppercase; }
+    .field input, .field select, .field textarea {
+      width: 100%; box-sizing: border-box; padding: 15px 20px; border-radius: 14px;
+      border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; outline: none;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); background: rgba(255,255,255,0.03); box-shadow: 0 0 0 6px var(--accent-soft); }
+    .field textarea { resize: vertical; min-height: 130px; }
+    .field input::placeholder { color: rgba(114,128,148,0.45); }
+    .field .hint { font-size: 0.72rem; color: var(--muted); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 15px 28px; border-radius: 14px; font-weight: 800; font-size: 1rem;
+      border: 1px solid transparent; transition: transform 0.1s, background 0.2s, box-shadow 0.2s, filter 0.2s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--grad-accent); color: #fff; box-shadow: 0 18px 36px var(--accent-glow); width: 100%; }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 24px 44px var(--accent-glow); filter: brightness(1.06); }
+    .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--text); }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-2); background: var(--accent-soft); }
+
+    /* ===== MEMBERS LIST ===== */
+    .members-section { margin-bottom: 36px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+    .section-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 0; display: flex; align-items: center; gap: 12px; }
+    .section-title .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--indigo); box-shadow: 0 0 14px var(--indigo-soft); }
+
+    .member-card {
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
+      padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    }
+    .member-card:hover { border-color: var(--line-strong); box-shadow: 0 14px 32px rgba(0,0,0,0.3); transform: translateY(-1px); }
+    .member-info { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; }
+    .member-avatar {
+      width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+    .member-avatar.lead { background: var(--danger-soft); color: var(--danger); }
+    .member-details { min-width: 0; }
+    .member-name { font-weight: 800; font-size: 0.95rem; color: var(--text); display: block; }
+    .member-id { font-family: var(--mono); font-size: 0.76rem; color: var(--text-2); }
+    .member-division { font-size: 0.72rem; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .member-actions { display: flex; gap: 10px; flex-shrink: 0; }
+    .mini { padding: 8px 16px; border-radius: 11px; border: 1px solid var(--line-strong); background: rgba(255,255,255,0.03); color: var(--text); font-size: 0.82rem; font-weight: 800; }
+    .mini:hover { border-color: var(--accent); color: var(--accent-2); }
+    .mini.primary { background: var(--grad-accent); color: #fff; border-color: var(--accent); box-shadow: 0 10px 20px var(--accent-glow); }
+    .mini.primary:hover { filter: brightness(1.06); }
+    .mini.empty { opacity: 0.5; cursor: not-allowed; }
+
+    .empty { text-align: center; padding: 56px 20px; color: var(--muted); }
+    .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+    .empty h3 { font-size: 1.1rem; color: var(--text); margin-bottom: 8px; }
+    .empty p { font-size: 0.92rem; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 26px; z-index: 10000; transform: translateX(-50%) translateY(12px);
+      max-width: min(500px, calc(100vw - 36px)); padding: 14px 22px; background: var(--panel);
+      border: 1px solid var(--line-strong); border-left: 6px solid var(--accent); border-radius: 14px;
+      box-shadow: var(--shadow); font-size: 0.96rem; font-weight: 800; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s, transform 0.3s cubic-bezier(0.22,1,0.36,1);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.ok { border-left-color: var(--emerald); }
+    .toast.bad { border-left-color: var(--danger); }
+
+    @media (max-width: 640px) {
+      .app { padding: 0 16px 100px; }
+      .dash-top-inner { padding: 12px 16px; }
+      .create-card { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-wrap">
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+    <div class="glow g3"></div>
+    <div class="mesh"></div>
+  </div>
+  <div class="toast" id="toast" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="app">
+    <div class="dash-top">
+      <div class="dash-top-inner">
+        <a class="dash-brand" href="index.html" aria-label="GTDC main website">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="3"/>
+            <circle cx="32" cy="32" r="5" fill="currentColor"/>
+            <path d="M32 11c8 7 9 13 3 18M53 32c-7 8-13 9-18 3M32 53c-8-7-9-13-3-18M11 32c7-8 13-9 18-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <div><strong>GTDC</strong> Member operations</div>
+        </a>
+        <div class="dash-user">
+          <div class="dash-avatar" id="dashAvatar">LA</div>
+          <div class="dash-identity"><strong id="dashName">Lead / Admin</strong><small id="dashUserid">@member</small></div>
+          <span class="dash-chip" id="dashChip">Officer</span>
+          <a href="dashboard.html" class="btn-back">← Dashboard</a>
+          <button class="btn-logout" id="logoutBtn" type="button">Sign out</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-header">
+      <div class="page-eyebrow">MK-I · Task assignment (Lead / Admin)</div>
+      <h1 class="page-title">Assign a task</h1>
+      <p class="page-sub">Create an assignment and send it to a specific member or your whole division.</p>
+      <div class="mode-chip" id="modeChip"><span class="cloud-dot" id="modeDot"></span><span id="modeLabel">Loading…</span></div>
+    </div>
+
+    <!-- Create task form -->
+    <div class="create-card">
+      <h3><span class="dot"></span>Create new assignment</h3>
+      <form class="d-form" id="assignForm">
+        <div class="d-field"><label>Assignment title</label><input id="aTitle" name="title" maxlength="140" required placeholder="e.g. Impeller mesh independence study"></div>
+        <div class="d-field full"><label>Scope and deliverable</label><textarea id="aDesc" name="description" maxlength="4000" required placeholder="Required analysis, expected file format, acceptance criteria and references"></textarea></div>
+        <div class="d-field" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="d-field"><label>Deadline (IST)</label><input id="aDue" name="dueAt" type="datetime-local" required></div>
+          <div class="d-field"><label>Assign to</label><select id="aMember" name="memberId" required><option value="">Select a member</option></select></div>
+        </div>
+        <div class="d-field"><label>Audience division</label><select id="aDivision" name="division"><option value="all">Club-wide (all 12 divisions)</option></select></div>
+        <p class="d-status bad" id="assignStatus"></p>
+        <div class="d-actions"><button class="btn btn-ghost" type="reset">Clear</button><button class="btn btn-primary" type="submit">Assign task</button></div>
+      </form>
+    </div>
+
+    <!-- Members list -->
+    <div class="members-section">
+      <div class="section-head">
+        <div class="section-title"><span class="dot"></span>Division members</div>
+      </div>
+      <div id="membersList"><div class="empty"><div class="empty-icon">👥</div><h3>Loading members…</h3><p>Member list will appear here.</p></div></div>
+    </div>
+  </div>
+
+  <script>
+    /* ============ GTDC Assign Task — Lead / Admin page ============
+     * Only leads and admins can access this page.
+     * ============ */
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const fmtDate = d => { const dt = new Date(d); return isNaN(dt) ? '' : new Intl.DateTimeFormat('en-GB', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(dt); };
+    const daysUntil = d => Math.ceil((new Date(d) - Date.now()) / 86400000);
+    const DIVISIONS = ['Performance Cycle','Compressor and Intake','Electrical Generator and Power System','Combustor Design','Turbine and Exhaust Nozzle','CFD Aerodynamic Analysis','Structural & Rotordynamics','Materials & Thermal Management','Systems Engineering','Controls and Instrumentation','CAD, Integration & Manufacturing','Manufacturing'];
+    const divisionLabel = d => d === 'all' ? 'Club-wide (all 12 divisions)' : `${String(d).padStart(2,'0')} · ${DIVISIONS[Number(d)-1] || '?'}`;
+    const toIso = local => local ? new Date(local).toISOString() : null;
+
+    const toast = $('#toast'); let tTimer;
+    function showToast(msg, kind = '') { toast.textContent = msg; toast.className = 'toast show ' + kind; clearTimeout(tTimer); tTimer = setTimeout(() => toast.classList.remove('show'), 2600); }
+    function dStatus(id, msg, ok) { const el = $(id); if (!el) return; el.textContent = msg; el.className = 'd-status ' + (ok ? 'ok' : 'bad'); }
+
+    const cloudChip = $('#modeChip'), cloudDot = $('#modeDot'), cloudLabel = $('#modeLabel');
+    function setMode(ready, label) { if (!cloudChip) return; cloudChip.hidden = false; cloudDot.className = 'cloud-dot ' + (ready ? 'ok' : 'bad'); cloudLabel.textContent = label; }
+
+    const cloud = { client: null, ready: false, member: null };
+    async function initCloud() {
+      const cfg = window.GTDC_CONFIG || {};
+      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { setMode(false, 'Local mode'); return false; }
+      try {
+        if (!window.supabase) {
+          await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+        }
+        cloud.client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+        cloud.ready = true;
+        cloud.client.auth.onAuthStateChange((ev, sess) => { if (!sess) { cloud.member = null; window.location.href = 'login.html'; } else refreshMember(); });
+        const { data: { session } } = await cloud.client.auth.getSession();
+        if (session) await refreshMember();
+        setMode(true, 'Cloud mode (Supabase)');
+        return true;
+      } catch (e) { console.error('Supabase init failed', e); setMode(false, 'Local mode'); return false; }
+    }
+    async function refreshMember() {
+      if (!cloud.ready) return;
+      try {
+        const { data: { user } } = await cloud.client.auth.getUser();
+        if (!user) { cloud.member = null; return; }
+        const { data: prof } = await cloud.client.from('profiles').select('*').eq('id', user.id).maybeSingle();
+        cloud.member = {
+          id: user.id, userid: (prof?.userid) || (user.user_metadata?.userid) || user.email.split('@')[0],
+          name: (prof?.name) || (user.user_metadata?.name) || user.email.split('@')[0],
+          division: String((prof?.division) || (user.user_metadata?.division) || '1'),
+          avatar: (prof?.avatar) || '#ff6b35', isAdmin: !!prof?.is_admin, isLead: !!prof?.is_lead,
+          joined: prof?.joined || user.created_at
+        };
+      } catch (e) { cloud.member = null; }
+    }
+    function currentMember() {
+      if (cloud.ready && cloud.member) return cloud.member;
+      try { return JSON.parse(localStorage.getItem('gtdc_dashboard_member') || 'null'); } catch { return null; }
+    }
+    const canPublish = m => m && (m.isAdmin || m.isLead);
+
+    const LOCAL = 'gtdc-portal-v5';
+    function readLocal() { try { const p = JSON.parse(localStorage.getItem(LOCAL)); if (p) return p; } catch {} return { members: {}, session: null, assignments: [], meetings: [], files: [], completions: {}, submissions: {}, rsvps: {} }; }
+
+    /* ---- Access control: only leads/admins ---- */
+    const logoutBtn = $('#logoutBtn');
+    logoutBtn.addEventListener('click', async () => {
+      if (cloud.ready && cloud.client) { try { await cloud.client.auth.signOut(); } catch {} }
+      cloud.member = null;
+      localStorage.removeItem('gtdc_dashboard_member');
+      const db = readLocal(); db.session = null;
+      try { localStorage.setItem(LOCAL, JSON.stringify(db)); } catch {}
+      showToast('Logged out.', 'ok');
+      window.location.href = 'login.html';
+    });
+
+    async function guard() {
+      const m = currentMember() || ((await readLocal()).session && (await readLocal()).members[(await readLocal()).session]) || null;
+      if (!m) { window.location.href = 'login.html'; return; }
+      if (!canPublish(m)) { showToast('Only division leads and officers can assign tasks.', 'bad'); window.location.href = 'dashboard.html'; return; }
+      $('#dashAvatar').textContent = (m.name || 'LA').slice(0, 2).toUpperCase();
+      $('#dashName').textContent = m.name || 'Lead / Admin';
+      $('#dashUserid').textContent = `@${m.userid}`;
+      $('#dashChip').textContent = m.isAdmin ? 'Officer' : 'Division lead';
+      $('#dashChip').style.borderColor = 'var(--danger-soft)';
+      $('#dashChip').style.color = 'var(--danger)';
+      $('#dashChip').style.background = 'var(--danger-soft)';
+      return m;
+    }
+
+    let members = [], assignments = [];
+    async function loadData() {
+      const m = currentMember();
+      try {
+        if (cloud.ready && cloud.client) {
+          const [{ data: profs }, { data: as }] = await Promise.all([
+            cloud.client.from('profiles').select('id, userid, name, division, is_admin, is_lead'),
+            cloud.client.from('assignments').select('*').order('due_at', { ascending: true })
+          ]);
+          members = (profs || []).map(p => ({ id: p.id, userid: p.userid, name: p.name, division: p.division, isAdmin: !!p.is_admin, isLead: !!p.is_lead }));
+          assignments = (as || []).filter(r => r.division === 'all' || String(r.division) === String(m.division) || canPublish(m));
+        } else {
+          const db = readLocal();
+          members = Object.values(db.members).filter(mm => mm.userid !== m.userid);
+          assignments = db.assignments.filter(a => a.division === 'all' || String(a.division) === String(m.division) || canPublish(m));
+        }
+      } catch (e) { console.error('Load failed', e); members = []; assignments = []; showToast('Could not load members.', 'bad'); }
+      renderMembers();
+      renderMemberSelect();
+    }
+
+    function renderMembers() {
+      const list = $('#membersList');
+      if (!members.length) { list.innerHTML = '<div class="empty"><div class="empty-icon">👥</div><h3>No members found</h3><p>No other members in your division.</p></div>'; return; }
+      list.innerHTML = members.map(m => `<div class="member-card">
+        <div class="member-info">
+          <div class="member-avatar ${m.isAdmin || m.isLead ? 'lead' : ''}">${(m.name || '?').slice(0, 2).toUpperCase()}</div>
+          <div class="member-details">
+            <span class="member-name">${esc(m.name)}</span>
+            <span class="member-id">@${esc(m.userid)}</span>
+            <span class="member-division">${divisionLabel(m.division)} ${m.isAdmin ? '· Officer' : m.isLead ? '· Lead' : ''}</span>
+          </div>
+        </div>
+        <div class="member-actions">
+          <button class="mini primary" data-id="${esc(m.userid)}">Assign</button>
+        </div>
+      </div>`).join('');
+      list.querySelectorAll('.mini.primary').forEach(btn => {
+        btn.addEventListener('click', () => { $('#aMember').value = btn.dataset.id; $('#aMember').dispatchEvent(new Event('change')); window.scrollTo({ top: $('#assignForm').offsetTop - 100, behavior: 'smooth' }); $('#aTitle').focus(); });
+      });
+    }
+
+    function renderMemberSelect() {
+      const sel = $('#aMember');
+      const m = currentMember();
+      const myDiv = String(m?.division);
+      const divMembers = members.filter(mm => String(mm.division) === myDiv || mm.division === 'all');
+      sel.innerHTML = '<option value="">Select a member</option>' + divMembers.map(mm => `<option value="${esc(mm.userid)}">${esc(mm.name)} (@${esc(mm.userid)})</option>`).join('');
+      const divSel = $('#aDivision');
+      divSel.innerHTML = '<option value="all">Club-wide (all 12 divisions)</option>' + DIVISIONS.map((n, i) => `<option value="${i + 1}">${divisionLabel(String(i + 1))}</option>`).join('');
+    }
+
+    /* Assign task form */
+    document.getElementById('assignForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.querySelector('button[type="submit"]');
+      const orig = btn.textContent; btn.textContent = 'Assigning…'; btn.disabled = true;
+      const fd = new FormData(e.target);
+      const title = fd.get('title').trim();
+      const desc = fd.get('description').trim();
+      const due = fd.get('dueAt');
+      const memberId = fd.get('memberId');
+      const division = fd.get('division');
+      const m = currentMember();
+      if (!title || !desc || !due || !memberId) { dStatus('assignStatus', 'All fields are required.', false); btn.textContent = orig; btn.disabled = false; return; }
+      try {
+        if (cloud.ready && cloud.client) {
+          const { error } = await cloud.client.from('assignments').insert({
+            title, body: desc, division, domains: [division], due_date: toIso(due), created_by: m.id, assigned_to: memberId
+          });
+          if (error) throw error;
+        } else {
+          const db = readLocal();
+          db.assignments.unshift({ id: `loc-${Date.now()}`, title, body: desc, division, domains: [division], due_date: toIso(due), author: m.name, assigned_to: memberId, created_at: new Date().toISOString() });
+          try { localStorage.setItem(LOCAL, JSON.stringify(db)); } catch {}
+        }
+        showToast('Task assigned successfully.', 'ok');
+        e.target.reset(); loadData();
+      } catch { showToast('Failed to assign task.', 'bad'); }
+      finally { btn.textContent = orig; btn.disabled = false; }
+    };
+
+    guard().then(() => { loadData(); setMode(cloud.ready, cloud.ready ? 'Cloud mode (Supabase)' : 'Local mode'); });
+  </script>
+</body>
+</html>
