@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0b12">
+  <meta name="theme-color" content="#0b0d14">
   <title>Assign Task — GTDC Member Portal</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -14,39 +14,28 @@
   <style>
     /* ========================================================================
        GTDC Assign Task — Lead / Admin page
-       Deep obsidian · GTDC orange (#ff6b35) · Emerald accents · Glassmorphism
+       Single accent colour: GTDC orange. Dark slate. Clean, serious, premium.
        ======================================================================== */
     :root {
-      --bg: #0a0b12;
-      --panel: #11141d;
-      --panel-2: #161a26;
-      --line: rgba(255,255,255,0.08);
-      --line-strong: rgba(255,255,255,0.14);
-      --text: #f3f5f9;
-      --text-2: #a9b4c4;
-      --muted: #728094;
+      --bg: #0b0d14;
+      --panel: #12151f;
+      --panel-2: #181c28;
+      --line: rgba(255,255,255,0.07);
+      --line-strong: rgba(255,255,255,0.12);
+      --text: #e9edf2;
+      --text-2: #8e99a8;
+      --muted: #64707e;
       --accent: #ff6b35;
-      --accent-2: #ff8a5c;
-      --accent-glow: rgba(255,107,53,0.45);
-      --accent-soft: rgba(255,107,53,0.12);
-      --emerald: #10b981;
-      --emerald-soft: rgba(16,185,129,0.12);
-      --emerald-glow: rgba(16,185,129,0.3);
-      --indigo: #6366f1;
-      --indigo-soft: rgba(99,102,241,0.12);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245,158,11,0.12);
+      --accent-soft: rgba(255,107,53,0.10);
+      --accent-glow: rgba(255,107,53,0.25);
       --danger: #ef4444;
-      --danger-soft: rgba(239,68,68,0.12);
-      --radius: 24px;
-      --radius-lg: 34px;
-      --radius-sm: 12px;
-      --shadow: 0 32px 80px rgba(0,0,0,0.7);
-      --shadow-sm: 0 16px 40px rgba(0,0,0,0.55);
+      --danger-soft: rgba(239,68,68,0.10);
+      --radius: 16px;
+      --radius-lg: 24px;
+      --shadow: 0 24px 60px rgba(0,0,0,0.55);
+      --shadow-sm: 0 8px 24px rgba(0,0,0,0.45);
       --font: 'Manrope', system-ui, -apple-system, sans-serif;
       --mono: 'IBM Plex Mono', ui-monospace, monospace;
-      --grad-accent: linear-gradient(135deg, var(--accent), #e85a2b);
-      --grad-panel: linear-gradient(180deg, var(--panel-2), var(--panel));
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -57,163 +46,143 @@
       min-height: 100vh;
       overflow-x: hidden;
     }
-    a { color: var(--accent-2); text-decoration: none; }
-    a:hover { color: #ffad83; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: #ff8a5c; }
     button { font-family: inherit; cursor: pointer; }
-    h1,h2,h3 { line-height: 1.1; margin: 0 0 0.5em; }
+    h1,h2,h3 { line-height: 1.15; margin: 0 0 0.5em; }
     [hidden] { display: none !important; }
 
-    .bg-wrap {
-      position: fixed; inset: 0; z-index: -1; overflow: hidden;
-    }
-    .glow {
-      position: absolute; width: 620px; height: 620px; border-radius: 50%;
-      filter: blur(64px); opacity: 0.5; animation: pulse 10s ease-in-out infinite alternate;
-    }
-    .g1 { top: -180px; left: -180px; background: var(--accent); }
-    .g2 { bottom: -200px; right: -160px; background: var(--emerald); animation-delay: -3s; }
-    .g3 { top: 25%; left: 55%; background: var(--indigo); animation-delay: -6s; width: 520px; height: 520px; }
-    @keyframes pulse { 0% { transform: scale(1); opacity: 0.45; } 100% { transform: scale(1.12); opacity: 0.25; } }
+    .bg-wrap { position: fixed; inset: 0; z-index: -1; }
     .mesh {
       position: absolute; inset: 0;
-      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23FFFFFF' stroke-opacity='0.035' stroke-width='1'%3E%3Cpath d='M30 0h60M0 30v60M30 0L60 60M60 0L30 60'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23FFFFFF' stroke-opacity='0.025' stroke-width='1'%3E%3Cpath d='M32 0v64M0 32h64'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
       pointer-events: none;
     }
 
-    .app { max-width: 1300px; margin: 0 auto; padding: 0 20px 110px; }
+    .app { max-width: 1100px; margin: 0 auto; padding: 0 24px 120px; }
 
     .dash-top {
       position: sticky; top: 0; z-index: 60;
-      background: rgba(10,11,18,0.72); backdrop-filter: blur(24px); border-bottom: 1px solid var(--line);
+      background: rgba(11,13,20,0.7); backdrop-filter: blur(20px); border-bottom: 1px solid var(--line);
     }
     .dash-top-inner {
-      padding: 14px 0;
+      padding: 12px 0;
       display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
     }
-    .dash-brand { display: inline-flex; align-items: center; gap: 11px; color: var(--text); text-decoration: none; }
-    .dash-brand svg { width: 30px; height: 30px; color: var(--accent); filter: drop-shadow(0 0 14px var(--accent-glow)); }
-    .dash-brand div { color: var(--text-2); font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; }
-    .dash-brand div strong { color: var(--text); margin-left: 4px; font-weight: 800; }
-    .dash-user { display: flex; align-items: center; gap: 13px; }
+    .dash-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
+    .dash-brand svg { width: 28px; height: 28px; color: var(--accent); }
+    .dash-brand div { color: var(--text-2); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; }
+    .dash-brand div strong { color: var(--text); margin-left: 3px; font-weight: 800; }
+    .dash-user { display: flex; align-items: center; gap: 12px; }
     .dash-avatar {
-      width: 40px; height: 40px; border-radius: 50%; background: var(--danger-soft); color: var(--danger);
-      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem;
-      box-shadow: 0 0 0 3px var(--line-strong), 0 0 24px var(--danger-glow, rgba(239,68,68,0.3));
+      width: 36px; height: 36px; border-radius: 50%; background: var(--danger-soft); color: var(--danger);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem;
+      box-shadow: 0 0 0 2px var(--line-strong);
     }
-    .dash-identity strong { display: block; font-size: 1rem; }
+    .dash-identity strong { display: block; font-size: 0.95rem; }
     .dash-identity small { color: var(--muted); font-family: var(--mono); font-size: 0.72rem; }
     .dash-chip {
-      font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 5px 14px; border-radius: 999px;
+      font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px;
       border: 1px solid var(--danger-soft); color: var(--danger); background: var(--danger-soft); font-weight: 800;
     }
-    .btn-back { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--accent-2); font-weight: 800; padding: 10px 18px; border: 1px solid var(--line-strong); border-radius: 13px; }
-    .btn-back:hover { gap: 13px; border-color: var(--accent); color: var(--accent-2); background: var(--accent-soft); }
-    .btn-logout { background: transparent; border: 1px solid var(--line-strong); color: var(--text-2); padding: 10px 18px; border-radius: 13px; font-size: 0.84rem; font-weight: 800; }
-    .btn-logout:hover { border-color: var(--accent); color: var(--accent-2); background: var(--accent-soft); }
+    .btn-back { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; color: var(--accent); font-weight: 800; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: 12px; }
+    .btn-back:hover { border-color: var(--accent); color: #ff8a5c; background: var(--accent-soft); }
+    .btn-logout { background: transparent; border: 1px solid var(--line-strong); color: var(--text-2); padding: 10px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 800; }
+    .btn-logout:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
     .page-header { margin-bottom: 40px; }
-    .page-eyebrow { font-size: 0.68rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-weight: 800; }
-    .page-title { font-size: clamp(2.4rem, 3vw, 3.3rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 10px; color: var(--text); }
-    .page-sub { color: var(--text-2); font-size: 1.05rem; max-width: 640px; }
-
+    .page-eyebrow { font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-weight: 800; }
+    .page-title { font-size: clamp(2.2rem, 3vw, 3rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; color: var(--text); }
+    .page-sub { color: var(--text-2); font-size: 1rem; max-width: 640px; }
     .mode-chip { display: inline-flex; align-items: center; gap: 10px; font-size: 0.68rem; color: var(--text-2); margin-top: 18px; }
 
-    /* ===== CREATE TASK CARD ===== */
     .create-card {
       background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg);
-      padding: 32px; box-shadow: var(--shadow-sm); margin-bottom: 36px;
+      padding: 28px; box-shadow: var(--shadow-sm); margin-bottom: 36px;
     }
-    .create-card h3 { font-size: 1.25rem; font-weight: 800; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; }
-    .create-card h3 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent-glow); }
+    .create-card h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 22px; display: flex; align-items: center; gap: 10px; }
+    .create-card h3 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
 
-    .field { display: flex; flex-direction: column; gap: 9px; }
+    .field { display: flex; flex-direction: column; gap: 8px; }
     .field.full { grid-column: 1 / -1; }
     .field label { font-size: 0.7rem; font-weight: 800; color: var(--text); letter-spacing: 0.05em; text-transform: uppercase; }
     .field input, .field select, .field textarea {
-      width: 100%; box-sizing: border-box; padding: 15px 20px; border-radius: 14px;
+      width: 100%; box-sizing: border-box; padding: 14px 18px; border-radius: 12px;
       border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); font: inherit; font-size: 1rem; outline: none;
       transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
     }
-    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); background: rgba(255,255,255,0.03); box-shadow: 0 0 0 6px var(--accent-soft); }
-    .field textarea { resize: vertical; min-height: 130px; }
-    .field input::placeholder { color: rgba(114,128,148,0.45); }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); background: rgba(255,255,255,0.03); box-shadow: 0 0 0 5px var(--accent-soft); }
+    .field textarea { resize: vertical; min-height: 120px; }
+    .field input::placeholder { color: rgba(100,112,126,0.45); }
     .field .hint { font-size: 0.72rem; color: var(--muted); }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      padding: 15px 28px; border-radius: 14px; font-weight: 800; font-size: 1rem;
-      border: 1px solid transparent; transition: transform 0.1s, background 0.2s, box-shadow 0.2s, filter 0.2s;
+      padding: 14px 26px; border-radius: 12px; font-weight: 800; font-size: 0.98rem;
+      border: 1px solid transparent; transition: transform 0.1s, background 0.2s, box-shadow 0.2s;
     }
     .btn:active { transform: translateY(1px); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-primary { background: var(--grad-accent); color: #fff; box-shadow: 0 18px 36px var(--accent-glow); width: 100%; }
-    .btn-primary:hover:not(:disabled) { box-shadow: 0 24px 44px var(--accent-glow); filter: brightness(1.06); }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 12px 28px var(--accent-glow); width: 100%; }
+    .btn-primary:hover:not(:disabled) { background: #ff8a5c; box-shadow: 0 16px 34px var(--accent-glow); }
     .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--text); }
-    .btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-2); background: var(--accent-soft); }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
-    /* ===== MEMBERS LIST ===== */
     .members-section { margin-bottom: 36px; }
-    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
-    .section-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 0; display: flex; align-items: center; gap: 12px; }
-    .section-title .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--indigo); box-shadow: 0 0 14px var(--indigo-soft); }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+    .section-title { font-size: 1rem; font-weight: 800; margin-bottom: 0; display: flex; align-items: center; gap: 12px; color: var(--text); }
+    .section-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
 
     .member-card {
-      background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
-      padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+      background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      transition: border-color 0.15s;
     }
-    .member-card:hover { border-color: var(--line-strong); box-shadow: 0 14px 32px rgba(0,0,0,0.3); transform: translateY(-1px); }
-    .member-info { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; }
+    .member-card:hover { border-color: var(--line-strong); }
+    .member-info { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
     .member-avatar {
-      width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
-      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem;
+      width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.86rem;
       flex-shrink: 0;
     }
-    .member-avatar.lead { background: var(--danger-soft); color: var(--danger); }
     .member-details { min-width: 0; }
-    .member-name { font-weight: 800; font-size: 0.95rem; color: var(--text); display: block; }
-    .member-id { font-family: var(--mono); font-size: 0.76rem; color: var(--text-2); }
-    .member-division { font-size: 0.72rem; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .member-name { font-weight: 800; font-size: 0.92rem; color: var(--text); display: block; }
+    .member-id { font-family: var(--mono); font-size: 0.74rem; color: var(--text-2); }
+    .member-division { font-size: 0.7rem; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
     .member-actions { display: flex; gap: 10px; flex-shrink: 0; }
-    .mini { padding: 8px 16px; border-radius: 11px; border: 1px solid var(--line-strong); background: rgba(255,255,255,0.03); color: var(--text); font-size: 0.82rem; font-weight: 800; }
-    .mini:hover { border-color: var(--accent); color: var(--accent-2); }
-    .mini.primary { background: var(--grad-accent); color: #fff; border-color: var(--accent); box-shadow: 0 10px 20px var(--accent-glow); }
-    .mini.primary:hover { filter: brightness(1.06); }
+    .mini { padding: 7px 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(255,255,255,0.03); color: var(--text); font-size: 0.8rem; font-weight: 800; }
+    .mini:hover { border-color: var(--accent); color: var(--accent); }
+    .mini.primary { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 10px 20px var(--accent-glow); }
+    .mini.primary:hover { background: #ff8a5c; }
     .mini.empty { opacity: 0.5; cursor: not-allowed; }
 
-    .empty { text-align: center; padding: 56px 20px; color: var(--muted); }
-    .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
-    .empty h3 { font-size: 1.1rem; color: var(--text); margin-bottom: 8px; }
-    .empty p { font-size: 0.92rem; }
+    .empty { text-align: center; padding: 52px 20px; color: var(--muted); }
+    .empty h3 { font-size: 1.05rem; color: var(--text); margin-bottom: 8px; }
+    .empty p { font-size: 0.9rem; }
 
     .toast {
-      position: fixed; left: 50%; bottom: 26px; z-index: 10000; transform: translateX(-50%) translateY(12px);
-      max-width: min(500px, calc(100vw - 36px)); padding: 14px 22px; background: var(--panel);
-      border: 1px solid var(--line-strong); border-left: 6px solid var(--accent); border-radius: 14px;
-      box-shadow: var(--shadow); font-size: 0.96rem; font-weight: 800; opacity: 0; pointer-events: none;
-      transition: opacity 0.2s, transform 0.3s cubic-bezier(0.22,1,0.36,1);
+      position: fixed; left: 50%; bottom: 24px; z-index: 10000; transform: translateX(-50%) translateY(10px);
+      max-width: min(480px, calc(100vw - 32px)); padding: 13px 20px; background: var(--panel);
+      border: 1px solid var(--line-strong); border-left: 5px solid var(--accent); border-radius: 12px;
+      box-shadow: var(--shadow); font-size: 0.92rem; font-weight: 800; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s, transform 0.25s;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .toast.ok { border-left-color: var(--emerald); }
     .toast.bad { border-left-color: var(--danger); }
 
     @media (max-width: 640px) {
-      .app { padding: 0 16px 100px; }
-      .dash-top-inner { padding: 12px 16px; }
-      .create-card { padding: 24px; }
+      .app { padding: 0 16px 110px; }
+      .dash-top-inner { padding: 10px 16px; }
+      .create-card { padding: 22px; }
     }
   </style>
 </head>
 <body>
-  <div class="bg-wrap">
-    <div class="glow g1"></div>
-    <div class="glow g2"></div>
-    <div class="glow g3"></div>
-    <div class="mesh"></div>
-  </div>
+  <div class="bg-wrap"><div class="mesh"></div></div>
   <div class="toast" id="toast" aria-live="polite" aria-atomic="true"></div>
 
   <div class="app">
@@ -240,11 +209,10 @@
     <div class="page-header">
       <div class="page-eyebrow">MK-I · Task assignment (Lead / Admin)</div>
       <h1 class="page-title">Assign a task</h1>
-      <p class="page-sub">Create an assignment and send it to a specific member or your whole division.</p>
+      <p class="page-sub">Create an assignment and send it to a member of your division.</p>
       <div class="mode-chip" id="modeChip"><span class="cloud-dot" id="modeDot"></span><span id="modeLabel">Loading…</span></div>
     </div>
 
-    <!-- Create task form -->
     <div class="create-card">
       <h3><span class="dot"></span>Create new assignment</h3>
       <form class="d-form" id="assignForm">
@@ -260,19 +228,16 @@
       </form>
     </div>
 
-    <!-- Members list -->
     <div class="members-section">
       <div class="section-head">
         <div class="section-title"><span class="dot"></span>Division members</div>
       </div>
-      <div id="membersList"><div class="empty"><div class="empty-icon">👥</div><h3>Loading members…</h3><p>Member list will appear here.</p></div></div>
+      <div id="membersList"><div class="empty"><h3>Loading members…</h3><p>Member list will appear here.</p></div></div>
     </div>
   </div>
 
   <script>
-    /* ============ GTDC Assign Task — Lead / Admin page ============
-     * Only leads and admins can access this page.
-     * ============ */
+    /* ============ GTDC Assign Task — Lead / Admin page ============ */
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => [...r.querySelectorAll(s)];
     const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -280,7 +245,6 @@
     const daysUntil = d => Math.ceil((new Date(d) - Date.now()) / 86400000);
     const DIVISIONS = ['Performance Cycle','Compressor and Intake','Electrical Generator and Power System','Combustor Design','Turbine and Exhaust Nozzle','CFD Aerodynamic Analysis','Structural & Rotordynamics','Materials & Thermal Management','Systems Engineering','Controls and Instrumentation','CAD, Integration & Manufacturing','Manufacturing'];
     const divisionLabel = d => d === 'all' ? 'Club-wide (all 12 divisions)' : `${String(d).padStart(2,'0')} · ${DIVISIONS[Number(d)-1] || '?'}`;
-    const toIso = local => local ? new Date(local).toISOString() : null;
 
     const toast = $('#toast'); let tTimer;
     function showToast(msg, kind = '') { toast.textContent = msg; toast.className = 'toast show ' + kind; clearTimeout(tTimer); tTimer = setTimeout(() => toast.classList.remove('show'), 2600); }
@@ -302,7 +266,7 @@
         cloud.client.auth.onAuthStateChange((ev, sess) => { if (!sess) { cloud.member = null; window.location.href = 'login.html'; } else refreshMember(); });
         const { data: { session } } = await cloud.client.auth.getSession();
         if (session) await refreshMember();
-        setMode(true, 'Cloud mode (Supabase)');
+        setMode(true, 'Cloud mode');
         return true;
       } catch (e) { console.error('Supabase init failed', e); setMode(false, 'Local mode'); return false; }
     }
@@ -327,10 +291,9 @@
     }
     const canPublish = m => m && (m.isAdmin || m.isLead);
 
-    const LOCAL = 'gtdc-portal-v5';
+    const LOCAL = 'gtdc-portal-v6';
     function readLocal() { try { const p = JSON.parse(localStorage.getItem(LOCAL)); if (p) return p; } catch {} return { members: {}, session: null, assignments: [], meetings: [], files: [], completions: {}, submissions: {}, rsvps: {} }; }
 
-    /* ---- Access control: only leads/admins ---- */
     const logoutBtn = $('#logoutBtn');
     logoutBtn.addEventListener('click', async () => {
       if (cloud.ready && cloud.client) { try { await cloud.client.auth.signOut(); } catch {} }
@@ -343,9 +306,9 @@
     });
 
     async function guard() {
-      const m = currentMember() || ((await readLocal()).session && (await readLocal()).members[(await readLocal()).session]) || null;
-      if (!m) { window.location.href = 'login.html'; return; }
-      if (!canPublish(m)) { showToast('Only division leads and officers can assign tasks.', 'bad'); window.location.href = 'dashboard.html'; return; }
+      const m = currentMember();
+      if (!m) { window.location.href = 'login.html'; return null; }
+      if (!canPublish(m)) { showToast('Only division leads and officers can assign tasks.', 'bad'); window.location.href = 'dashboard.html'; return null; }
       $('#dashAvatar').textContent = (m.name || 'LA').slice(0, 2).toUpperCase();
       $('#dashName').textContent = m.name || 'Lead / Admin';
       $('#dashUserid').textContent = `@${m.userid}`;
@@ -356,33 +319,30 @@
       return m;
     }
 
-    let members = [], assignments = [];
+    let members = [];
     async function loadData() {
       const m = currentMember();
       try {
         if (cloud.ready && cloud.client) {
-          const [{ data: profs }, { data: as }] = await Promise.all([
-            cloud.client.from('profiles').select('id, userid, name, division, is_admin, is_lead'),
-            cloud.client.from('assignments').select('*').order('due_at', { ascending: true })
+          const [{ data: profs }] = await Promise.all([
+            cloud.client.from('profiles').select('id, userid, name, division, is_admin, is_lead')
           ]);
           members = (profs || []).map(p => ({ id: p.id, userid: p.userid, name: p.name, division: p.division, isAdmin: !!p.is_admin, isLead: !!p.is_lead }));
-          assignments = (as || []).filter(r => r.division === 'all' || String(r.division) === String(m.division) || canPublish(m));
         } else {
           const db = readLocal();
           members = Object.values(db.members).filter(mm => mm.userid !== m.userid);
-          assignments = db.assignments.filter(a => a.division === 'all' || String(a.division) === String(m.division) || canPublish(m));
         }
-      } catch (e) { console.error('Load failed', e); members = []; assignments = []; showToast('Could not load members.', 'bad'); }
+      } catch (e) { console.error('Load failed', e); members = []; showToast('Could not load members.', 'bad'); }
       renderMembers();
       renderMemberSelect();
     }
 
     function renderMembers() {
       const list = $('#membersList');
-      if (!members.length) { list.innerHTML = '<div class="empty"><div class="empty-icon">👥</div><h3>No members found</h3><p>No other members in your division.</p></div>'; return; }
+      if (!members.length) { list.innerHTML = '<div class="empty"><h3>No members found</h3><p>No other members in your division.</p></div>'; return; }
       list.innerHTML = members.map(m => `<div class="member-card">
         <div class="member-info">
-          <div class="member-avatar ${m.isAdmin || m.isLead ? 'lead' : ''}">${(m.name || '?').slice(0, 2).toUpperCase()}</div>
+          <div class="member-avatar">${(m.name || '?').slice(0, 2).toUpperCase()}</div>
           <div class="member-details">
             <span class="member-name">${esc(m.name)}</span>
             <span class="member-id">@${esc(m.userid)}</span>
@@ -408,7 +368,6 @@
       divSel.innerHTML = '<option value="all">Club-wide (all 12 divisions)</option>' + DIVISIONS.map((n, i) => `<option value="${i + 1}">${divisionLabel(String(i + 1))}</option>`).join('');
     }
 
-    /* Assign task form */
     document.getElementById('assignForm').onsubmit = async (e) => {
       e.preventDefault();
       const btn = e.querySelector('button[type="submit"]');
@@ -424,12 +383,12 @@
       try {
         if (cloud.ready && cloud.client) {
           const { error } = await cloud.client.from('assignments').insert({
-            title, body: desc, division, domains: [division], due_date: toIso(due), created_by: m.id, assigned_to: memberId
+            title, body: desc, division, domains: [division], due_date: new Date(due).toISOString(), created_by: m.id, assigned_to: memberId
           });
           if (error) throw error;
         } else {
           const db = readLocal();
-          db.assignments.unshift({ id: `loc-${Date.now()}`, title, body: desc, division, domains: [division], due_date: toIso(due), author: m.name, assigned_to: memberId, created_at: new Date().toISOString() });
+          db.assignments.unshift({ id: `loc-${Date.now()}`, title, body: desc, division, domains: [division], due_date: new Date(due).toISOString(), author: m.name, assigned_to: memberId, created_at: new Date().toISOString() });
           try { localStorage.setItem(LOCAL, JSON.stringify(db)); } catch {}
         }
         showToast('Task assigned successfully.', 'ok');
@@ -438,7 +397,7 @@
       finally { btn.textContent = orig; btn.disabled = false; }
     };
 
-    guard().then(() => { loadData(); setMode(cloud.ready, cloud.ready ? 'Cloud mode (Supabase)' : 'Local mode'); });
+    guard().then(() => { loadData(); setMode(cloud.ready, cloud.ready ? 'Cloud mode' : 'Local mode'); });
   </script>
 </body>
 </html>
