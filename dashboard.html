@@ -386,8 +386,24 @@
     const visibleTo = (m, div) => div === 'all' || String(div) === String(m?.division) || canPublish(m);
 
     const LOCAL = 'gtdc-portal-v6';
+    const DEMO_MEMBERS = {
+      demo_pilot: { id: 'local-demo-1', userid: 'demo_pilot', name: 'Demo Pilot', division: '1', avatar: '#ff6b35', isAdmin: false, isLead: false, joined: new Date().toISOString() },
+      lead_thermal: { id: 'local-demo-2', userid: 'lead_thermal', name: 'Arjun Reddy', division: '8', avatar: '#ff6b35', isAdmin: false, isLead: true, joined: new Date().toISOString() },
+      officer_1: { id: 'local-demo-3', userid: 'officer_1', name: 'Sarah Chen', division: '1', avatar: '#ef4444', isAdmin: true, isLead: false, joined: new Date().toISOString() },
+      member_cfd: { id: 'local-demo-4', userid: 'member_cfd', name: 'Kiran Varma', division: '6', avatar: '#ff6b35', isAdmin: false, isLead: false, joined: new Date().toISOString() },
+      member_struct: { id: 'local-demo-5', userid: 'member_struct', name: 'Meera Iyer', division: '7', avatar: '#ff6b35', isAdmin: false, isLead: false, joined: new Date().toISOString() }
+    };
     function readLocal() { try { const p = JSON.parse(localStorage.getItem(LOCAL)); if (p) return p; } catch {} return { members: {}, session: null, assignments: [], meetings: [], files: [], completions: {}, submissions: {}, rsvps: {} }; }
+    function writeLocal(db) { try { localStorage.setItem(LOCAL, JSON.stringify(db)); } catch {} }
     function currentLocalMember() { const db = readLocal(); return (db.session && db.members[db.session]) || null; }
+    function ensureLocalMembers() {
+      const db = readLocal();
+      let changed = false;
+      for (const [k, v] of Object.entries(DEMO_MEMBERS)) {
+        if (!db.members[k]) { db.members[k] = v; changed = true; }
+      }
+      if (changed) writeLocal(db);
+    }
 
     const logoutBtn = $('#logoutBtn');
     const leadBtn = $('#leadBtn');
@@ -416,7 +432,16 @@
           meetings = (ms || []).filter(r => visibleTo(m, r.division));
           submissions = {}; (subs || []).forEach(s => { submissions[s.assignment_id] = s; });
         } else {
+          ensureLocalMembers();
           const db = readLocal(); const lm = currentLocalMember();
+          if (!db.assignments.length) {
+            const now = Date.now();
+            db.assignments = [
+              { id: 'a1', title: 'Combustor CFD — mesh independence study', division: 'all', body: 'Run the baseline case at 1.6M / 3.1M cells. Report pressure loss and exit pattern factor.', due_date: new Date(now + 6 * 86400000).toISOString(), author: 'Faculty mentor' },
+              { id: 'a2', title: 'Rotor Campbell diagram refresh', division: '8', body: 'Add measured bearing stiffness and re-check 1T margin at 85k RPM.', due_date: new Date(now + 13 * 86400000).toISOString(), author: 'Division 08 lead' }
+            ];
+            writeLocal(db);
+          }
           assignments = db.assignments.filter(a => visibleTo({ division: lm.division }, a.division)).map(a => ({ ...a, author: a.author || 'Officer' }));
           meetings = db.meetings.filter(mm => visibleTo({ division: lm.division }, mm.division));
           submissions = db.submissions || {};
@@ -499,7 +524,7 @@
         } else {
           const db = readLocal();
           db.submissions[assignmentId] = { member_id: m.userid, note, file_url: files || null, submitted_at: new Date().toISOString() };
-          try { localStorage.setItem(LOCAL, JSON.stringify(db)); } catch {}
+          writeLocal(db);
         }
         showToast('Work submitted successfully.', 'ok');
         e.target.reset(); renderDashboard();
