@@ -515,7 +515,6 @@
         tab.classList.add('active');
         const id = 'panel-' + tab.id.replace('nav', '').toLowerCase();
         $(`#${id}`).hidden = false;
-        if (tab.id === 'navMembers') renderMembers();
       });
     });
 
