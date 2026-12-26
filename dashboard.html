@@ -318,6 +318,7 @@
           <div class="dash-avatar" id="dashAvatar">GT</div>
           <div class="dash-identity"><strong id="dashName">Member</strong><small id="dashUserid">@member</small></div>
           <span class="dash-chip" id="dashChip">Member</span>
+          <a href="assign-task.html" class="btn-lead" id="leadBtn" hidden>Assign Task →</a>
           <button class="btn-logout" id="logoutBtn" type="button">Sign out</button>
           <div class="status-pill bad" id="modeChip" title="Sync status">
             <span class="status-dot bad" id="modeDot"></span>
@@ -332,6 +333,7 @@
       <button class="nav-tab active" id="navOverview">Overview</button>
       <button class="nav-tab" id="navAssignments">Assignments</button>
       <button class="nav-tab" id="navMeetings">Meetings</button>
+      <button class="nav-tab" id="navAssignTask" hidden>Assign Task</button>
     </nav>
 
     <div class="dash-header">
@@ -542,6 +544,7 @@
 
     /* ---- auth ---- */
     const logoutBtn = $('#logoutBtn');
+    const leadBtn = $('#leadBtn');
     logoutBtn.addEventListener('click', async () => {
       if (cloud.ready && cloud.client) { try { await cloud.client.auth.signOut(); } catch {} }
       cloud.member = null;
@@ -605,7 +608,7 @@
       $('#popDivision').textContent = divisionLabel(m.division);
       $('#popRole').textContent = m.isAdmin ? 'Officer' : m.isLead ? 'Division lead' : 'Member';
 
-      loadAll().then(renderStats).then(renderAssignments).then(renderUpcoming).then(renderSubmitSelect).then(renderMembers);
+      if (canPublish(m)) { leadBtn.hidden = false; $('#navAssignTask').hidden = false; }
       loadAll().then(renderStats).then(renderAssignments).then(renderUpcoming).then(renderSubmitSelect);
     }
     function renderStats() {
@@ -657,27 +660,6 @@
         $('#submitForm').querySelector('button[type="submit"]').disabled = true;
       }
     }
-    function renderMembers() {
-      const list = $('#membersList');
-      const m = currentMember();
-      const db = readLocal();
-      const divisionMembers = Object.values(db.members).filter(mm => mm.userid !== m.userid && (String(mm.division) === String(m.division) || canPublish(m)));
-      if (!divisionMembers.length) {
-        const localMode = !cloud.ready;
-        list.innerHTML = `<div class="item empty">
-          <div style="font-size:28px;margin-bottom:10px;opacity:0.5">${localMode ? '☁' : '👥'}</div>
-          <h3>${localMode ? 'You\'re in Local mode' : 'No division members found'}</h3>
-          <p>${localMode ? 'Member roster requires a cloud connection.' : 'No other members in your division yet.'}</p>
-          ${localMode ? '<button class="mini" onclick="location.reload()">Reconnect cloud</button>' : ''}
-        </div>`;
-        return;
-      }
-      list.innerHTML = divisionMembers.map(mm => `<div class="item">
-        <div class="item-top"><span class="item-title">${esc(mm.name)}</span><span class="item-tags">${divisionLabel(mm.division)} ${mm.isAdmin ? '<span class="tag hot">Officer</span>' : mm.isLead ? '<span class="tag ok">Lead</span>' : ''}</span></div>
-        <div class="item-meta"><span>@${esc(mm.userid)}</span></div>
-      </div>`).join('');
-    }
-
     /* ---- link chips ---- */
     let links = [];
     const linkChipRow = $('#linkChipRow');
