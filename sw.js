@@ -1,6 +1,6 @@
 /* GTDC MK-I service worker — app shell caching for offline + install
-   Cache v10 — clean obsidian redesign */
-const CACHE = 'gtdc-mk1-v10';
+   Cache v13 — background canvas + layout + file upload (dashboard.html) */
+const CACHE = 'gtdc-mk1-v13';
 const SHELL = [
   './',
   './index.html',
