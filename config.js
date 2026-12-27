@@ -7,5 +7,5 @@ window.GTDC_CONFIG = {
 
   /* Deploy drive/Code.gs as a Google Apps Script web app, then paste its /exec
      URL here. Leave blank to keep Drive uploads safely disabled until setup. */
-  driveApiUrl: ''
+  driveApiUrl: 'https://script.google.com/macros/s/AKfycbzhTdJesXxINZHB1CmRQvIt-MsUZR6geb_PB3TvsRXP5aOrQsPhvBxg2kblyM-e5V6d/exec',
 };

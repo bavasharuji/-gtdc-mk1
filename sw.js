@@ -1,6 +1,6 @@
 /* GTDC MK-I service worker — app shell caching for offline + install
-   Cache v17 — domain ownership, @mention owners, submission rules, clean file naming */
-const CACHE = 'gtdc-mk1-v17';
+   Cache v18 — wire up Drive web app URL + ownership features */
+const CACHE = 'gtdc-mk1-v18';
 const SHELL = [
   './',
   './index.html',
