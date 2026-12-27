@@ -901,7 +901,80 @@
         submitEmpty.hidden = true;
         submitForm.hidden = false;
         $('#sAssign').disabled = false; $('#sNote').disabled = false; $('#sFiles').disabled = false;
+        $('#sAssign').onchange = async () => {
+          currentAssignment = null;
+          await loadAssignmentMeta($('#sAssign').value);
+          await renderSubmitFormUI();
+        };
       }
+    }
+
+    /* ---- assignment ownership & submission rules ---- */
+    async function loadAssignmentMeta(assignmentId) {
+      if (!cloud.ready || !cloud.client || !assignmentId) { currentAssignment = null; return; }
+      try {
+        const { data: a, error } = await cloud.client.from('assignments').select('id, submission_mode, owner_handles, owner_ids, status, version, division, title').eq('id', assignmentId).single();
+        if (error || !a) { currentAssignment = null; return; }
+        currentAssignment = {
+          id: a.id,
+          submission_mode: a.submission_mode || 'single',
+          owner_handles: a.owner_handles || [],
+          owner_ids: a.owner_ids || [],
+          status: a.status || 'open',
+          version: a.version || 0,
+          division: a.division,
+          title: a.title
+        };
+      } catch (e) { console.error('Load assignment meta failed', e); currentAssignment = null; }
+    }
+
+    function canUpload() {
+      const m = currentMember() || currentLocalMember();
+      if (!m || !currentAssignment) return { ok: false, reason: '' };
+      // Leads/admins can always upload (they own the review flow)
+      if (m.isAdmin || m.isLead) return { ok: true, reason: 'lead' };
+      const mode = currentAssignment.submission_mode || 'single';
+      const owners = currentAssignment.owner_handles || [];
+      const myHandle = m.userid;
+      if (mode === 'single') {
+        if (owners.length && !owners.includes(myHandle)) return { ok: false, reason: 'view-only' };
+        if (!owners.length) {
+          // no owners tagged -> any division member can upload, but locked after first submission
+          if (currentAssignment.status === 'submitted' && currentAssignment.version > 0) {
+            // only the original uploader or lead can re-upload; we don't track uploader here, allow re-upload but version it
+            return { ok: true, reason: 'version' };
+          }
+          return { ok: true, reason: 'member' };
+        }
+        return { ok: true, reason: 'owner' };
+      }
+      // individual mode: each target member uploads their own
+      return { ok: true, reason: 'member' };
+    }
+
+    async function renderSubmitFormUI() {
+      const submitForm = $('#submitForm');
+      const submitStatus = $('#submitStatus');
+      const submitCardHead = $('#submitCardHead');
+      const m = currentMember() || currentLocalMember();
+      if (!submitForm) return;
+      const upload = canUpload();
+      // Default: show form, hide status
+      submitForm.hidden = false;
+      if (submitStatus) submitStatus.hidden = true;
+      if (!upload.ok) {
+        submitForm.hidden = true;
+        if (submitStatus) {
+          submitStatus.hidden = false;
+          submitStatus.textContent = upload.reason === 'view-only'
+            ? `Owner: ${(currentAssignment.owner_handles || []).map(h => '@' + esc(h)).join(', ')} · View only`
+            : 'Submitted · awaiting lead review';
+          submitStatus.className = 'd-status bad';
+        }
+        return;
+      }
+      // Eligible to upload
+      if (submitStatus) submitStatus.hidden = true;
     }
     /* ---- file upload (Submit your work) ---- */
     const MAX_FILE_SIZE_MB = 20;
@@ -912,6 +985,10 @@
     const fileQueue = $('#fileQueue');
     const fileError = $('#fileError');
     const sFiles = $('#sFiles');
+
+    /* ---- assignment ownership state (submit form) ---- */
+    let currentAssignment = null; // {id, submission_mode, owner_handles, owner_ids, status, version, division}
+    const submitStatus = $('#submitStatus');
 
     function fmtFileSize(bytes) {
       if (bytes < 1024) return bytes + ' B';
@@ -986,17 +1063,28 @@
       const m = currentMember() || currentLocalMember();
       if (!assignmentId || !note) { dStatus('submitStatus', 'Assignment and submission notes are required.', false); btn.textContent = orig; btn.disabled = false; return; }
       if (!m) { dStatus('submitStatus', 'No active session.', false); btn.textContent = orig; btn.disabled = false; return; }
+      // Ownership / submission-rule gate
+      const upload = canUpload();
+      if (!upload.ok) {
+        dStatus('submitStatus', upload.reason === 'view-only' ? 'View only — you are not an assigned owner.' : 'Submission locked — awaiting lead review.', false);
+        btn.textContent = orig; btn.disabled = false; return;
+      }
       if (cloud.ready && cloud.client && selectedFiles.length === 0) {
         dStatus('submitStatus', 'Please attach at least one file (document_id is required by the submissions table).', false);
         btn.textContent = orig; btn.disabled = false; return;
       }
       try {
         let documentId = null;
+        let nextVersion = (currentAssignment && currentAssignment.version) ? currentAssignment.version + 1 : 1;
         if (cloud.ready && cloud.client && selectedFiles.length) {
           btn.textContent = 'Uploading…';
-          // Upload each file to Supabase Storage; use the first file as the submission document.
+          // Upload each file to Supabase Storage with clean, predictable path naming:
+          // <division_code>/<task_id>/<DIV>-<TASK_ID>-<@handle>-v<version>-<safe_filename>
           for (const f of selectedFiles) {
-            const storageKey = keyFor(m.id, assignmentId, f.name);
+            const divisionCode = (currentAssignment && currentAssignment.division) ? String(currentAssignment.division).padStart(2, '0') : '00';
+            const taskId = assignmentId.replace(/-/g, '');
+            const handle = (m.userid || 'member').replace(/[^a-zA-Z0-9._-]/g, '_');
+            const storageKey = `${divisionCode}/${taskId}/${divisionCode}-${taskId}-${handle}-v${nextVersion}-${safeName(f.name)}`;
             const { error: upError } = await cloud.client.storage
               .from(SUBMISSIONS_BUCKET)
               .upload(storageKey, f, { contentType: f.type || 'application/octet-stream', upsert: false });
@@ -1005,11 +1093,11 @@
             const docPayload = {
               owner_id: m.id,
               assignment_id: assignmentId,
-              file_name: safeName(f.name),
+              file_name: `${divisionCode}-${taskId}-${handle}-v${nextVersion}-${safeName(f.name)}`,
               drive_url: pub.publicUrl,
               mime_type: f.type || 'application/octet-stream',
               size_bytes: f.size,
-              folder_path: '',
+              folder_path: `${divisionCode}/${taskId}`,
               category: 'assignment',
               division: m.division || '1'
             };
@@ -1020,12 +1108,15 @@
         }
         if (cloud.ready && cloud.client) {
           const { error } = await cloud.client.from('assignment_submissions').upsert({
-            assignment_id: assignmentId, member_id: m.id, document_id: documentId, notes: note, submitted_at: new Date().toISOString()
+            assignment_id: assignmentId, member_id: m.id, document_id: documentId, notes: note, submitted_at: new Date().toISOString(),
+            version: nextVersion, status: 'submitted'
           });
           if (error) throw error;
+          // Bump assignment version on new submission
+          try { await cloud.client.from('assignments').update({ version: nextVersion, status: 'submitted' }).eq('id', assignmentId); } catch {}
         } else {
           const db = readLocal();
-          db.submissions[assignmentId] = { member_id: m.userid, note, document_id: documentId, submitted_at: new Date().toISOString() };
+          db.submissions[assignmentId] = { member_id: m.userid, note, document_id: documentId, submitted_at: new Date().toISOString(), version: nextVersion, status: 'submitted' };
           writeLocal(db);
         }
         selectedFiles = [];

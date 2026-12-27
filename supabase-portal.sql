@@ -336,3 +336,67 @@ create policy "members delete own rsvp" on public.meeting_rsvps
   for delete to authenticated using (auth.uid() = user_id);
 
 grant select, insert, update, delete on public.meeting_rsvps to authenticated;
+
+-- ============================================================================
+# Domain task ownership, @mention owners, submission rules & lead approval
+-- ============================================================================
+
+-- Assignments: submission rule + tagged owners + lifecycle status + version
+alter table if exists public.assignments
+  add column if not exists submission_mode text not null default 'single'
+    check (submission_mode in ('single', 'individual')),
+  add column if not exists owner_handles text[] not null default '{}',
+  add column if not exists owner_ids uuid[] not null default '{}',
+  add column if not exists status text not null default 'open'
+    check (status in ('open', 'submitted', 'closed')),
+  add column if not exists version int not null default 0;
+
+-- Assignment submissions: per-upload versioning + review status
+alter table if exists public.assignment_submissions
+  add column if not exists version int not null default 1,
+  add column if not exists status text not null default 'submitted'
+    check (status in ('submitted', 'approved', 'revision_requested'));
+
+-- Indexes for owner lookups
+create index if not exists assignments_owner_ids_idx on public.assignments using gin (owner_ids);
+create index if not exists assignment_submissions_status_idx on public.assignment_submissions(status);
+
+-- RLS: leads/admins can update submission_mode, owners, status, version on their division
+drop policy if exists "leads manage assignment lifecycle" on public.assignments;
+create policy "leads manage assignment lifecycle" on public.assignments
+  for update to authenticated
+  using (public.portal_can_manage_division(division))
+  with check (public.portal_can_manage_division(division));
+
+-- RLS: members can insert their own submission; leads/admins can update any submission on their division
+drop policy if exists "members submit own assignments v2" on public.assignment_submissions;
+create policy "members submit own assignments v2" on public.assignment_submissions
+  for insert to authenticated
+  with check (
+    member_id = auth.uid()
+    and exists (
+      select 1 from public.assignments a
+      where a.id = assignment_id
+        and (a.division is null or a.division = public.portal_member_division())
+    )
+  );
+
+drop policy if exists "leads manage submissions" on public.assignment_submissions;
+create policy "leads manage submissions" on public.assignment_submissions
+  for update to authenticated
+  using (
+    exists (
+      select 1 from public.assignments a
+      where a.id = assignment_id
+        and public.portal_can_manage_division(a.division)
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.assignments a
+      where a.id = assignment_id
+        and public.portal_can_manage_division(a.division)
+    )
+  );
+
+grant select, insert, update, delete on public.assignment_submissions to authenticated;

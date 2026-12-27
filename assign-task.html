@@ -200,14 +200,69 @@
     .field select option { background: var(--surface); color: var(--text); }
 
     /* 2-column desktop row, 1-column mobile */
-    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 640px) { .field-row { grid-template-columns: 1fr; } }
+    .field-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 768px) { .field-row { grid-template-columns: 1fr; } }
+
+    /* dropdown clip fix: give long division names room + ellipsis before chevron */
+    .field-row .field select {
+      font-size: 13.5px;
+      padding-right: 34px;
+    }
+    .field-row .field select option {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
     .confirm {
       margin-top: 18px; padding: 12px 16px; border-radius: 10px;
       background: rgba(255,255,255,0.03); border: 1px solid var(--line);
       color: var(--text-2); font-size: 0.86rem; font-weight: 800; text-align: center;
     }
+
+    /* ===== Owners @mention field (Task only) ===== */
+    .owner-wrap { position: relative; }
+    .owner-chips {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;
+    }
+    .owner-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--line);
+      border-radius: 999px; padding: 4px 10px; font-size: 12.5px; color: var(--text-2);
+    }
+    .owner-chip .owner-remove {
+      background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1;
+    }
+    .owner-chip .owner-remove:hover { color: var(--accent); }
+    .owner-autocomplete {
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+      background: var(--panel); border: 1px solid var(--line-strong); border-radius: 8px;
+      box-shadow: var(--shadow); z-index: 50; max-height: 240px; overflow-y: auto;
+      display: none;
+    }
+    .owner-autocomplete.open { display: block; }
+    .owner-option {
+      display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+      font-size: 13px; color: var(--text); cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .owner-option:last-child { border-bottom: 0; }
+    .owner-option:hover, .owner-option.highlighted { background: rgba(255,107,53,0.06); color: var(--text); }
+    .owner-option .handle { color: var(--text-2); font-family: var(--mono); font-size: 12px; margin-left: auto; }
+
+    /* Submission rule segmented toggle (Task only) */
+    .submission-rule { display: flex; gap: 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); padding: 4px; margin-top: 6px; }
+    .submission-rule button {
+      flex: 1; border: none; border-radius: 8px; background: transparent;
+      color: var(--text-2); font-size: 12.5px; font-weight: 800; padding: 8px 4px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .submission-rule button.active { background: var(--accent); color: #fff; box-shadow: 0 8px 20px var(--accent-glow); }
+    .submission-rule button:hover:not(.active) { background: rgba(255,255,255,0.03); }
+    .rule-helper { margin-top: 6px; font-size: 12px; color: var(--text-2); }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 10px;
@@ -305,6 +360,17 @@
           <div class="field"><label>Assign to</label><select id="tTarget" name="target" required><option value="all">Entire club (all divisions)</option></select></div>
           <div class="field"><label>Deadline (IST)</label><input id="tDue" name="dueAt" type="datetime-local" required></div>
         </div>
+        <div class="field owner-wrap">
+          <label for="tOwners">Owners (optional)</label>
+          <input id="tOwners" name="owners" type="text" placeholder="Type @ to tag owners, or leave blank for whole domain">
+          <div class="owner-chips" id="ownerChips"></div>
+          <div class="owner-autocomplete" id="ownerAutocomplete"></div>
+        </div>
+        <div class="submission-rule">
+          <button type="button" class="rule-btn" id="ruleSingle" data-mode="single" active>Single submission for domain</button>
+          <button type="button" class="rule-btn" id="ruleIndividual" data-mode="individual">Individual submissions</button>
+        </div>
+        <div class="rule-helper" id="ruleHelper">Only tagged owners (or division lead) upload. One deliverable per task.</div>
         <p class="d-status bad" id="taskStatus" style="margin-top:6px"></p>
         <div class="form-footer">
           <button type="button" class="btn btn-ghost" onclick="clearTaskForm()">Clear</button>
@@ -484,6 +550,98 @@
       sel.innerHTML = html;
     }
 
+    /* ---- owners @mention state (Task only) ---- */
+    let ownerHandles = [];   // array of {handle, id}
+    let divisionMembers = []; // array of {id, userid, name, division} for @mention autocomplete
+    const ownerInput = $('#tOwners');
+    const ownerChips = $('#ownerChips');
+    const ownerAuto = $('#ownerAutocomplete');
+    let ownerHighlightIdx = -1;
+
+    function renderOwnerChips() {
+      if (!ownerChips) return;
+      ownerChips.innerHTML = ownerHandles.map((o, i) => `
+        <span class="owner-chip">
+          @${esc(o.handle)}
+          <button class="owner-remove" type="button" onclick="removeOwner(${i})" aria-label="Remove ${esc(o.handle)}">×</button>
+        </span>`).join('');
+    }
+    window.removeOwner = (i) => { ownerHandles.splice(i, 1); renderOwnerChips(); syncOwnerTargets(); };
+
+    function syncOwnerTargets() {
+      // Keep the hidden owner_ids/owner_handles form fields in sync if present.
+      // We store via data attributes on the form for submitTaskForm to read.
+      $('#formTask').dataset.ownerHandles = JSON.stringify(ownerHandles.map(o => o.handle));
+      $('#formTask').dataset.ownerIds = JSON.stringify(ownerHandles.map(o => o.id));
+    }
+
+    function ownerAutocompleteMatches(text, division) {
+      if (!text.startsWith('@')) return [];
+      const q = text.slice(1).toLowerCase();
+      if (!q) return divisionMembers.slice(0, 8);
+      return divisionMembers.filter(o => o.handle.toLowerCase().includes(q) || o.name.toLowerCase().includes(q)).slice(0, 8);
+    }
+
+    function renderOwnerAutocomplete(matches) {
+      if (!ownerAuto || !ownerInput) return;
+      if (!matches.length) { ownerAuto.classList.remove('open'); return; }
+      ownerAuto.innerHTML = matches.map((o, i) => `
+        <div class="owner-option${i === ownerHighlightIdx ? ' highlighted' : ''}" onclick="selectOwner(${i})">
+          <span>${esc(o.name)}</span>
+          <span class="handle">@${esc(o.handle)}</span>
+        </div>`).join('');
+      ownerAuto.classList.add('open');
+    }
+    window.selectOwner = (i) => {
+      const matches = ownerAutocompleteMatches(ownerInput.value, $('#tTarget').value);
+      const o = matches[i];
+      if (!o) return;
+      if (!ownerHandles.find(x => x.id === o.id)) ownerHandles.push(o);
+      ownerInput.value = '';
+      ownerAuto.classList.remove('open');
+      renderOwnerChips();
+      syncOwnerTargets();
+    };
+
+    /* ---- submission rule toggle (Task only) ---- */
+    let submissionMode = 'single';
+    const ruleSingle = $('#ruleSingle');
+    const ruleIndividual = $('#ruleIndividual');
+    const ruleHelper = $('#ruleHelper');
+    function setSubmissionMode(mode) {
+      submissionMode = mode;
+      ruleSingle.classList.toggle('active', mode === 'single');
+      ruleIndividual.classList.toggle('active', mode === 'individual');
+      if (ruleHelper) {
+        ruleHelper.textContent = mode === 'single'
+          ? 'Only tagged owners (or division lead) upload. One deliverable per task.'
+          : 'Each assigned member uploads their own separate file.';
+      }
+    }
+    if (ruleSingle) ruleSingle.addEventListener('click', () => setSubmissionMode('single'));
+    if (ruleIndividual) ruleIndividual.addEventListener('click', () => setSubmissionMode('individual'));
+
+    /* ---- owner input wiring ---- */
+    if (ownerInput && ownerAuto) {
+      ownerInput.addEventListener('input', () => {
+        const m = currentMember();
+        const matches = ownerAutocompleteMatches(ownerInput.value, $('#tTarget').value);
+        ownerHighlightIdx = -1;
+        renderOwnerAutocomplete(matches);
+      });
+      ownerInput.addEventListener('keydown', (e) => {
+        const matches = ownerAutocompleteMatches(ownerInput.value, $('#tTarget').value);
+        if (!matches.length) return;
+        if (e.key === 'ArrowDown') { e.preventDefault(); ownerHighlightIdx = Math.min(ownerHighlightIdx + 1, matches.length - 1); renderOwnerAutocomplete(matches); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); ownerHighlightIdx = Math.max(ownerHighlightIdx - 1, 0); renderOwnerAutocomplete(matches); }
+        else if (e.key === 'Enter') { e.preventDefault(); selectOwner(ownerHighlightIdx); }
+        else if (e.key === 'Escape') { ownerAuto.classList.remove('open'); }
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (ownerAuto && !ownerAuto.contains(e.target) && e.target !== ownerInput) ownerAuto.classList.remove('open');
+    });
+
     /* ---- tab switching (Task / Meeting) ---- */
     const tabTask = $('#tabTask'), tabMeeting = $('#tabMeeting');
     const formTask = $('#formTask'), formMeeting = $('#formMeeting');
@@ -498,7 +656,14 @@
     tabTask.addEventListener('click', () => setTab('task'));
     tabMeeting.addEventListener('click', () => setTab('meeting'));
 
-    function clearTaskForm() { $('#formTask').reset(); $('#taskStatus').textContent = ''; renderTargetSelect($('#tTarget'), currentMember()); }
+    function clearTaskForm() {
+      $('#formTask').reset(); $('#taskStatus').textContent = '';
+      renderTargetSelect($('#tTarget'), currentMember());
+      ownerHandles = []; renderOwnerChips(); syncOwnerTargets();
+      if (ownerInput) ownerInput.value = '';
+      if (ownerAuto) ownerAuto.classList.remove('open');
+      setSubmissionMode('single');
+    }
     function clearMeetingForm() { $('#formMeeting').reset(); $('#meetingStatus').textContent = ''; renderTargetSelect($('#mTarget'), currentMember()); }
 
     /* ---- data load for recent list ---- */
@@ -514,6 +679,11 @@
           ]);
           assignments = (as || []).filter(r => r.division === null || r.division === 'all' || r.division === m.division || canPublish(m));
           meetings = (ms || []).filter(r => r.division === null || r.division === 'all' || r.division === m.division || canPublish(m));
+          // Load live member profiles for @mention autocomplete (no hardcoded/demo names)
+          try {
+            const { data: profs } = await cloud.client.from('profiles').select('id, userid, name, division, is_admin, is_lead');
+            divisionMembers = (profs || []).map(p => ({ id: p.id, handle: p.userid, name: p.name, division: String(p.division) }));
+          } catch (e) { console.error('Load members failed', e); divisionMembers = []; }
         } else {
           const db = (() => { try { return JSON.parse(localStorage.getItem('gtdc-portal-v7') || 'null'); } catch { return null; } })() || {};
           assignments = (db.assignments || []).filter(a => a.division === null || a.division === 'all' || a.division === m.division);
@@ -552,14 +722,19 @@
       if (!m || !canPublish(m)) { dStatus('taskStatus', 'Only division leads and officers can create tasks.', false); btn.textContent = orig; btn.disabled = false; return; }
       try {
         const division = target === 'all' ? null : target;
-        const payload = { title, body: desc, division, due_at: toISTUTC(fd.get('dueAt')), created_by: m.id };
+        const payload = {
+          title, body: desc, division, due_at: toISTUTC(fd.get('dueAt')), created_by: m.id,
+          submission_mode: submissionMode,
+          owner_handles: ownerHandles.map(o => o.handle),
+          owner_ids: ownerHandles.map(o => o.id)
+        };
         if (cloud.ready && cloud.client) {
           const { error } = await cloud.client.from('assignments').insert(payload);
           if (error) throw error;
         } else {
           const db = (() => { try { return JSON.parse(localStorage.getItem('gtdc-portal-v7') || 'null'); } catch { return null; } })() || {};
           db.assignments = db.assignments || [];
-          db.assignments.unshift({ id: 'loc-' + Date.now(), title, body: desc, division, due_date: toISTUTC(fd.get('dueAt')), created_by: m.id, created_at: new Date().toISOString() });
+          db.assignments.unshift({ id: 'loc-' + Date.now(), title, body: desc, division, due_date: toISTUTC(fd.get('dueAt')), created_by: m.id, created_at: new Date().toISOString(), submission_mode: submissionMode, owner_handles: ownerHandles.map(o => o.handle), owner_ids: ownerHandles.map(o => o.id), status: 'open', version: 0 });
           try { localStorage.setItem('gtdc-portal-v7', JSON.stringify(db)); } catch {}
         }
         $('#assignConfirm').textContent = `Task assigned to ${divisionLabel(target)}.`;

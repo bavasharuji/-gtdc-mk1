@@ -1,6 +1,6 @@
 /* GTDC MK-I service worker — app shell caching for offline + install
-   Cache v16 — remove overview right rail */
-const CACHE = 'gtdc-mk1-v16';
+   Cache v17 — domain ownership, @mention owners, submission rules, clean file naming */
+const CACHE = 'gtdc-mk1-v17';
 const SHELL = [
   './',
   './index.html',
