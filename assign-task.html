@@ -723,7 +723,7 @@
       try {
         const division = target === 'all' ? null : target;
         const payload = {
-          title, body: desc, division, due_at: toISTUTC(fd.get('dueAt')), created_by: m.id,
+          title, body: desc, division, due_date: toISTUTC(fd.get('dueAt')), created_by: m.id,
           submission_mode: submissionMode,
           owner_handles: ownerHandles.map(o => o.handle),
           owner_ids: ownerHandles.map(o => o.id)
