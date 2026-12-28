@@ -884,9 +884,15 @@
         }
       }
     }
-    function renderSubmitSelect() {
+    async function renderSubmitSelect() {
       const sel = $('#sAssign');
       const m = currentMember() || currentLocalMember();
+      if (cloud.ready && cloud.client) {
+        const { data: as, error } = await cloud.client.from('assignments').select('*').order('due_at', { ascending: true });
+        if (!error) {
+          assignments = (as || []).filter(r => visibleTo(m, r.division));
+        }
+      }
       const openAssigns = assignments.filter(a => !submissions[a.id] && visibleTo(m, a.division)).sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
       sel.innerHTML = '<option value="">Select an assignment</option>' + openAssigns.map(a => `<option value="${esc(a.id)}">${esc(a.title)} · due ${fmtDate(a.due_date)}</option>`).join('');
       const submitEmpty = $('#submitEmpty');
