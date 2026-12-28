@@ -730,7 +730,10 @@
         };
         if (cloud.ready && cloud.client) {
           const { error } = await cloud.client.from('assignments').insert(payload);
-          if (error) throw error;
+          if (error) {
+            console.error('Task create error details:', error);
+            throw new Error(error.message || error.details || JSON.stringify(error));
+          }
         } else {
           const db = (() => { try { return JSON.parse(localStorage.getItem('gtdc-portal-v7') || 'null'); } catch { return null; } })() || {};
           db.assignments = db.assignments || [];
