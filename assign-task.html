@@ -746,7 +746,13 @@
         loadData();
         renderRecent();
         showToast('Task created.', 'ok');
-      finally { btn.textContent = orig; btn.disabled = false; }
+      } catch (err) {
+        console.error('Task create failed', err);
+        dStatus('taskStatus', 'Failed to create task: ' + (err.message || err), false);
+        showToast('Failed to create task.', 'bad');
+      } finally {
+        btn.textContent = orig; btn.disabled = false;
+      }
     }
     async function submitMeetingForm(e) {
       e.preventDefault();
