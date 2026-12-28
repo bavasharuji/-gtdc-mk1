@@ -115,6 +115,26 @@
     .login-box h2 { font-size: clamp(1.75rem, 3vw, 2.1rem); letter-spacing: -0.02em; margin-bottom: 10px; }
     .login-box > p { color: var(--text-2); font-size: 0.98rem; margin-bottom: 26px; }
     .login-form { display: grid; gap: 16px; }
+
+    /* ---- Auth mode toggle (Sign in / Create account) ---- */
+    .auth-mode-toggle {
+      display: flex; gap: 0; border-bottom: 1px solid var(--line-strong);
+      margin-bottom: 24px; border-radius: 10px; background: var(--panel-2);
+    }
+    .mode-tab {
+      flex: 1; border: none; background: transparent;
+      color: var(--text-2); font-size: 0.86rem; font-weight: 800;
+      padding: 12px 0; cursor: pointer; text-transform: uppercase;
+      letter-spacing: 0.06em; transition: color 0.15s, background 0.15s;
+    }
+    .mode-tab:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+    .mode-tab[aria-selected="true"] {
+      color: var(--text); background: var(--accent);
+      box-shadow: 0 6px 16px var(--accent-glow);
+    }
+
+    .auth-form { display: grid; gap: 16px; }
+    .signup-form { display: grid; gap: 16px; }
     .field { display: grid; gap: 8px; }
     .field label { font-size: 0.68rem; font-weight: 800; color: var(--text); letter-spacing: 0.05em; text-transform: uppercase; }
     .field input {
@@ -219,9 +239,15 @@
       <div class="login-box">
         <p class="eyebrow">Secure member access</p>
         <h2 id="loginTitle">Welcome back.</h2>
-        <p>Sign in with your GTDC member account. Your workspace opens after sign-in.</p>
+        <p id="loginSub">Sign in with your GTDC member account. Your workspace opens after sign-in.</p>
 
-        <form class="login-form" id="loginForm" novalidate>
+        <div class="auth-mode-toggle" role="tablist" aria-label="Sign in or create account">
+          <button type="button" class="mode-tab mode-signin active" data-mode="signin" role="tab" aria-selected="true">Sign in</button>
+          <button type="button" class="mode-tab mode-signup" data-mode="signup" role="tab" aria-selected="false">Create account</button>
+        </div>
+
+        <!-- Sign in form -->
+        <form class="login-form auth-form" id="loginForm" data-mode="signin" novalidate>
           <div class="field">
             <label for="loginEmail">Email</label>
             <input type="email" id="loginEmail" name="email" autocomplete="email" required placeholder="name@srmist.edu.in">
@@ -246,6 +272,70 @@
           </div>
           <p class="form-status bad" id="loginStatus" role="status" aria-live="polite"></p>
           <button class="btn btn-primary" id="loginBtn" type="submit">Open member dashboard</button>
+        </form>
+
+        <!-- Create account form -->
+        <form class="signup-form auth-form" id="signupForm" data-mode="signup" hidden novalidate>
+          <div class="field">
+            <label for="signupEmail">Email</label>
+            <input type="email" id="signupEmail" name="email" autocomplete="email" required placeholder="name@srmist.edu.in">
+          </div>
+          <div class="field">
+            <label for="signupPassword">Password</label>
+            <div class="password-field">
+              <input type="password" id="signupPassword" name="password" autocomplete="new-password" required placeholder="Create a password" minlength="6">
+              <button type="button" class="pw-toggle" id="signupPwToggle" aria-label="Show password" aria-pressed="false">
+                <svg class="icon-eye" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg class="icon-eye-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <path d="M10.733 5.076 a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/>
+                  <path d="M14.084 14.158 a3 3 0 0 1-4.242-4.242"/>
+                  <path d="M17.479 17.499 a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/>
+                  <path d="m2 2 20 20"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="signupPasswordConfirm">Confirm password</label>
+            <div class="password-field">
+              <input type="password" id="signupPasswordConfirm" name="passwordConfirm" autocomplete="new-password" required placeholder="Confirm your password" minlength="6">
+              <button type="button" class="pw-toggle" id="signupPwToggleConfirm" aria-label="Show password" aria-pressed="false">
+                <svg class="icon-eye" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg class="icon-eye-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <path d="M10.733 5.076 a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/>
+                  <path d="M14.084 14.158 a3 3 0 0 1-4.242-4.242"/>
+                  <path d="M17.479 17.499 a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/>
+                  <path d="m2 2 20 20"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="signupDivision">Division</label>
+            <select id="signupDivision" name="division" required>
+              <option value="">Select your division</option>
+              <option value="1">01 · Performance Cycle</option>
+              <option value="2">02 · Compressor and Intake</option>
+              <option value="3">03 · Electrical Generator and Power System</option>
+              <option value="4">04 · Combustor Design</option>
+              <option value="5">05 · Turbine and Exhaust Nozzle</option>
+              <option value="6">06 · CFD Aerodynamic Analysis</option>
+              <option value="7">07 · Structural &amp; Rotordynamics</option>
+              <option value="8">08 · Materials &amp; Thermal Management</option>
+              <option value="9">09 · Systems Engineering</option>
+              <option value="10">10 · Controls and Instrumentation</option>
+              <option value="11">11 · CAD, Integration &amp; Manufacturing</option>
+              <option value="12">12 · Manufacturing</option>
+            </select>
+          </div>
+          <p class="form-status bad" id="signupStatus" role="status" aria-live="polite"></p>
+          <button class="btn btn-primary" id="signupBtn" type="submit">Create account</button>
         </form>
 
         <button class="login-forgot" id="forgotBtn" type="button">Forgot password? Reset via email</button>
@@ -377,6 +467,27 @@
     /* ---- auth UI ---- */
     const loginForm = $('#loginForm'), loginStatus = $('#loginStatus'), loginBtn = $('#loginBtn'), forgotBtn = $('#forgotBtn');
     const loginView = $('#loginView');
+    const signupForm = $('#signupForm'), signupStatus = $('#signupStatus'), signupBtn = $('#signupBtn');
+    const modeTabs = $$('.mode-tab');
+
+    function setAuthMode(mode) {
+      modeTabs.forEach(t => {
+        t.classList.toggle('active', t.dataset.mode === mode);
+        t.setAttribute('aria-selected', t.dataset.mode === mode);
+      });
+      loginForm.hidden = mode !== 'signin';
+      signupForm.hidden = mode !== 'signup';
+      loginForm.querySelectorAll('input').forEach(i => i.disabled = mode !== 'signin');
+      signupForm.querySelectorAll('input, select, button').forEach(i => i.disabled = mode !== 'signup');
+      loginStatus.textContent = '';
+      signupStatus.textContent = '';
+    }
+
+    modeTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        setAuthMode(tab.dataset.mode);
+      });
+    });
 
     async function cloudSignIn(email, password) {
       if (!cloud.ready || !cloud.client) throw new Error('Account service not ready.');
@@ -397,6 +508,41 @@
       db.members[m.userid] = { id: m.id, userid: m.userid, name: m.name, division: m.division, avatar: m.avatar, isAdmin: !!m.isAdmin, isLead: !!m.isLead, joined: m.joined };
       writeLocal(db);
       cloud.ready = true;
+    }
+
+    /* ---- sign up (create account) ---- */
+    async function cloudSignUp(email, password, division) {
+      if (!cloud.ready || !cloud.client) throw new Error('Account service not ready.');
+      const { data: authData, error } = await cloud.client.auth.signUp({
+        email,
+        password,
+        options: { data: { name: email.split('@')[0], division } }
+      });
+      if (error) throw error;
+      const user = authData.user;
+      if (!user) throw new Error('No user returned.');
+
+      // Persist the member profile immediately so dashboard can read it
+      const m = {
+        id: user.id,
+        userid: user.email.split('@')[0],
+        name: user.email.split('@')[0],
+        division: division || '1',
+        avatar: '#ff6b35',
+        isAdmin: false,
+        isLead: false,
+        joined: user.created_at,
+        role: 'member'
+      };
+      cloud.member = m;
+      localStorage.setItem('gtdc_dashboard_member', JSON.stringify(m));
+      const db = readLocal();
+      db.session = m.userid;
+      db.members[m.userid] = { id: m.id, userid: m.userid, name: m.name, division: m.division, avatar: m.avatar, isAdmin: false, isLead: false, joined: m.joined };
+      writeLocal(db);
+      cloud.ready = true;
+
+      return m;
     }
     async function localSignIn(userid, password) {
       await ensureDemo();
@@ -430,6 +576,28 @@
         window.location.href = 'dashboard.html';
       } catch (err) { setStatus(loginStatus, err.message || 'Sign-in failed.'); }
       finally { loginBtn.disabled = false; }
+    });
+
+    signupForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(signupForm);
+      const email = fd.get('email').trim().toLowerCase();
+      const password = fd.get('password');
+      const confirm = fd.get('passwordConfirm');
+      const division = fd.get('division');
+      setStatus(signupStatus, '');
+      if (!email || !password || !confirm) { setStatus(signupStatus, 'Enter email, password, and confirm password.'); return; }
+      if (password !== confirm) { setStatus(signupStatus, 'Passwords do not match.'); return; }
+      if (password.length < 6) { setStatus(signupStatus, 'Password must be at least 6 characters.'); return; }
+      if (!division) { setStatus(signupStatus, 'Please select your division.'); return; }
+      signupBtn.disabled = true;
+      try {
+        await cloudSignUp(email, password, division);
+        showToast('Account created. Please sign in.', 'ok');
+        setAuthMode('signin');
+        $('#loginEmail').value = email;
+      } catch (err) { setStatus(signupStatus, err.message || 'Account creation failed.'); }
+      finally { signupBtn.disabled = false; }
     });
 
     forgotBtn.addEventListener('click', async () => {
