@@ -513,10 +513,21 @@
     /* ---- sign up (create account) ---- */
     async function cloudSignUp(email, password, division) {
       if (!cloud.ready || !cloud.client) throw new Error('Account service not ready.');
+
+      // Verify this email has a pre-created member profile
+      const { data: profs, error: profErr } = await cloud.client.from('profiles')
+        .select('id, userid, name, division, is_admin, is_lead')
+        .eq('email', email)
+        .limit(1);
+      if (profErr || !profs.length) {
+        throw new Error('No account exists for this email. Ask your division lead to create your member profile first.');
+      }
+      const prof = profs[0];
+
       const { data: authData, error } = await cloud.client.auth.signUp({
         email,
         password,
-        options: { data: { name: email.split('@')[0], division } }
+        options: { data: { name: prof.name || email.split('@')[0], division: prof.division } }
       });
       if (error) throw error;
       const user = authData.user;
@@ -525,12 +536,12 @@
       // Persist the member profile immediately so dashboard can read it
       const m = {
         id: user.id,
-        userid: user.email.split('@')[0],
-        name: user.email.split('@')[0],
-        division: division || '1',
+        userid: prof.userid,
+        name: prof.name,
+        division: prof.division,
         avatar: '#ff6b35',
-        isAdmin: false,
-        isLead: false,
+        isAdmin: !!prof.is_admin,
+        isLead: !!prof.is_lead,
         joined: user.created_at,
         role: 'member'
       };
@@ -538,7 +549,7 @@
       localStorage.setItem('gtdc_dashboard_member', JSON.stringify(m));
       const db = readLocal();
       db.session = m.userid;
-      db.members[m.userid] = { id: m.id, userid: m.userid, name: m.name, division: m.division, avatar: m.avatar, isAdmin: false, isLead: false, joined: m.joined };
+      db.members[m.userid] = { id: m.id, userid: m.userid, name: m.name, division: m.division, avatar: m.avatar, isAdmin: !!m.isAdmin, isLead: !!m.isLead, joined: m.joined };
       writeLocal(db);
       cloud.ready = true;
 
