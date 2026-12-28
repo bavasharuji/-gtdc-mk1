@@ -711,7 +711,7 @@
     /* ---- form submission ---- */
     async function submitTaskForm(e) {
       e.preventDefault();
-      const btn = e.querySelector('button[type="submit"]');
+      const btn = e.target.querySelector('button[type="submit"]');
       const orig = btn.textContent; btn.textContent = 'Creating…'; btn.disabled = true;
       const fd = new FormData(e.target);
       const title = fd.get('title').trim();
@@ -747,7 +747,7 @@
     }
     async function submitMeetingForm(e) {
       e.preventDefault();
-      const btn = e.querySelector('button[type="submit"]');
+      const btn = e.target.querySelector('button[type="submit"]');
       const orig = btn.textContent; btn.textContent = 'Scheduling…'; btn.disabled = true;
       const fd = new FormData(e.target);
       const title = fd.get('title').trim();
