@@ -708,7 +708,7 @@
       try { return JSON.parse(localStorage.getItem('gtdc_dashboard_member') || 'null'); } catch { return null; }
     }
     const canPublish = m => m && (m.isAdmin || m.isLead);
-    const visibleTo = (m, div) => div === 'all' || div === null || div === undefined || String(div) === String(m?.division) || canPublish(m);
+    const visibleTo = (m, div) => div === 'all' || div === null || div === undefined || String(div).padStart(2, '0') === String(m?.division).padStart(2, '0') || canPublish(m);
 
     const LOCAL = 'gtdc-portal-v7';
     function readLocal() { try { const p = JSON.parse(localStorage.getItem(LOCAL)); if (p) return p; } catch {} return { members: {}, session: null, assignments: [], meetings: [], files: [], completions: {}, submissions: {}, rsvps: {}, drafts: {} }; }

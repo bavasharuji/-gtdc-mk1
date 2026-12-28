@@ -721,7 +721,7 @@
       if (!title || !desc) { dStatus('taskStatus', 'Title and scope are required.', false); btn.textContent = orig; btn.disabled = false; return; }
       if (!m || !canPublish(m)) { dStatus('taskStatus', 'Only division leads and officers can create tasks.', false); btn.textContent = orig; btn.disabled = false; return; }
       try {
-        const division = target === 'all' ? null : target;
+        const division = target === 'all' ? null : String(target).padStart(2, '0');
         const payload = {
           title, body: desc, division, due_date: toISTUTC(fd.get('dueAt')), created_by: m.id,
           submission_mode: submissionMode,
@@ -767,7 +767,7 @@
       if (!title) { dStatus('meetingStatus', 'Meeting title is required.', false); btn.textContent = orig; btn.disabled = false; return; }
       if (!m || !canPublish(m)) { dStatus('meetingStatus', 'Only division leads and officers can schedule meetings.', false); btn.textContent = orig; btn.disabled = false; return; }
       try {
-        const division = target === 'all' ? null : target;
+        const division = target === 'all' ? null : String(target).padStart(2, '0');
         const starts = toISTUTC(fd.get('startsAt'));
         const ends = new Date(new Date(starts).getTime() + 3600 * 1000).toISOString();
         const payload = { title, description: agenda, division, starts_at: starts, ends_at: ends, location: location || '', meeting_url: (location && /^https:\/\//i.test(location)) ? location : null, created_by: m.id };
