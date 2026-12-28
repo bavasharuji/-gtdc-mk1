@@ -677,8 +677,8 @@
             cloud.client.from('assignments').select('*, author_profile:created_by(name)').order('due_at', { ascending: true }).limit(20),
             cloud.client.from('meetings').select('*').order('starts_at', { ascending: true }).limit(20)
           ]);
-          assignments = (as || []).filter(r => r.division === null || r.division === 'all' || r.division === m.division || canPublish(m));
-          meetings = (ms || []).filter(r => r.division === null || r.division === 'all' || r.division === m.division || canPublish(m));
+          assignments = (as || []).filter(r => r.division === null || r.division === 'all');
+          meetings = (ms || []).filter(r => r.division === null || r.division === 'all');
           // Load live member profiles for @mention autocomplete (no hardcoded/demo names)
           try {
             const { data: profs } = await cloud.client.from('profiles').select('id, userid, name, division, is_admin, is_lead');
